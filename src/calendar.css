@@ -67,8 +67,9 @@
 }
 
 .kona-week-calendar__day-header {
+  --kona-all-day-row-height: 1.25rem;
   position: sticky;
-  z-index: 1;
+  z-index: 2;
   inset-block-start: 0;
   block-size: 4.5rem;
   border-block-end: 1px solid var(--kona-line);
@@ -97,11 +98,22 @@
 .kona-week-calendar__all-day {
   position: absolute;
   inset-block: 0;
-  display: flex;
-  flex-direction: column;
   box-sizing: border-box;
   padding: 0.25rem;
   border-inline-start: 1px solid var(--kona-line);
+}
+
+.kona-week-calendar__all-day-events {
+  position: absolute;
+  inset: 1.875rem 0 0 var(--kona-time-gutter);
+  overflow: hidden auto;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.kona-week-calendar__all-day-track {
+  position: relative;
+  block-size: calc(var(--kona-all-day-lanes) * var(--kona-all-day-row-height));
 }
 
 .kona-week-calendar__date-events {
@@ -184,6 +196,17 @@
 .kona-week-calendar__event[data-draggable] {
   touch-action: none;
   cursor: grab;
+}
+
+.kona-week-calendar__all-day-track > .kona-week-calendar__event {
+  position: absolute;
+  inset-block-start: calc(var(--kona-all-day-lane) * var(--kona-all-day-row-height));
+  justify-content: center;
+  block-size: calc(var(--kona-all-day-row-height) - 0.125rem);
+  margin-block: 0;
+  padding-block: 0;
+  padding-inline-start: calc(0.375rem + var(--kona-all-day-label-offset));
+  pointer-events: auto;
 }
 
 .kona-week-calendar__time-column > .kona-week-calendar__event {

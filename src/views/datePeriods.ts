@@ -27,6 +27,11 @@ export function createDatePeriods(unit: 'day' | 'workday' | 'week', weekStartsOn
     return addDays(epoch, dayOffset(index, dayOfWeek));
   }
 
+  function indexAtOrAfter(date: ISODate) {
+    const index = indexOf(date);
+    return dayAt(index) < date ? index + 1 : index;
+  }
+
   function hasDay(index: number, dayOfWeek: number) {
     const offset = dayOffset(index, dayOfWeek);
     return offset >= firstOffset && offset <= lastOffset;
@@ -37,5 +42,5 @@ export function createDatePeriods(unit: 'day' | 'workday' | 'week', weekStartsOn
     ? initialIndex + 1 : initialIndex;
   const lastIndex = indexOf(lastDate);
 
-  return { indexOf, dayAt, firstIndex, lastIndex, hasDay };
+  return { indexOf, indexAtOrAfter, dayAt, firstIndex, lastIndex, hasDay };
 }

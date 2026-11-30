@@ -1,7 +1,7 @@
 import { stackSpans } from '@ui-sdk/core';
 import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { WeekCalendarDaysViewProps } from '../WeekCalendar.js';
 import { createDatePeriods } from './datePeriods.js';
@@ -26,7 +26,7 @@ export function DaysView({
   onEventSelect,
 }: WeekCalendarDaysViewProps) {
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
-  const periods = createDatePeriods(view === 'WorkWeek' ? 'workday' : 'day', firstWeekday);
+  const periods = useMemo(() => createDatePeriods(view === 'WorkWeek' ? 'workday' : 'day', firstWeekday), [view, firstWeekday]);
   const startsAtWeekBoundary = view === 'WorkWeek' || view === 'Week';
   const anchorFor = (day: string) => Math.max(
     periods.firstIndex,
@@ -76,6 +76,42 @@ export function DaysView({
     };
   });
 
+  const allDaySpans = useMemo(() => {
+    const spans = events.flatMap((event) => {
+      if (!('startDate' in event)) return [];
+      const start = periods.indexAtOrAfter(event.startDate);
+      const end = periods.indexAtOrAfter(event.endDate);
+      return start < end ? [{ id: event.id, track: 'all-day', start, end, event }] : [];
+    });
+    const lanes = stackSpans(spans);
+    return spans.map((span) => ({ ...span, lane: lanes.get(span.id)?.lane ?? 0 }));
+  }, [events, periods]);
+
+  const firstItem = items[0];
+  const windowStart = firstItem ? Number(firstItem.key) - firstItem.index : anchor;
+  const dayWidth = size / periodCount;
+  const allDayBlocks = allDaySpans.flatMap(({ start, end, event, lane }) => {
+    if (!items.some((item) => Number(item.key) >= start && Number(item.key) < end)) return [];
+    const first = Math.max(start, windowStart);
+    const last = Math.min(end, windowStart + periodCount);
+    const labelIndex = Math.min(last - 1, Math.max(first, visible?.first ?? first));
+    const style = {
+      '--kona-all-day-lane': lane,
+      '--kona-all-day-label-offset': `${(labelIndex - first) * dayWidth}px`,
+      left: `calc(${(first - windowStart) * dayWidth}px + 0.25rem)`,
+      width: `calc(${(last - first) * dayWidth}px - 0.5rem)`,
+    } as CSSProperties;
+
+    return [{
+      event,
+      lane,
+      labelIndex,
+      style,
+      tabbable: !!visible && end > visible.first && start <= visible.last,
+    }];
+  });
+  const allDayLaneCount = allDayBlocks.reduce((count, block) => Math.max(count, block.lane + 1), 0);
+
   function selectDate(day: string) {
     preservePosition(day);
     onDateChange(day);
@@ -100,7 +136,7 @@ export function DaysView({
         </div>
         <div className="kona-week-calendar__day-header">
           <div className="kona-week-calendar__all-day-label">All day</div>
-          {dayEvents.map(({ day, item, events, tabbable, nextDay }) => (
+          {dayEvents.map(({ day, item, tabbable }) => (
             <div
               className="kona-week-calendar__all-day"
               key={item.key}
@@ -117,23 +153,31 @@ export function DaysView({
               >
                 {formatDate(day, locale, { weekday: 'short', month: 'short', day: 'numeric' })}
               </Button>
-              <div className="kona-week-calendar__date-events">
-                {events.filter((event) => 'startDate' in event).map((event) => (
-                  <EventBlock
-                    key={event.id}
-                    event={event}
-                    day={day}
-                    surface="all-day"
-                    locale={locale}
-                    onEventChange={onEventChange}
-                    onEventSelect={onEventSelect}
-                    nextDay={nextDay}
-                    tabbable={tabbable}
-                  />
-                ))}
-              </div>
             </div>
           ))}
+          <div className="kona-week-calendar__all-day-events">
+            <div
+              className="kona-week-calendar__all-day-track"
+              style={{ '--kona-all-day-lanes': allDayLaneCount } as CSSProperties}
+            >
+              {allDayBlocks.map(({ event, labelIndex, style, tabbable }) => (
+                <EventBlock
+                  key={event.id}
+                  event={event}
+                  day={periods.dayAt(labelIndex)}
+                  period={labelIndex}
+                  allDayIndex={periods.indexAtOrAfter}
+                  surface="all-day"
+                  locale={locale}
+                  onEventChange={onEventChange}
+                  onEventSelect={onEventSelect}
+                  nextDay={(direction) => periods.dayAt(labelIndex + direction)}
+                  tabbable={tabbable}
+                  style={style}
+                />
+              ))}
+            </div>
+          </div>
         </div>
         <div className="kona-week-calendar__time-grid">
           <div className="kona-week-calendar__hours" aria-hidden="true">

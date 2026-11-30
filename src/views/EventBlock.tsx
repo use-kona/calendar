@@ -1,10 +1,12 @@
-import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold, keepFocus } from '@ui-sdk/core';
-import { addDays, formatDate } from '@ui-sdk/core/date';
+import { keepFocus } from '@ui-sdk/core';
+import { addDays, formatDate, formatDateRange } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
+import { bindEventMove } from './bindEventMove.js';
+import type { EventSurface } from './bindEventMove.js';
 import { bindEventResize } from './bindEventResize.js';
 import {
   dateAtMinute,
@@ -13,7 +15,6 @@ import {
   minutesPerDay,
   moveEvent,
   resizeTimedEvent,
-  snapEventMinute,
   timedEventSpan,
 } from './eventDates.js';
 import type { ResizeEdge, TimedEventDates } from './eventDates.js';
@@ -21,7 +22,9 @@ import type { ResizeEdge, TimedEventDates } from './eventDates.js';
 type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'locale'> & {
   event: WeekCalendarEvent;
   day: ISODate;
-  surface: 'month' | 'all-day' | 'time';
+  surface: EventSurface;
+  period?: number;
+  allDayIndex?: (date: ISODate) => number;
   style?: CSSProperties;
   nextDay?: (direction: -1 | 1) => ISODate;
   tabbable?: boolean;
@@ -31,6 +34,8 @@ export function EventBlock({
   event,
   day,
   surface,
+  period,
+  allDayIndex,
   style,
   locale,
   onEventChange,
@@ -68,6 +73,9 @@ export function EventBlock({
     resizeStart && 'Resize start with Alt and Shift and Up or Down.',
     resizeEnd && 'Resize end with Shift and Up or Down.',
   ].filter(Boolean).join(' ') : undefined;
+  const dateLabel = surface === 'all-day' && 'startDate' in event
+    ? formatDateRange(event.startDate, addDays(event.endDate, -1), locale)
+    : formatDate(day, locale);
 
   function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
     press.stopPropagation();
@@ -94,69 +102,21 @@ export function EventBlock({
 
   function startDrag(press: PointerEvent<HTMLElement>) {
     if (!onEventChange || press.button !== 0 || !press.isPrimary) return;
-    const element = press.currentTarget;
-    const calendar = element.closest('.kona-week-calendar');
-    const from = { x: press.clientX, y: press.clientY };
-    const gripOffset = from.y - element.getBoundingClientRect().top;
-    let preview: ReturnType<typeof bindDragPreview> | undefined;
-    let scroll: ReturnType<typeof createAutoScroll> | undefined;
-    let highlighted: HTMLElement | undefined;
-
-    function targetAt(x: number, y: number) {
-      const target = element.ownerDocument.elementFromPoint(x, y)?.closest<HTMLElement>('[data-kona-drop-day]');
-      return target && calendar?.contains(target) && target.dataset.konaDropSurface === surface ? target : undefined;
-    }
-
-    function highlight(target?: HTMLElement) {
-      if (highlighted === target) return;
-      highlighted?.removeAttribute('data-kona-drop-over');
-      highlighted = target;
-      highlighted?.setAttribute('data-kona-drop-over', '');
-    }
-
-    function cleanup() {
-      highlight();
-      scroll?.stop();
-      preview?.remove();
-      element.removeAttribute('data-kona-drag-source');
-    }
-
     stopDrag.current?.();
     setResizeDraft(undefined);
-    const stop = bindDrag(element, press.nativeEvent, {
-      threshold: dragThreshold,
-      cancelOnEscape: true,
-      onStart: () => {
-        preview = bindDragPreview(element, from);
-        element.setAttribute('data-kona-drag-source', '');
-        scroll = createAutoScroll({ ignore: () => preview?.el });
-      },
-      onMove: ({ x, y }) => {
-        preview?.move(x, y);
-        scroll?.update(x, y);
-        highlight(targetAt(x, y));
-      },
-      onEnd: ({ clientX, clientY }, canceled) => {
-        const target = !canceled && preview ? targetAt(clientX, clientY) : undefined;
-        cleanup();
+    stopDrag.current = bindEventMove({
+      element: press.currentTarget,
+      down: press.nativeEvent,
+      event,
+      day,
+      surface,
+      allDayIndex,
+      timeFormat,
+      onFinish: (dates) => {
         stopDrag.current = undefined;
-        const destination = target?.dataset.konaDropDay;
-        if (!target || !destination) return;
-
-        let minute: number | undefined;
-        if (surface === 'time') {
-          const { top, height } = target.getBoundingClientRect();
-          const snapped = snapEventMinute((clientY - top - gripOffset) / height * minutesPerDay);
-          minute = Math.min(minutesPerDay - eventTimeStep, Math.max(0, snapped));
-        }
-        const dates = moveEvent(event, day, destination, minute);
         if (dates) onEventChange(dates, event);
       },
     });
-    stopDrag.current = () => {
-      stop();
-      cleanup();
-    };
   }
 
   function moveWithKeyboard(keyPress: KeyboardEvent<HTMLElement>) {
@@ -203,9 +163,9 @@ export function EventBlock({
     const dates = moveEvent(event, day, destination, minute);
     if (!dates) return;
     onEventChange(dates, event);
-    keepFocus(() => calendar.querySelector<HTMLElement>(
-      `[data-kona-event="${CSS.escape(event.id)}"][data-kona-event-day="${CSS.escape(destination)}"]`,
-    ) ?? undefined);
+    const selector = `[data-kona-event="${CSS.escape(event.id)}"]`;
+    const daySelector = period === undefined ? `[data-kona-event-day="${CSS.escape(destination)}"]` : '';
+    keepFocus(() => calendar.querySelector<HTMLElement>(`${selector}${daySelector}`) ?? undefined);
   }
 
   return (
@@ -215,10 +175,11 @@ export function EventBlock({
       tabIndex={tabbable ? undefined : -1}
       data-kona-event={event.id}
       data-kona-event-day={day}
+      data-kona-period={period}
       data-draggable={onEventChange ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
       data-compact={compact ? '' : undefined}
-      aria-label={[event.title, formatDate(day, locale), time].filter(Boolean).join(', ')}
+      aria-label={[event.title, dateLabel, time].filter(Boolean).join(', ')}
       aria-description={instructions}
       onPointerDown={startDrag}
       onKeyDown={moveWithKeyboard}
