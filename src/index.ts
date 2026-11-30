@@ -7,4 +7,5 @@ export type {
   WeekCalendarEventDates,
   WeekCalendarProps,
   WeekCalendarViewProps,
+  WeekCalendarVisibleRange,
 } from './WeekCalendar.js';

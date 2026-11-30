@@ -12,9 +12,21 @@ type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSel
   day: ISODate;
   surface: 'month' | 'all-day' | 'time';
   style?: CSSProperties;
+  nextDay?: (direction: -1 | 1) => ISODate;
+  tabbable?: boolean;
 };
 
-export function EventBlock({ event, day, surface, style, locale, onEventChange, onEventSelect }: EventBlockProps) {
+export function EventBlock({
+  event,
+  day,
+  surface,
+  style,
+  locale,
+  onEventChange,
+  onEventSelect,
+  nextDay,
+  tabbable = true,
+}: EventBlockProps) {
   const stopDrag = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => stopDrag.current?.(), []);
 
@@ -49,6 +61,7 @@ export function EventBlock({ event, day, surface, style, locale, onEventChange, 
       highlight();
       scroll?.stop();
       preview?.remove();
+      element.removeAttribute('data-kona-drag-source');
     }
 
     stopDrag.current?.();
@@ -57,6 +70,7 @@ export function EventBlock({ event, day, surface, style, locale, onEventChange, 
       cancelOnEscape: true,
       onStart: () => {
         preview = bindDragPreview(element, from);
+        element.setAttribute('data-kona-drag-source', '');
         scroll = createAutoScroll({ ignore: () => preview?.el });
       },
       onMove: ({ x, y }) => {
@@ -92,14 +106,15 @@ export function EventBlock({ event, day, surface, style, locale, onEventChange, 
     if (!keyPress.altKey || !onEventChange) return;
 
     const rtl = getComputedStyle(keyPress.currentTarget).direction === 'rtl';
-    const step = rtl ? -1 : 1;
     let destination = day;
     let minute: number | undefined;
     switch (keyPress.key) {
       case 'ArrowLeft':
-      case 'ArrowRight':
-        destination = addDays(day, keyPress.key === 'ArrowLeft' ? -step : step);
+      case 'ArrowRight': {
+        const direction = (keyPress.key === 'ArrowLeft') === rtl ? 1 : -1;
+        destination = nextDay?.(direction) ?? addDays(day, direction);
         break;
+      }
       case 'ArrowUp':
       case 'ArrowDown': {
         if (surface !== 'time' || !('startDateTime' in event) || event.startDateTime < dateAtMinute(day)) return;
@@ -127,6 +142,7 @@ export function EventBlock({ event, day, surface, style, locale, onEventChange, 
     <Button
       className="kona-week-calendar__event"
       style={style}
+      tabIndex={tabbable ? undefined : -1}
       data-kona-event={event.id}
       data-kona-event-day={day}
       data-draggable={onEventChange ? '' : undefined}

@@ -29,6 +29,11 @@ export type WeekCalendarEvent = WeekCalendarEventDates & {
   title: string;
 };
 
+export interface WeekCalendarVisibleRange {
+  start: ISODate;
+  end: ISODate;
+}
+
 const emptyEvents: readonly WeekCalendarEvent[] = [];
 
 export interface WeekCalendarViewProps {
@@ -37,6 +42,7 @@ export interface WeekCalendarViewProps {
   weekStartsOn?: number;
   events: readonly WeekCalendarEvent[];
   onDateChange: (date: ISODate) => void;
+  onVisibleRangeChange?: (range: WeekCalendarVisibleRange) => void;
   onEventChange?: (dates: WeekCalendarEventDates, event: WeekCalendarEvent) => void;
   onEventSelect?: (event: WeekCalendarEvent) => void;
 }

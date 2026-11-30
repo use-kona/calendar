@@ -1,10 +1,10 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WeekCalendar, WeekCalendarView } from '../src/bundle.js';
-import type { WeekCalendarEvent, WeekCalendarEventDates } from '../src/bundle.js';
+import type { WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute } from '../src/views/eventDates.js';
 import './demo.css';
 
@@ -55,12 +55,29 @@ function App() {
   const [view, setView] = useState<WeekCalendarView>(WeekCalendarView.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
   const [status, setStatus] = useState('');
+  const [calendarKey, setCalendarKey] = useState(0);
+  const [visible, setVisible] = useState<{ view: WeekCalendarView; range: WeekCalendarVisibleRange }>();
   const locale = document.documentElement.lang;
+  const currentRange = visible?.view === view ? visible.range : undefined;
+  const visibleDate = view === WeekCalendarView.Month && currentRange
+    ? addDays(currentRange.start, 6)
+    : currentRange?.start ?? date;
+  const heading = currentRange && view !== WeekCalendarView.Month
+    ? formatDateRange(currentRange.start, currentRange.end, locale)
+    : headingFor(view, visibleDate, locale);
+  const updateVisibleRange = useCallback((range: WeekCalendarVisibleRange) => {
+    setVisible({ view, range });
+  }, [view]);
+
+  function jumpToDate(next: string) {
+    if (next === date) setCalendarKey((key) => key + 1);
+    else setDate(next);
+  }
 
   function navigate(direction: -1 | 1) {
-    setDate((current) => view === WeekCalendarView.Month
-      ? addMonths(current, direction)
-      : addDays(current, direction * daysToNavigate[view]));
+    jumpToDate(view === WeekCalendarView.Month
+      ? addMonths(visibleDate, direction)
+      : addDays(visibleDate, direction * daysToNavigate[view]));
   }
 
   function changeEvent(dates: WeekCalendarEventDates, event: WeekCalendarEvent) {
@@ -79,9 +96,9 @@ function App() {
       <div className="demo-toolbar">
         <div className="demo-navigation">
           <Button aria-label="Previous period" onClick={() => navigate(-1)}>‹</Button>
-          <Button onClick={() => setDate(todayDate())}>Today</Button>
+          <Button onClick={() => jumpToDate(todayDate())}>Today</Button>
           <Button aria-label="Next period" onClick={() => navigate(1)}>›</Button>
-          <h2>{headingFor(view, date, locale)}</h2>
+          <h2>{heading}</h2>
         </div>
         <SegmentedControl<WeekCalendarView>
           className="demo-view-switcher"
@@ -99,12 +116,14 @@ function App() {
         </SegmentedControl>
       </div>
       <WeekCalendar
+        key={calendarKey}
         view={view}
         date={date}
         locale={locale}
         weekStartsOn={weekStartsOn}
         events={events}
         onDateChange={setDate}
+        onVisibleRangeChange={updateVisibleRange}
         onEventChange={changeEvent}
         onEventSelect={(event) => setStatus(event.title)}
       />

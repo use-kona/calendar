@@ -14,6 +14,8 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 `WeekCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends.
 
+Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Month scrolls vertically through weeks. Both use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
+
 Pass `onEventChange` to enable event moves and persist the proposed dates. Timed events snap to 15 minutes on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
 `Calendar` provides the standalone date picker.
