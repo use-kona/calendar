@@ -84,6 +84,14 @@ function App() {
     setEvents((current) => current.map((item) => item.id === event.id
       ? { id: item.id, title: item.title, ...dates }
       : item));
+
+    if ('startDateTime' in dates && 'startDateTime' in event
+      && +dates.endDateTime - +dates.startDateTime !== +event.endDateTime - +event.startDateTime) {
+      const range = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
+        .formatRange(dates.startDateTime, dates.endDateTime);
+      setStatus(`${event.title} resized to ${range}`);
+      return;
+    }
     const destination = 'startDate' in dates
       ? formatDate(dates.startDate, locale)
       : new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'short' }).format(dates.startDateTime);

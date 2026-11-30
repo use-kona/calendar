@@ -16,7 +16,7 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Month scrolls vertically through weeks. Both use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
-Pass `onEventChange` to enable event moves and persist the proposed dates. Timed events snap to 15 minutes on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
+Pass `onEventChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
 `Calendar` provides the standalone date picker.
 

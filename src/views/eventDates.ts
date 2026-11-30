@@ -3,7 +3,15 @@ import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
 
 export const minutesPerDay = 24 * 60;
-export const eventMoveStep = 15;
+export const eventTimeStep = 15;
+const millisecondsPerMinute = 60_000;
+
+export type TimedEventDates = Extract<WeekCalendarEventDates, { startDateTime: Date }>;
+export type ResizeEdge = 'start' | 'end';
+
+export function snapEventMinute(minute: number) {
+  return Math.round(minute / eventTimeStep) * eventTimeStep;
+}
 
 export function dateAtMinute(day: ISODate, minute = 0) {
   const date = new Date(`${day}T00:00:00`);
@@ -13,6 +21,42 @@ export function dateAtMinute(day: ISODate, minute = 0) {
 
 export function minuteOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+}
+
+export function timedEventSpan(dates: TimedEventDates, dayStart: Date, dayEnd: Date) {
+  const start = dates.startDateTime <= dayStart ? 0 : minuteOfDay(dates.startDateTime);
+  const end = dates.endDateTime >= dayEnd ? minutesPerDay : minuteOfDay(dates.endDateTime);
+  return { start, end: Math.max(start + 1, end) };
+}
+
+export function resizeTimedEvent(
+  dates: TimedEventDates,
+  day: ISODate,
+  edge: ResizeEdge,
+  minute: number,
+): TimedEventDates | undefined {
+  const { startDateTime, endDateTime } = dates;
+  const resizingStart = edge === 'start';
+  const original = resizingStart ? startDateTime : endDateTime;
+  const lastMinute = resizingStart ? minutesPerDay - eventTimeStep : minutesPerDay;
+  const slot = Math.min(lastMinute, Math.max(0, snapEventMinute(minute)));
+  const proposed = dateAtMinute(day, slot);
+  const repeatedMinutes = original.getTimezoneOffset() - proposed.getTimezoneOffset();
+  const repeatedSlot = new Date(+proposed + repeatedMinutes * millisecondsPerMinute);
+  const candidate = repeatedMinutes > 0 && minuteOfDay(repeatedSlot) === minuteOfDay(proposed)
+    ? repeatedSlot : proposed;
+
+  const step = eventTimeStep * millisecondsPerMinute;
+  const limit = new Date(resizingStart ? +endDateTime - step : +startDateTime + step);
+  const remainder = (limit.getMinutes() % eventTimeStep) * millisecondsPerMinute
+    + limit.getSeconds() * 1000 + limit.getMilliseconds();
+  const snappedLimit = resizingStart ? +limit - remainder : +limit + (step - remainder) % step;
+  const next = resizingStart ? Math.min(+candidate, snappedLimit) : Math.max(+candidate, snappedLimit);
+  if (next === +original || next < +dateAtMinute(day) || next > +dateAtMinute(day, lastMinute)) return;
+
+  return resizingStart
+    ? { startDateTime: new Date(next), endDateTime }
+    : { startDateTime, endDateTime: new Date(next) };
 }
 
 export function eventsOnDay(events: readonly WeekCalendarEvent[], day: ISODate) {

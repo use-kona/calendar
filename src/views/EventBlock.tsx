@@ -2,10 +2,21 @@ import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold, keepFocus }
 import { addDays, formatDate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
-import { dateAtMinute, eventMoveStep, minuteOfDay, minutesPerDay, moveEvent } from './eventDates.js';
+import { bindEventResize } from './bindEventResize.js';
+import {
+  dateAtMinute,
+  eventTimeStep,
+  minuteOfDay,
+  minutesPerDay,
+  moveEvent,
+  resizeTimedEvent,
+  snapEventMinute,
+  timedEventSpan,
+} from './eventDates.js';
+import type { ResizeEdge, TimedEventDates } from './eventDates.js';
 
 type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'locale'> & {
   event: WeekCalendarEvent;
@@ -28,12 +39,58 @@ export function EventBlock({
   tabbable = true,
 }: EventBlockProps) {
   const stopDrag = useRef<(() => void) | undefined>(undefined);
+  const [resizeDraft, setResizeDraft] = useState<TimedEventDates>();
   useEffect(() => () => stopDrag.current?.(), []);
 
-  const showTime = 'startDateTime' in event && event.startDateTime >= dateAtMinute(day);
+  const dayStart = dateAtMinute(day);
+  const dayEnd = dateAtMinute(day, minutesPerDay);
+  const timedEvent = 'startDateTime' in event ? event : undefined;
+  const showTime = timedEvent && timedEvent.startDateTime >= dayStart;
+  const canResize = surface === 'time' && !!onEventChange && !!timedEvent;
+  const resizeStart = canResize && showTime;
+  const resizeEnd = canResize && timedEvent.endDateTime <= dayEnd;
+  const timeFormat = timedEvent && new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
   const time = showTime
-    ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(event.startDateTime)
+    ? timeFormat?.format(timedEvent.startDateTime)
     : undefined;
+  const displayTime = resizeDraft
+    ? timeFormat?.formatRange(resizeDraft.startDateTime, resizeDraft.endDateTime)
+    : time;
+  const span = timedEvent && surface === 'time' ? timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd) : undefined;
+  const compact = !!span && span.end - span.start < eventTimeStep * 2;
+  const eventStyle = resizeDraft && span ? {
+    ...style,
+    '--kona-event-top': `${span.start * 100 / minutesPerDay}%`,
+    '--kona-event-height': `${(span.end - span.start) * 100 / minutesPerDay}%`,
+  } as CSSProperties : style;
+  const instructions = onEventChange ? [
+    surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.',
+    resizeStart && 'Resize start with Alt and Shift and Up or Down.',
+    resizeEnd && 'Resize end with Shift and Up or Down.',
+  ].filter(Boolean).join(' ') : undefined;
+
+  function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
+    press.stopPropagation();
+    if (!onEventChange || !timedEvent || press.button !== 0 || !press.isPrimary) return;
+    const element = press.currentTarget.closest<HTMLElement>('[data-kona-event]');
+    if (!element) return;
+
+    stopDrag.current?.();
+    setResizeDraft(undefined);
+    stopDrag.current = bindEventResize({
+      element,
+      down: press.nativeEvent,
+      dates: timedEvent,
+      day,
+      edge,
+      onPreview: setResizeDraft,
+      onFinish: (dates) => {
+        stopDrag.current = undefined;
+        setResizeDraft(undefined);
+        if (dates) onEventChange(dates, event);
+      },
+    });
+  }
 
   function startDrag(press: PointerEvent<HTMLElement>) {
     if (!onEventChange || press.button !== 0 || !press.isPrimary) return;
@@ -65,6 +122,7 @@ export function EventBlock({
     }
 
     stopDrag.current?.();
+    setResizeDraft(undefined);
     const stop = bindDrag(element, press.nativeEvent, {
       threshold: dragThreshold,
       cancelOnEscape: true,
@@ -88,8 +146,8 @@ export function EventBlock({
         let minute: number | undefined;
         if (surface === 'time') {
           const { top, height } = target.getBoundingClientRect();
-          const snapped = Math.round(((clientY - top - gripOffset) / height) * (minutesPerDay / eventMoveStep));
-          minute = Math.min(minutesPerDay - eventMoveStep, Math.max(0, snapped * eventMoveStep));
+          const snapped = snapEventMinute((clientY - top - gripOffset) / height * minutesPerDay);
+          minute = Math.min(minutesPerDay - eventTimeStep, Math.max(0, snapped));
         }
         const dates = moveEvent(event, day, destination, minute);
         if (dates) onEventChange(dates, event);
@@ -103,7 +161,20 @@ export function EventBlock({
 
   function moveWithKeyboard(keyPress: KeyboardEvent<HTMLElement>) {
     keyPress.stopPropagation();
-    if (!keyPress.altKey || !onEventChange) return;
+    if (!onEventChange) return;
+
+    const vertical = keyPress.key === 'ArrowUp' || keyPress.key === 'ArrowDown';
+    const delta = keyPress.key === 'ArrowUp' ? -eventTimeStep : eventTimeStep;
+    if (keyPress.shiftKey && vertical && timedEvent && (keyPress.altKey ? resizeStart : resizeEnd)) {
+      keyPress.preventDefault();
+      const edge = keyPress.altKey ? 'start' : 'end';
+      const current = edge === 'start' ? minuteOfDay(timedEvent.startDateTime)
+        : timedEvent.endDateTime >= dayEnd ? minutesPerDay : minuteOfDay(timedEvent.endDateTime);
+      const dates = resizeTimedEvent(timedEvent, day, edge, current + delta);
+      if (dates) onEventChange(dates, event);
+      return;
+    }
+    if (!keyPress.altKey || keyPress.shiftKey) return;
 
     const rtl = getComputedStyle(keyPress.currentTarget).direction === 'rtl';
     let destination = day;
@@ -117,9 +188,8 @@ export function EventBlock({
       }
       case 'ArrowUp':
       case 'ArrowDown': {
-        if (surface !== 'time' || !('startDateTime' in event) || event.startDateTime < dateAtMinute(day)) return;
-        const delta = keyPress.key === 'ArrowUp' ? -eventMoveStep : eventMoveStep;
-        minute = minuteOfDay(event.startDateTime) + delta;
+        if (surface !== 'time' || !timedEvent || timedEvent.startDateTime < dayStart) return;
+        minute = minuteOfDay(timedEvent.startDateTime) + delta;
         if (minute < 0 || minute >= minutesPerDay) return;
         break;
       }
@@ -141,15 +211,15 @@ export function EventBlock({
   return (
     <Button
       className="kona-week-calendar__event"
-      style={style}
+      style={eventStyle}
       tabIndex={tabbable ? undefined : -1}
       data-kona-event={event.id}
       data-kona-event-day={day}
       data-draggable={onEventChange ? '' : undefined}
+      data-resizing={resizeDraft ? '' : undefined}
+      data-compact={compact ? '' : undefined}
       aria-label={[event.title, formatDate(day, locale), time].filter(Boolean).join(', ')}
-      aria-description={onEventChange ? (
-        surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.'
-      ) : undefined}
+      aria-description={instructions}
       onPointerDown={startDrag}
       onKeyDown={moveWithKeyboard}
       onClick={(click) => {
@@ -158,7 +228,13 @@ export function EventBlock({
       }}
     >
       <span>{event.title}</span>
-      {time && <small>{time}</small>}
+      {displayTime && !compact && <small>{displayTime}</small>}
+      {resizeStart && (
+        <span className="kona-week-calendar__resize-handle" data-kona-resize-edge="start" aria-hidden="true" onPointerDown={(press) => startResize(press, 'start')} />
+      )}
+      {resizeEnd && (
+        <span className="kona-week-calendar__resize-handle" data-kona-resize-edge="end" aria-hidden="true" onPointerDown={(press) => startResize(press, 'end')} />
+      )}
     </Button>
   );
 }

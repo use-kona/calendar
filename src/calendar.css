@@ -192,8 +192,49 @@
   inset-inline-start: calc(var(--kona-event-start) + 0.125rem);
   inline-size: calc(var(--kona-event-width) - 0.25rem);
   block-size: var(--kona-event-height);
-  min-block-size: 1.125rem;
+  min-block-size: calc(var(--kona-hour-height) / 4);
   margin-block: 0;
+}
+
+.kona-week-calendar__time-column > .kona-week-calendar__event[data-compact] {
+  padding-block: 0;
+  line-height: 1;
+}
+
+.kona-week-calendar__event[data-resizing] {
+  z-index: 1;
+  cursor: ns-resize;
+}
+
+.kona-week-calendar__resize-handle {
+  position: absolute;
+  inset-inline: 0;
+  block-size: min(0.375rem, 35%);
+  cursor: ns-resize;
+}
+
+.kona-week-calendar__resize-handle[data-kona-resize-edge='start'] {
+  inset-block-start: 0;
+}
+
+.kona-week-calendar__resize-handle[data-kona-resize-edge='end'] {
+  inset-block-end: 0;
+}
+
+.kona-week-calendar__resize-handle::after {
+  position: absolute;
+  inset: 0;
+  inline-size: 1rem;
+  block-size: 2px;
+  margin: auto;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+  content: '';
+}
+
+.kona-week-calendar__event:is(:hover, :focus-visible, [data-resizing]) .kona-week-calendar__resize-handle::after {
+  opacity: 0.45;
 }
 
 .kona-week-calendar [data-kona-drop-over] {

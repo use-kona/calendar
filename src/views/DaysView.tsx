@@ -1,12 +1,12 @@
 import { stackSpans } from '@ui-sdk/core';
-import { addDays, firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
+import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { WeekCalendarDaysViewProps } from '../WeekCalendar.js';
 import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay } from './eventDates.js';
+import { dateAtMinute, eventsOnDay, minutesPerDay, timedEventSpan } from './eventDates.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
@@ -143,12 +143,13 @@ export function DaysView({
           </div>
           {dayEvents.map(({ day, item, events, tabbable, nextDay }) => {
             const dayStart = dateAtMinute(day);
-            const dayEnd = dateAtMinute(addDays(day, 1));
-            const spans = events.filter((event) => 'startDateTime' in event).map((event) => {
-              const start = event.startDateTime <= dayStart ? 0 : minuteOfDay(event.startDateTime);
-              const end = event.endDateTime >= dayEnd ? minutesPerDay : minuteOfDay(event.endDateTime);
-              return { id: event.id, track: day, start, end: Math.max(start + 1, end), event };
-            });
+            const dayEnd = dateAtMinute(day, minutesPerDay);
+            const spans = events.filter((event) => 'startDateTime' in event).map((event) => ({
+              id: event.id,
+              track: day,
+              ...timedEventSpan(event, dayStart, dayEnd),
+              event,
+            }));
             const lanes = stackSpans(spans);
 
             return (
