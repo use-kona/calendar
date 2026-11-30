@@ -1,21 +1,20 @@
-import { stackSpans } from '@ui-sdk/core';
 import { addDays, addMonths, firstDayOfWeek, formatDate, startOfMonth, todayDate, weekdayNames } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
 import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
-import { eventsOnDay } from './eventDates.js';
 import type { AllDayEventDates } from './eventDates.js';
+import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
+import type { MonthResizePreview } from './monthWeekEvents.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 
 const headerHeight = 32;
 const weekHeight = 96;
 const weekdays = [0, 1, 2, 3, 4, 5, 6];
-type AllDayEvent = WeekCalendarEvent & AllDayEventDates;
-type ResizePreview = { id: string; dates: AllDayEventDates };
 
 export function MonthView({
   date,
@@ -43,7 +42,7 @@ export function MonthView({
   const visibleEnd = periods.dayAt(visible?.last ?? anchor, 6);
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
   const [focusedDate, setFocusedDate] = useState<ISODate>();
-  const [resizePreview, setResizePreview] = useState<ResizePreview>();
+  const [resizePreview, setResizePreview] = useState<MonthResizePreview>();
   const [allDayEvents, timedEvents] = useMemo(() => [
     events.filter((event) => 'startDate' in event),
     events.filter((event) => 'startDateTime' in event),
@@ -102,6 +101,7 @@ export function MonthView({
     <div className="kona-week-calendar__month" ref={scroller} role="region" aria-label="Calendar weeks" tabIndex={0}>
       <div
         className="kona-week-calendar__month-grid"
+        style={{ '--kona-month-event-rows': monthEventRows, '--kona-month-week-height': `${weekHeight}px` } as CSSProperties}
         role="grid"
         aria-label="Calendar months"
         aria-rowcount={periods.lastIndex - periods.firstIndex + 2}
@@ -117,20 +117,7 @@ export function MonthView({
           {items.map((item) => {
             const index = Number(item.key);
             const days = weekdays.map((column) => periods.hasDay(index, column) ? periods.dayAt(index, column) : undefined);
-            const allDaySpans = allDayEvents.flatMap((event) => {
-              const preview = resizePreview?.id === event.id ? resizePreview.dates : undefined;
-              const original = monthSpan(days, event, event, !!preview);
-              return preview ? [...original, ...monthSpan(days, event, preview, false, true)] : original;
-            });
-            const lanes = stackSpans(allDaySpans.filter((span) => !span.source));
-            const lanesByDay = days.map(() => 0);
-            for (const { id, start, end, source } of allDaySpans) {
-              if (source) continue;
-              const lane = lanes.get(id)?.lane ?? 0;
-              for (let column = start; column < end; column++) {
-                lanesByDay[column] = Math.max(lanesByDay[column], lane + 1);
-              }
-            }
+            const cells = monthWeekEvents(days, allDayEvents, timedEvents, resizePreview);
             return (
               <div
                 className="kona-week-calendar__month-week"
@@ -145,12 +132,15 @@ export function MonthView({
                     return <div className="kona-week-calendar__month-day" key={column} role="gridcell" aria-disabled />;
                   }
                   const monthStart = day.endsWith('-01');
+                  const dayLabel = formatDate(day, locale);
+                  const tabbable = day >= visibleStart && day <= visibleEnd;
+                  const { allDayBlocks, timedBlocks, events: dayEvents, hiddenCount } = cells[column];
                   return (
                     <div
                       className="kona-week-calendar__month-day"
                       key={column}
                       role="gridcell"
-                      aria-label={formatDate(day, locale)}
+                      aria-label={dayLabel}
                       aria-selected={day === date}
                       data-today={day === today ? '' : undefined}
                       data-selected={day === date ? '' : undefined}
@@ -160,7 +150,7 @@ export function MonthView({
                       <div className="kona-week-calendar__month-day-header">
                         <Button
                           className="kona-week-calendar__month-date"
-                          aria-label={formatDate(day, locale)}
+                          aria-label={dayLabel}
                           aria-current={day === today ? 'date' : undefined}
                           data-kona-month-date={day}
                           tabIndex={day === focusableDate ? 0 : -1}
@@ -171,14 +161,11 @@ export function MonthView({
                           {monthStart ? formatDate(day, locale, { month: 'short', day: 'numeric' }) : dateNumber.format(Number(day.slice(-2)))}
                         </Button>
                       </div>
-                      <div
-                        className="kona-week-calendar__date-events"
-                        style={{ '--kona-month-all-day-lanes': lanesByDay[column] } as CSSProperties}
-                      >
-                        {allDaySpans.filter((span) => span.start === column).map(({ event, end, id, source, preview }) => {
+                      <div className="kona-week-calendar__date-events">
+                        {allDayBlocks.map(({ span: { event, id }, end, row, source, preview }) => {
                           const style = {
                             '--kona-month-event-days': end - column,
-                            '--kona-month-event-lane': lanes.get(id)?.lane ?? 0,
+                            '--kona-month-event-row': row,
                           } as CSSProperties;
                           return preview ? (
                             <div
@@ -204,23 +191,46 @@ export function MonthView({
                               onMonthResizePreview={previewResize}
                               onEventChange={onEventChange}
                               onEventSelect={onEventSelect}
-                              tabbable={day >= visibleStart && day <= visibleEnd}
+                              tabbable={tabbable}
                             />
                           );
                         })}
-                        {eventsOnDay(timedEvents, day).map((event) => (
+                        {timedBlocks.map(({ event, row }) => (
                           <EventBlock
                             key={event.id}
                             event={event}
                             day={day}
                             surface="month"
                             locale={locale}
+                            style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
                             onEventSelect={onEventSelect}
-                            tabbable={day >= visibleStart && day <= visibleEnd}
+                            tabbable={tabbable}
                           />
                         ))}
                       </div>
+                      {hiddenCount > 0 && (
+                        <Popover modal="trap-focus" onOpenChange={(open) => { if (open) reveal(index); }}>
+                          <PopoverTrigger className="kona-week-calendar__month-more" tabIndex={tabbable ? undefined : -1}>
+                            Show {dateNumber.format(hiddenCount)} more
+                          </PopoverTrigger>
+                          <PopoverContent inline className="kona-week-calendar__month-overflow">
+                            <PopoverTitle className="kona-week-calendar__month-overflow-date" aria-label={`Events for ${dayLabel}`}>
+                              {formatDate(day, locale, { month: 'short', day: 'numeric' })}
+                            </PopoverTitle>
+                            {dayEvents.map((event) => (
+                              <EventBlock
+                                key={event.id}
+                                event={event}
+                                day={day}
+                                surface="month"
+                                locale={locale}
+                                onEventSelect={onEventSelect}
+                              />
+                            ))}
+                          </PopoverContent>
+                        </Popover>
+                      )}
                     </div>
                   );
                 })}
@@ -231,13 +241,4 @@ export function MonthView({
       </div>
     </div>
   );
-}
-
-function monthSpan(
-  days: (ISODate | undefined)[], event: AllDayEvent, dates: AllDayEventDates, source: boolean, preview = false,
-) {
-  const start = days.findIndex((day) => day && day >= dates.startDate && day < dates.endDate);
-  if (start === -1) return [];
-  const stop = days.findIndex((day, column) => column > start && (!day || day >= dates.endDate));
-  return [{ id: event.id, track: 'all-day', start, end: stop === -1 ? days.length : stop, event, source, preview }];
 }

@@ -68,9 +68,9 @@ export function EventBlock({
   const time = showTime
     ? timeFormat?.format(timedEvent.startDateTime)
     : undefined;
-  const displayTime = resizeDraft
+  const displayTime = surface !== 'month' && (resizeDraft
     ? timeFormat?.formatRange(resizeDraft.startDateTime, resizeDraft.endDateTime)
-    : time;
+    : time);
   const span = timedEvent && surface === 'time' ? timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd) : undefined;
   const compact = !!span && span.end - span.start < eventTimeStep * 2;
   const eventStyle = resizeDraft && span ? {
@@ -147,8 +147,8 @@ export function EventBlock({
   }
 
   function moveWithKeyboard(keyPress: KeyboardEvent<HTMLElement>) {
-    keyPress.stopPropagation();
     if (!onEventChange) return;
+    keyPress.stopPropagation();
 
     const vertical = keyPress.key === 'ArrowUp' || keyPress.key === 'ArrowDown';
     const horizontal = keyPress.key === 'ArrowLeft' || keyPress.key === 'ArrowRight';

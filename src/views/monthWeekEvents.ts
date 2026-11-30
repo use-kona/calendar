@@ -1,0 +1,72 @@
+import type { ISODate } from '@ui-sdk/core/date';
+import type { WeekCalendarEvent } from '../WeekCalendar.js';
+import { eventsOnDay } from './eventDates.js';
+import type { AllDayEventDates } from './eventDates.js';
+
+export const monthEventRows = 3;
+export type AllDayEvent = WeekCalendarEvent & AllDayEventDates;
+export type MonthResizePreview = { id: string; dates: AllDayEventDates };
+
+type AllDaySpan = { id: string; start: number; end: number; event: AllDayEvent };
+type AllDayBlock = { span: AllDaySpan; end: number; row: number; preview: boolean; source: boolean };
+
+export function monthWeekEvents(
+  days: (ISODate | undefined)[],
+  allDayEvents: readonly AllDayEvent[],
+  timedEvents: readonly WeekCalendarEvent[],
+  resizePreview?: MonthResizePreview,
+) {
+  const committed = allDayEvents.flatMap((event) => monthSpan(days, event, event))
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+  const timedByDay = days.map((day) => day ? eventsOnDay(timedEvents, day) : []);
+  const original = placeEvents(committed, timedByDay);
+  const resizing = allDayEvents.find((event) => event.id === resizePreview?.id);
+  if (!resizing || !resizePreview) return original;
+
+  const draft = monthSpan(days, resizing, resizePreview.dates)[0];
+  const spans = committed.filter((span) => span.event !== resizing);
+  if (draft) spans.unshift(draft);
+  const preview = placeEvents(spans, timedByDay, draft);
+  return preview.map((cell, column) => {
+    // Keep the original fragment mounted until its pointer drag ends.
+    const sources = original[column].allDayBlocks.filter(({ span }) => span.event === resizing);
+    return { ...cell, allDayBlocks: [...cell.allDayBlocks, ...sources.map((block) => ({ ...block, source: true }))] };
+  });
+}
+
+function placeEvents(spans: AllDaySpan[], timedByDay: WeekCalendarEvent[][], draft?: AllDaySpan) {
+  let previousRows: (AllDayBlock | undefined)[] = [];
+  return timedByDay.map((timed, column) => {
+    const allDay = spans.filter(({ start, end }) => start <= column && column < end);
+    const events = [...allDay.map(({ event }) => event), ...timed];
+    const hasOverflow = events.length > monthEventRows;
+    const rowCount = hasOverflow ? monthEventRows - 1 : monthEventRows;
+    const draftOnDay = draft && allDay.includes(draft);
+    const rows = Array.from({ length: rowCount }, (_, row) => {
+      const block = previousRows[row];
+      if (!block || !allDay.includes(block.span) || (row === 0 && draftOnDay && block.span !== draft)) return;
+      block.end = column + 1;
+      return block;
+    });
+    const allDayBlocks: AllDayBlock[] = [];
+    for (const span of allDay) {
+      if (rows.some((block) => block?.span === span)) continue;
+      const row = rows.findIndex((block) => !block);
+      if (row === -1) break;
+      const block = { span, end: column + 1, row, preview: span === draft, source: false };
+      rows[row] = block;
+      allDayBlocks.push(block);
+    }
+    const openRows = rows.flatMap((block, row) => block ? [] : [row]);
+    const timedBlocks = timed.slice(0, openRows.length).map((event, index) => ({ event, row: openRows[index] }));
+    previousRows = rows;
+    return { allDayBlocks, timedBlocks, events, hiddenCount: hasOverflow ? events.length - rowCount : 0 };
+  });
+}
+
+function monthSpan(days: (ISODate | undefined)[], event: AllDayEvent, dates: AllDayEventDates) {
+  const start = days.findIndex((day) => day && day >= dates.startDate && day < dates.endDate);
+  if (start === -1) return [];
+  const stop = days.findIndex((day, column) => column > start && (!day || day >= dates.endDate));
+  return [{ id: event.id, start, end: stop === -1 ? days.length : stop, event }];
+}
