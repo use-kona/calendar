@@ -92,6 +92,11 @@ function App() {
       setStatus(`${event.title} resized to ${range}`);
       return;
     }
+    if ('startDate' in dates && 'startDate' in event
+      && (dates.startDate === event.startDate || dates.endDate === event.endDate)) {
+      setStatus(`${event.title} resized to ${formatDateRange(dates.startDate, addDays(dates.endDate, -1), locale)}`);
+      return;
+    }
     const destination = 'startDate' in dates
       ? formatDate(dates.startDate, locale)
       : new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'short' }).format(dates.startDateTime);

@@ -1,9 +1,10 @@
 import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import type { ISODate } from '@ui-sdk/core/date';
-import { dateAtMinute, minuteOfDay, minutesPerDay, resizeTimedEvent } from './eventDates.js';
-import type { ResizeEdge, TimedEventDates } from './eventDates.js';
+import { dateAtMinute, minuteOfDay, minutesPerDay, resizeAllDayEvent, resizeTimedEvent } from './eventDates.js';
+import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
+import { monthDayAtPoint } from './monthDayAtPoint.js';
 
-export function bindEventResize({
+export function bindTimedEventResize({
   element,
   down,
   dates,
@@ -67,5 +68,70 @@ export function bindEventResize({
   return () => {
     stop();
     cleanup();
+  };
+}
+
+export function bindMonthEventResize({
+  element,
+  down,
+  dates,
+  edge,
+  onPreview,
+  onFinish,
+}: {
+  element: HTMLElement;
+  down: PointerEvent;
+  dates: AllDayEventDates;
+  edge: ResizeEdge;
+  onPreview: (draft?: AllDayEventDates) => void;
+  onFinish: (draft?: AllDayEventDates) => void;
+}) {
+  const viewport = element.closest<HTMLElement>('.kona-week-calendar__month');
+  if (!viewport) return;
+  let pointer = { x: down.clientX, y: down.clientY };
+  let started = false;
+  let draft: AllDayEventDates | undefined;
+
+  const resolve = (x: number, y: number) => {
+    const day = monthDayAtPoint(viewport, x, y)?.dataset.konaDropDay;
+    return day ? resizeAllDayEvent(dates, edge, day) : undefined;
+  };
+
+  function previewResize() {
+    const next = resolve(pointer.x, pointer.y);
+    if (next?.startDate === draft?.startDate && next?.endDate === draft?.endDate) return;
+    draft = next;
+    onPreview(next);
+  }
+
+  const scroll = createAutoScroll({ onScroll: previewResize });
+  function cleanup() {
+    scroll.stop();
+    element.removeAttribute('data-kona-drag-source');
+  }
+
+  const stop = bindDrag(element, down, {
+    threshold: dragThreshold,
+    cancelOnEscape: true,
+    onStart: () => {
+      started = true;
+      element.setAttribute('data-kona-drag-source', '');
+    },
+    onMove: ({ x, y }) => {
+      pointer = { x, y };
+      previewResize();
+      scroll.update(x, y);
+    },
+    onEnd: ({ clientX, clientY }, canceled) => {
+      const next = started && !canceled ? resolve(clientX, clientY) : undefined;
+      cleanup();
+      onFinish(next);
+    },
+  });
+
+  return () => {
+    stop();
+    cleanup();
+    if (draft) onPreview(undefined);
   };
 }

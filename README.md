@@ -18,6 +18,8 @@ Day-based views scroll horizontally and snap to day boundaries. With the day gri
 
 Pass `onEventChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
+In Month, all-day events span their occupied dates and wrap onto the next week. Drag either end of the event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start on the week where that edge appears.
+
 `Calendar` provides the standalone date picker.
 
 ```tsx

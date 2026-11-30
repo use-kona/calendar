@@ -7,6 +7,7 @@ export const eventTimeStep = 15;
 const millisecondsPerMinute = 60_000;
 
 export type TimedEventDates = Extract<WeekCalendarEventDates, { startDateTime: Date }>;
+export type AllDayEventDates = Extract<WeekCalendarEventDates, { startDate: ISODate }>;
 export type ResizeEdge = 'start' | 'end';
 
 export function snapEventMinute(minute: number) {
@@ -57,6 +58,17 @@ export function resizeTimedEvent(
   return resizingStart
     ? { startDateTime: new Date(next), endDateTime }
     : { startDateTime, endDateTime: new Date(next) };
+}
+
+export function resizeAllDayEvent(dates: AllDayEventDates, edge: ResizeEdge, day: ISODate): AllDayEventDates | undefined {
+  const { startDate, endDate } = dates;
+  if (edge === 'start') {
+    const next = day < endDate ? day : addDays(endDate, -1);
+    if (next !== startDate) return { startDate: next, endDate };
+  } else {
+    const next = day < startDate ? addDays(startDate, 1) : addDays(day, 1);
+    if (next !== endDate) return { startDate, endDate: next };
+  }
 }
 
 export function eventsOnDay(events: readonly WeekCalendarEvent[], day: ISODate) {

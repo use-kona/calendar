@@ -1,7 +1,9 @@
 import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-sdk/core';
+import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
 import { dateAtMinute, eventTimeStep, minutesPerDay, moveEvent, snapEventMinute, timedEventSpan } from './eventDates.js';
+import { monthDayAtPoint } from './monthDayAtPoint.js';
 
 export type EventSurface = 'month' | 'all-day' | 'time';
 
@@ -28,6 +30,8 @@ export function bindEventMove({
   const viewport = element.closest<HTMLElement>('.kona-week-calendar__days, .kona-week-calendar__month');
   const allDayViewport = surface === 'all-day' ? viewport : null;
   const allDayTrack = element.closest('.kona-week-calendar__all-day-track');
+  const monthSpan = surface === 'month' && 'startDate' in event;
+  const rtl = monthSpan && getComputedStyle(element).direction === 'rtl';
   const header = viewport?.querySelector('.kona-week-calendar__day-header, .kona-week-calendar__month-weekdays');
   const gutter = viewport ? Number.parseFloat(getComputedStyle(viewport).getPropertyValue('--kona-time-gutter')) || 0 : 0;
   const from = { x: down.clientX, y: down.clientY };
@@ -38,6 +42,7 @@ export function bindEventMove({
   let highlighted: HTMLElement | undefined;
 
   function targetAt(x: number, y: number) {
+    if (surface === 'month' && viewport) return monthDayAtPoint(viewport, x, y);
     const hits = surface === 'all-day'
       ? element.ownerDocument.elementsFromPoint(x, y)
       : [element.ownerDocument.elementFromPoint(x, y)];
@@ -48,7 +53,7 @@ export function bindEventMove({
   }
 
   const sourceCell = targetAt(from.x, from.y);
-  const grabbedDay = surface === 'all-day' ? sourceCell?.dataset.konaDropDay ?? day : day;
+  const grabbedDay = surface === 'all-day' || monthSpan ? sourceCell?.dataset.konaDropDay ?? day : day;
   const sourceBounds = (sourceCell ?? element.closest('[data-kona-drop-day]'))?.getBoundingClientRect() ?? source;
   const gripOffset = from.y - source.top;
   const offsetX = source.left - sourceBounds.left;
@@ -84,6 +89,17 @@ export function bindEventMove({
       const end = bounds.left + (allDayIndex(placed.endDate) - targetIndex) * bounds.width;
       left = Math.max(track.left, start) + allDayInset;
       width = Math.min(track.right, end) - left - allDayInset;
+    }
+
+    if (monthSpan && 'startDate' in placed) {
+      const week = target.closest('.kona-week-calendar__month-week')?.getBoundingClientRect();
+      if (!week) return;
+      const origin = rtl ? bounds.right : bounds.left;
+      const step = rtl ? -bounds.width : bounds.width;
+      const start = origin + daysBetween(destination, placed.startDate) * step;
+      const end = origin + daysBetween(destination, placed.endDate) * step;
+      left = Math.max(week.left, Math.min(start, end)) + allDayInset;
+      width = Math.min(week.right, Math.max(start, end)) - left - allDayInset;
     }
 
     return { target, dates, placed, left, top, width, height };
