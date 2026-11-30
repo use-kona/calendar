@@ -1,0 +1,41 @@
+{
+  "name": "@use-kona/calendar",
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "files": [
+    "dist"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/calendar.js"
+    },
+    "./style.css": "./dist/calendar.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "build:demo": "vite build --mode demo"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.20",
+    "@ui-sdk/react": "0.1.0-beta.20"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.10",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  }
+}

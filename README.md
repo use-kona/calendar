@@ -1,0 +1,26 @@
+# @use-kona/calendar
+
+React scheduling calendar built with Vite and UI SDK. The local demo includes timed and all-day events that can be moved in the day and month grids.
+
+```sh
+pnpm install
+pnpm dev
+pnpm typecheck
+pnpm build
+```
+
+The ESM library, TypeScript declarations, and stylesheet are built into `dist/`.
+Run `pnpm build:demo` to compile the demo into `dist-demo/`.
+
+`WeekCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends.
+
+Pass `onEventChange` to enable event moves and persist the proposed dates. Timed events snap to 15 minutes on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
+
+`Calendar` provides the standalone date picker.
+
+```tsx
+import { Calendar } from '@use-kona/calendar';
+import '@use-kona/calendar/style.css';
+
+<Calendar onChange={(date) => console.log(date)} />;
+```

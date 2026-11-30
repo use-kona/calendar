@@ -1,0 +1,274 @@
+.kona-week-calendar {
+  --kona-line: color-mix(in srgb, currentColor 15%, transparent);
+  --kona-muted: color-mix(in srgb, currentColor 70%, transparent);
+  --kona-event-fill: color-mix(in srgb, #548af4 20%, Canvas);
+  --kona-event-accent: #548af4;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.kona-week-calendar :where(.kona-week-calendar__days, .kona-week-calendar__month) button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.kona-week-calendar :is(button, [data-slot='calendar-day']):focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.kona-week-calendar__days,
+.kona-week-calendar__month {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  border: 1px solid var(--kona-line);
+  border-radius: 0.5rem;
+  background: Canvas;
+}
+
+.kona-week-calendar__days-grid {
+  --kona-hour-height: 3.5rem;
+  --kona-day-columns: 3.75rem repeat(var(--kona-days), minmax(6.75rem, 1fr));
+  display: grid;
+  grid-template-columns: var(--kona-day-columns);
+}
+
+.kona-week-calendar__day-header {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--kona-day-columns);
+  min-inline-size: max-content;
+  border-block-end: 1px solid var(--kona-line);
+  background: Canvas;
+}
+
+.kona-week-calendar__all-day-label {
+  align-self: end;
+  padding: 0.5rem;
+  color: var(--kona-muted);
+  font-size: 0.75rem;
+}
+
+.kona-week-calendar__all-day {
+  min-block-size: 3.25rem;
+  min-inline-size: 0;
+  padding: 0.25rem;
+  border-inline-start: 1px solid var(--kona-line);
+}
+
+.kona-week-calendar__date {
+  inline-size: 100%;
+  padding: 0.25rem;
+  background: transparent;
+  border-radius: 0.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kona-week-calendar__date[aria-current='date'],
+.kona-week-calendar [data-today] .kona-week-calendar__month-date {
+  color: color-mix(in srgb, var(--kona-event-accent) 60%, CanvasText);
+  font-weight: 650;
+}
+
+.kona-week-calendar__hours {
+  font-size: 0.75rem;
+  color: var(--kona-muted);
+}
+
+.kona-week-calendar__hours > div {
+  box-sizing: border-box;
+  block-size: var(--kona-hour-height);
+  padding: 0.25rem 0.5rem;
+  text-align: end;
+}
+
+.kona-week-calendar__time-column {
+  position: relative;
+  border-inline-start: 1px solid var(--kona-line);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--kona-line) 0 1px,
+    transparent 1px var(--kona-hour-height)
+  );
+}
+
+.kona-week-calendar .kona-week-calendar__event,
+[data-drag-preview].kona-week-calendar__event {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block: 0.125rem;
+  padding: 0.125rem 0.375rem;
+  overflow: hidden;
+  border-inline-start: 3px solid var(--kona-event-accent, #548af4);
+  border-radius: 0.25rem;
+  background: var(--kona-event-fill, color-mix(in srgb, #548af4 20%, Canvas));
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kona-week-calendar__event span,
+.kona-week-calendar__event small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kona-week-calendar__event[data-draggable] {
+  touch-action: none;
+  cursor: grab;
+}
+
+.kona-week-calendar__time-column > .kona-week-calendar__event {
+  position: absolute;
+  inset-block-start: var(--kona-event-top);
+  inset-inline-start: calc(var(--kona-event-start) + 0.125rem);
+  inline-size: calc(var(--kona-event-width) - 0.25rem);
+  block-size: var(--kona-event-height);
+  min-block-size: 1.125rem;
+  margin-block: 0;
+}
+
+.kona-week-calendar [data-kona-drop-over] {
+  background-color: color-mix(in srgb, Highlight 12%, Canvas);
+}
+
+.kona-week-calendar__month-heading {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kona-week-calendar__month [data-slot='calendar-grid'] {
+  inline-size: 100%;
+  min-inline-size: 32rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.kona-week-calendar__month [data-slot='calendar-weekday'] {
+  padding: 0.5rem;
+  color: var(--kona-muted);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  text-align: start;
+}
+
+.kona-week-calendar__month [data-slot='calendar-day'] {
+  block-size: 5.5rem;
+  padding: 0.25rem;
+  border-block-start: 1px solid var(--kona-line);
+  border-inline-start: 1px solid var(--kona-line);
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.kona-week-calendar__month [data-slot='calendar-day']:first-child {
+  border-inline-start: 0;
+}
+
+.kona-week-calendar__month-date {
+  display: inline-grid;
+  min-inline-size: 1.375rem;
+  min-block-size: 1.375rem;
+  place-items: center;
+  font-size: 0.8125rem;
+}
+
+.kona-week-calendar [data-outside] .kona-week-calendar__month-date {
+  color: var(--kona-muted);
+}
+
+.kona-week-calendar [data-selected] .kona-week-calendar__month-date {
+  border-radius: 50%;
+  background: Highlight;
+  color: HighlightText;
+}
+
+.kona-calendar {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  font: inherit;
+  color: inherit;
+}
+
+.kona-calendar__navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kona-calendar [data-slot='calendar-heading'] {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.kona-calendar [data-slot='calendar-grid'] {
+  border-spacing: 0.125rem;
+}
+
+.kona-calendar [data-slot='calendar-weekday'] {
+  font-size: 0.8em;
+  font-weight: 500;
+}
+
+.kona-calendar :is(button, [data-slot='calendar-day']) {
+  box-sizing: border-box;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kona-calendar :is(button, [data-slot='calendar-day']):hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.kona-calendar :is(button, [data-slot='calendar-day']):focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 1px;
+}
+
+.kona-calendar [data-today] {
+  font-weight: 700;
+}
+
+.kona-calendar [data-outside] {
+  opacity: 0.65;
+}
+
+.kona-calendar [data-selected],
+.kona-calendar [data-selected]:hover {
+  background: Highlight;
+  color: HighlightText;
+}
