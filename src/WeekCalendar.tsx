@@ -29,6 +29,12 @@ export type WeekCalendarEvent = WeekCalendarEventDates & {
   title: string;
 };
 
+export type WeekCalendarArea = Extract<WeekCalendarEventDates, { startDateTime: Date }> & {
+  id: string;
+  title: string;
+  color?: string;
+};
+
 export interface WeekCalendarVisibleRange {
   start: ISODate;
   end: ISODate;
@@ -50,11 +56,13 @@ export interface WeekCalendarViewProps {
 export interface WeekCalendarDaysViewProps extends WeekCalendarViewProps {
   view: keyof typeof daysCountByView;
   daysCount: (typeof daysCountByView)[keyof typeof daysCountByView];
+  areas?: readonly WeekCalendarArea[];
 }
 
 export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'> {
   view: WeekCalendarView;
   events?: readonly WeekCalendarEvent[];
+  areas?: readonly WeekCalendarArea[];
   views?: {
     days?: ComponentType<WeekCalendarDaysViewProps>;
     month?: ComponentType<WeekCalendarViewProps>;
@@ -62,7 +70,7 @@ export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'>
   className?: string;
 }
 
-export function WeekCalendar({ view, views, events = emptyEvents, className, ...viewProps }: WeekCalendarProps) {
+export function WeekCalendar({ view, views, events = emptyEvents, areas, className, ...viewProps }: WeekCalendarProps) {
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
@@ -73,7 +81,7 @@ export function WeekCalendar({ view, views, events = emptyEvents, className, ...
       {view === WeekCalendarView.Month ? (
         <MonthView key={view} {...viewProps} events={events} />
       ) : (
-        <DaysView key={view} {...viewProps} events={events} view={view} daysCount={daysCountByView[view]} />
+        <DaysView key={view} {...viewProps} events={events} areas={areas} view={view} daysCount={daysCountByView[view]} />
       )}
     </div>
   );

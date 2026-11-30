@@ -24,6 +24,11 @@ export function minuteOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
+export function timedRangeOverlaps(dates: TimedEventDates, start: Date, end: Date) {
+  const { startDateTime, endDateTime } = dates;
+  return startDateTime < end && start < endDateTime && startDateTime < endDateTime;
+}
+
 export function timedEventSpan(dates: TimedEventDates, dayStart: Date, dayEnd: Date) {
   const start = dates.startDateTime <= dayStart ? 0 : minuteOfDay(dates.startDateTime);
   const end = dates.endDateTime >= dayEnd ? minutesPerDay : minuteOfDay(dates.endDateTime);
@@ -77,8 +82,7 @@ export function eventsOnDay(events: readonly WeekCalendarEvent[], day: ISODate) 
 
   return events.filter((event) => {
     if ('startDate' in event) return event.startDate <= day && day < event.endDate;
-    return event.startDateTime < end && start < event.endDateTime
-      && event.startDateTime < event.endDateTime;
+    return timedRangeOverlaps(event, start, end);
   });
 }
 

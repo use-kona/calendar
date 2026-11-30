@@ -3,15 +3,17 @@ import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core
 import { Button } from '@ui-sdk/react/button';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import type { WeekCalendarDaysViewProps } from '../WeekCalendar.js';
+import type { WeekCalendarArea, WeekCalendarDaysViewProps } from '../WeekCalendar.js';
+import { AreaBlock } from './AreaBlock.js';
 import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventsOnDay, minutesPerDay, timedEventSpan } from './eventDates.js';
+import { dateAtMinute, eventsOnDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
 const timeGutter = 60;
+const emptyAreas: readonly WeekCalendarArea[] = [];
 
 export function DaysView({
   date,
@@ -20,6 +22,7 @@ export function DaysView({
   locale,
   weekStartsOn,
   events,
+  areas = emptyAreas,
   onDateChange,
   onVisibleRangeChange,
   onEventChange,
@@ -64,6 +67,7 @@ export function DaysView({
 
   const today = todayDate();
   const hourFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' });
+  const areaFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
@@ -195,39 +199,69 @@ export function DaysView({
               event,
             }));
             const lanes = stackSpans(spans);
+            const areaSpans = areas.filter((area) => timedRangeOverlaps(area, dayStart, dayEnd)).map((area) => {
+              const { start, end } = timedEventSpan(area, dayStart, dayEnd);
+              return { id: area.id, track: day, start, end: Math.min(end, minutesPerDay), area };
+            });
+            const areaLanes = stackSpans(areaSpans);
+            const areaLaneCount = areaSpans.reduce((count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0), 0);
 
             return (
               <div
                 className="kona-week-calendar__time-column"
                 key={item.key}
-                style={{ left: timeGutter + item.start, width: item.size }}
+                style={{
+                  left: timeGutter + item.start,
+                  width: item.size,
+                  '--kona-area-lanes': areaLaneCount,
+                } as CSSProperties}
                 data-kona-period={item.key}
                 data-kona-drop-day={day}
                 data-kona-drop-surface="time"
               >
-                {spans.map(({ start, end, event }) => {
-                  const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
+                {areaSpans.map(({ start, end, area }) => {
+                  const label = `${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`;
                   const style = {
-                    '--kona-event-top': `${start * 100 / minutesPerDay}%`,
-                    '--kona-event-height': `${(end - start) * 100 / minutesPerDay}%`,
-                    '--kona-event-start': `${lane * 100 / count}%`,
-                    '--kona-event-width': `${100 / count}%`,
+                    '--kona-area-top': `${start * 100 / minutesPerDay}%`,
+                    '--kona-area-height': `${(end - start) * 100 / minutesPerDay}%`,
+                    '--kona-area-lane': areaLanes.get(area.id)?.lane ?? 0,
+                    '--kona-area-color': area.color,
                   } as CSSProperties;
                   return (
-                    <EventBlock
-                      key={event.id}
-                      event={event}
-                      day={day}
-                      surface="time"
+                    <AreaBlock
+                      key={area.id}
+                      title={area.title}
+                      description={label}
                       style={style}
-                      locale={locale}
-                      onEventChange={onEventChange}
-                      onEventSelect={onEventSelect}
-                      nextDay={nextDay}
                       tabbable={tabbable}
                     />
                   );
                 })}
+                <div className="kona-week-calendar__timed-events">
+                  {spans.map(({ start, end, event }) => {
+                    const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
+                    const style = {
+                      '--kona-event-top': `${start * 100 / minutesPerDay}%`,
+                      '--kona-event-height': `${(end - start) * 100 / minutesPerDay}%`,
+                      '--kona-event-start': `${lane * 100 / count}%`,
+                      '--kona-event-width': `${100 / count}%`,
+                    } as CSSProperties;
+                    return (
+                      <EventBlock
+                        key={event.id}
+                        event={event}
+                        day={day}
+                        surface="time"
+                        style={style}
+                        locale={locale}
+                        onEventChange={onEventChange}
+                        onEventSelect={onEventSelect}
+                        nextDay={nextDay}
+                        tabbable={tabbable}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             );
           })}

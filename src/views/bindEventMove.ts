@@ -53,6 +53,7 @@ export function bindEventMove({
   }
 
   const sourceCell = targetAt(from.x, from.y);
+  const sourceTimeTrack = surface === 'time' ? element.parentElement?.getBoundingClientRect() : undefined;
   const grabbedDay = surface === 'all-day' || monthSpan ? sourceCell?.dataset.konaDropDay ?? day : day;
   const sourceBounds = (sourceCell ?? element.closest('[data-kona-drop-day]'))?.getBoundingClientRect() ?? source;
   const gripOffset = from.y - source.top;
@@ -80,6 +81,13 @@ export function bindEventMove({
       const span = timedEventSpan(placed, dateAtMinute(destination), dateAtMinute(destination, minutesPerDay));
       top = bounds.top + span.start / minutesPerDay * bounds.height;
       height = Math.max(eventTimeStep, span.end - span.start) / minutesPerDay * bounds.height;
+
+      const track = target.querySelector('.kona-week-calendar__timed-events')?.getBoundingClientRect();
+      if (track && sourceTimeTrack?.width) {
+        const scale = track.width / sourceTimeTrack.width;
+        left = track.left + (source.left - sourceTimeTrack.left) * scale;
+        width = source.width * scale;
+      }
     }
 
     if (allDayIndex && allDayTrack && 'startDate' in placed) {

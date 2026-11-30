@@ -1,10 +1,11 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WeekCalendar, WeekCalendarView } from '../src/bundle.js';
-import type { WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarVisibleRange } from '../src/bundle.js';
+import type { WeekCalendarArea, WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute } from '../src/views/eventDates.js';
 import './demo.css';
 
@@ -35,6 +36,17 @@ function createDemoEvents(date: string): WeekCalendarEvent[] {
   ];
 }
 
+function createDemoAreas(date: string): WeekCalendarArea[] {
+  const monday = startOfWeek(date, weekStartsOn);
+  const tuesday = addDays(monday, 1);
+
+  return [
+    { id: 'work-projects', title: 'Work projects', startDateTime: dateAtMinute(monday, 510), endDateTime: dateAtMinute(monday, 720) },
+    { id: 'design', title: 'Design', startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 630), color: '#a66ad3' },
+    { id: 'review-time', title: 'Review time', startDateTime: dateAtMinute(tuesday, 600), endDateTime: dateAtMinute(tuesday, 720), color: '#2e9a82' },
+  ];
+}
+
 function headingFor(view: WeekCalendarView, date: string, locale: string) {
   switch (view) {
     case WeekCalendarView.Month:
@@ -54,6 +66,10 @@ function App() {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<WeekCalendarView>(WeekCalendarView.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
+  const [areas, setAreas] = useState(() => createDemoAreas(date));
+  const [addingArea, setAddingArea] = useState(false);
+  const [areaError, setAreaError] = useState('');
+  const addAreaButton = useRef<HTMLButtonElement>(null);
   const [status, setStatus] = useState('');
   const [calendarKey, setCalendarKey] = useState(0);
   const [visible, setVisible] = useState<{ view: WeekCalendarView; range: WeekCalendarVisibleRange }>();
@@ -78,6 +94,29 @@ function App() {
     jumpToDate(view === WeekCalendarView.Month
       ? addMonths(visibleDate, direction)
       : addDays(visibleDate, direction * daysToNavigate[view]));
+  }
+
+  function closeAreaForm() {
+    setAddingArea(false);
+    setAreaError('');
+    addAreaButton.current?.focus();
+  }
+
+  function addArea(submission: FormEvent<HTMLFormElement>) {
+    submission.preventDefault();
+    const fields = new FormData(submission.currentTarget);
+    const title = String(fields.get('title')).trim();
+    const startDateTime = new Date(String(fields.get('start')));
+    const endDateTime = new Date(String(fields.get('end')));
+    if (!title || !(startDateTime < endDateTime)) {
+      setAreaError(title ? 'Choose an end after the start.' : 'Enter an area name.');
+      return;
+    }
+
+    const area = { id: crypto.randomUUID(), title, startDateTime, endDateTime };
+    setAreas((current) => [...current, area]);
+    setStatus(`Added ${title}`);
+    closeAreaForm();
   }
 
   function changeEvent(dates: WeekCalendarEventDates, event: WeekCalendarEvent) {
@@ -113,6 +152,15 @@ function App() {
           <Button aria-label="Next period" onClick={() => navigate(1)}>›</Button>
           <h2>{heading}</h2>
         </div>
+        {view !== WeekCalendarView.Month && (
+          <Button
+            ref={addAreaButton}
+            aria-expanded={addingArea}
+            onClick={() => addingArea ? closeAreaForm() : setAddingArea(true)}
+          >
+            Add area
+          </Button>
+        )}
         <SegmentedControl<WeekCalendarView>
           className="demo-view-switcher"
           aria-label="Calendar view"
@@ -128,6 +176,25 @@ function App() {
           ))}
         </SegmentedControl>
       </div>
+      {addingArea && view !== WeekCalendarView.Month && (
+        <form className="demo-area-form" onSubmit={addArea} onInput={() => setAreaError('')}>
+          <label>
+            Area name
+            <input name="title" autoFocus required />
+          </label>
+          <label>
+            Start
+            <input name="start" type="datetime-local" defaultValue={`${visibleDate}T09:00`} required />
+          </label>
+          <label>
+            End
+            <input name="end" type="datetime-local" defaultValue={`${visibleDate}T10:00`} required />
+          </label>
+          <Button type="submit">Save area</Button>
+          <Button type="button" onClick={closeAreaForm}>Cancel</Button>
+          {areaError && <span role="alert">{areaError}</span>}
+        </form>
+      )}
       <WeekCalendar
         key={calendarKey}
         view={view}
@@ -135,6 +202,7 @@ function App() {
         locale={locale}
         weekStartsOn={weekStartsOn}
         events={events}
+        areas={areas}
         onDateChange={setDate}
         onVisibleRangeChange={updateVisibleRange}
         onEventChange={changeEvent}

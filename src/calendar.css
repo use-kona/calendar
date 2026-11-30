@@ -36,6 +36,7 @@
 }
 
 .kona-week-calendar__days-grid {
+  --kona-day-header-height: 4.5rem;
   --kona-hour-height: 3.5rem;
   position: relative;
 }
@@ -71,7 +72,7 @@
   position: sticky;
   z-index: 2;
   inset-block-start: 0;
-  block-size: 4.5rem;
+  block-size: var(--kona-day-header-height);
   border-block-end: 1px solid var(--kona-line);
   background: Canvas;
 }
@@ -148,6 +149,8 @@
 }
 
 .kona-week-calendar__time-column {
+  --kona-area-lane-width: min(6px, calc(35% / max(1, var(--kona-area-lanes))));
+  --kona-area-stripe-width: calc(var(--kona-area-lane-width) * 2 / 3);
   position: absolute;
   inset-block: 0;
   box-sizing: border-box;
@@ -156,6 +159,59 @@
     to bottom,
     var(--kona-line) 0 1px,
     transparent 1px var(--kona-hour-height)
+  );
+}
+
+.kona-week-calendar__area {
+  --kona-area-stripe: var(--kona-area-color, var(--kona-event-accent));
+  position: absolute;
+  inset-block-start: var(--kona-area-top);
+  inset-inline-start: calc(var(--kona-area-lane) * var(--kona-area-lane-width));
+  inline-size: var(--kona-area-stripe-width);
+  block-size: var(--kona-area-height);
+  scroll-margin-block-start: calc(var(--kona-day-header-height) + 1px);
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--kona-area-stripe) 65%, transparent) 0 2px,
+    color-mix(in srgb, var(--kona-area-stripe) 18%, transparent) 2px 4px
+  );
+}
+
+.kona-week-calendar__area:focus-visible {
+  outline: 1px solid var(--kona-area-stripe);
+  outline-offset: 1px;
+}
+
+.kona-week-calendar__area-label {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(18rem, var(--kona-area-label-max-width, 18rem));
+  padding: 0.2rem 0.4rem;
+  overflow: hidden;
+  border-radius: 2px 0.25rem 0.25rem 0;
+  background: color-mix(in srgb, var(--kona-area-stripe) 40%, Canvas);
+  color: CanvasText;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.kona-week-calendar__timed-events {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 2px 12px;
+  pointer-events: none;
+}
+
+.kona-week-calendar__area + .kona-week-calendar__timed-events {
+  inset-inline-start: calc(
+    (var(--kona-area-lanes) - 1) * var(--kona-area-lane-width) + var(--kona-area-stripe-width) + 1px
   );
 }
 
@@ -204,17 +260,18 @@
   pointer-events: auto;
 }
 
-.kona-week-calendar__time-column > .kona-week-calendar__event {
+.kona-week-calendar__timed-events > .kona-week-calendar__event {
   position: absolute;
   inset-block-start: var(--kona-event-top);
-  inset-inline-start: calc(var(--kona-event-start) + 0.125rem);
-  inline-size: calc(var(--kona-event-width) - 0.25rem);
+  inset-inline-start: var(--kona-event-start);
+  inline-size: calc(var(--kona-event-width) - 4px);
   block-size: var(--kona-event-height);
   min-block-size: calc(var(--kona-hour-height) / 4);
   margin-block: 0;
+  pointer-events: auto;
 }
 
-.kona-week-calendar__time-column > .kona-week-calendar__event[data-compact] {
+.kona-week-calendar__timed-events > .kona-week-calendar__event[data-compact] {
   padding-block: 0;
   line-height: 1;
 }
