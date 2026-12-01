@@ -181,7 +181,9 @@ export function useDateVirtualizer({
     };
 
     const handleScroll = () => {
-      const dragging = horizontal && !!element.querySelector('[data-kona-drag-source]');
+      const dragging = horizontal && (
+        element.hasAttribute('data-kona-creating') || !!element.querySelector('[data-kona-drag-source]')
+      );
       viewportUpdates.current.scroll(!horizontal || dragging);
       if (!horizontal || element.scrollLeft === lastOffset) return;
 
@@ -279,7 +281,7 @@ function bindDayWheelNavigation(element: HTMLElement, getDayWidth: () => number)
       target = undefined;
       return;
     }
-    if (element.querySelector('[data-kona-drag-source]')) return;
+    if (element.hasAttribute('data-kona-creating') || element.querySelector('[data-kona-drag-source]')) return;
 
     const current = element.scrollLeft;
     const direction = Math.sign(delta);

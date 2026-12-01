@@ -9,6 +9,7 @@ import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
 import { dateAtMinute, eventsOnDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
+import { useEventCreation } from './useEventCreation.js';
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
 const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
@@ -22,9 +23,11 @@ export function DaysView({
   locale,
   weekStartsOn,
   events,
+  eventDraft,
   areas = emptyAreas,
   onDateChange,
   onVisibleRangeChange,
+  onEventCreate,
   onEventChange,
   onEventSelect,
 }: WeekCalendarDaysViewProps) {
@@ -68,6 +71,12 @@ export function DaysView({
   const today = todayDate();
   const hourFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' });
   const areaFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const timeFormat = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
+  const { selection, onPointerDown } = useEventCreation(onEventCreate);
+  const draft = selection?.dates ?? eventDraft;
+  const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
+  const timedDraft = draft && 'startDateTime' in draft ? draft : undefined;
+  const draftLabel = timedDraft && timeFormat.formatRange(timedDraft.startDateTime, timedDraft.endDateTime);
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
@@ -126,6 +135,8 @@ export function DaysView({
       className="kona-week-calendar__days"
       style={{ '--kona-time-gutter': `${timeGutter}px` } as CSSProperties}
       ref={scroller}
+      onPointerDown={onPointerDown}
+      data-kona-create-enabled={onPointerDown ? '' : undefined}
       role="region"
       aria-label="Calendar days"
       tabIndex={0}
@@ -148,6 +159,7 @@ export function DaysView({
               data-kona-period={item.key}
               data-kona-drop-day={day}
               data-kona-drop-surface="all-day"
+              data-kona-create-preview={allDayDraft && day >= allDayDraft.startDate && day < allDayDraft.endDate ? '' : undefined}
             >
               <Button
                 className="kona-week-calendar__date"
@@ -192,6 +204,8 @@ export function DaysView({
           {dayEvents.map(({ day, item, events, tabbable, nextDay }) => {
             const dayStart = dateAtMinute(day);
             const dayEnd = dateAtMinute(day, minutesPerDay);
+            const draftSpan = timedDraft && timedRangeOverlaps(timedDraft, dayStart, dayEnd)
+              ? timedEventSpan(timedDraft, dayStart, dayEnd) : undefined;
             const spans = events.filter((event) => 'startDateTime' in event).map((event) => ({
               id: event.id,
               track: day,
@@ -238,6 +252,19 @@ export function DaysView({
                   );
                 })}
                 <div className="kona-week-calendar__timed-events">
+                  {draftSpan && (
+                    <div
+                      className="kona-week-calendar__timed-create-preview"
+                      data-kona-create-preview=""
+                      aria-hidden="true"
+                      style={{
+                        top: `${draftSpan.start * 100 / minutesPerDay}%`,
+                        height: `${(draftSpan.end - draftSpan.start) * 100 / minutesPerDay}%`,
+                      }}
+                    >
+                      {draftLabel}
+                    </div>
+                  )}
                   {spans.map(({ start, end, event }) => {
                     const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
                     const style = {

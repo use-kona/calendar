@@ -11,6 +11,7 @@ import type { AllDayEventDates } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
 import type { MonthResizePreview } from './monthWeekEvents.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
+import { useEventCreation } from './useEventCreation.js';
 
 const headerHeight = 32;
 const weekHeight = 96;
@@ -21,8 +22,10 @@ export function MonthView({
   locale,
   weekStartsOn,
   events,
+  eventDraft,
   onDateChange,
   onVisibleRangeChange,
+  onEventCreate,
   onEventChange,
   onEventSelect,
 }: WeekCalendarViewProps) {
@@ -41,6 +44,9 @@ export function MonthView({
   const visibleStart = periods.dayAt(visible?.first ?? anchor);
   const visibleEnd = periods.dayAt(visible?.last ?? anchor, 6);
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
+  const { selection, onPointerDown } = useEventCreation(onEventCreate);
+  const selectedDates = selection?.dates ?? eventDraft;
+  const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
   const [resizePreview, setResizePreview] = useState<MonthResizePreview>();
   const [allDayEvents, timedEvents] = useMemo(() => [
@@ -98,7 +104,15 @@ export function MonthView({
   }
 
   return (
-    <div className="kona-week-calendar__month" ref={scroller} role="region" aria-label="Calendar weeks" tabIndex={0}>
+    <div
+      className="kona-week-calendar__month"
+      ref={scroller}
+      onPointerDown={onPointerDown}
+      data-kona-create-enabled={onPointerDown ? '' : undefined}
+      role="region"
+      aria-label="Calendar weeks"
+      tabIndex={0}
+    >
       <div
         className="kona-week-calendar__month-grid"
         style={{ '--kona-month-event-rows': monthEventRows, '--kona-month-week-height': `${weekHeight}px` } as CSSProperties}
@@ -146,6 +160,7 @@ export function MonthView({
                       data-selected={day === date ? '' : undefined}
                       data-kona-drop-day={day}
                       data-kona-drop-surface="month"
+                      data-kona-create-preview={draft && day >= draft.startDate && day < draft.endDate ? '' : undefined}
                     >
                       <div className="kona-week-calendar__month-day-header">
                         <Button

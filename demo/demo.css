@@ -16,6 +16,7 @@ main {
   max-inline-size: 96rem;
   margin-inline: auto;
   padding: 1.25rem;
+  cursor: default;
 }
 
 h1, h2 {
@@ -52,18 +53,16 @@ h2 {
 
 .demo-toolbar button,
 .demo-area-form button,
-.demo-area-form input {
+.demo-area-form input,
+.demo-event-dialog button,
+.demo-event-dialog input {
   padding: 0.4rem 0.55rem;
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 0.375rem;
   background: transparent;
   color: inherit;
   font: inherit;
-}
-
-.demo-toolbar button,
-.demo-area-form button {
-  cursor: pointer;
+  cursor: inherit;
 }
 
 .demo-area-form {
@@ -80,6 +79,42 @@ h2 {
 
 .demo-area-form [role='alert'] {
   flex-basis: 100%;
+}
+
+.demo-event-dialog {
+  box-sizing: border-box;
+  inline-size: min(24rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, Canvas);
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.demo-event-dialog form,
+.demo-event-dialog label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.demo-event-dialog form {
+  gap: 0.75rem;
+}
+
+.demo-event-dialog p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.demo-event-actions {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.demo-event-actions button[type='submit'] {
+  background: Highlight;
+  color: HighlightText;
 }
 
 .demo-view-switcher button[aria-checked='true'] {

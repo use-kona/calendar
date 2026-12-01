@@ -11,12 +11,14 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden;
+  cursor: default;
 }
 
 .kona-week-calendar :where(.kona-week-calendar__days, .kona-week-calendar__month) button {
   border: 0;
   color: inherit;
   font: inherit;
+  cursor: inherit;
 }
 
 .kona-week-calendar button:focus-visible {
@@ -48,8 +50,66 @@
   scrollbar-width: none;
 }
 
-.kona-week-calendar__days:has([data-kona-drag-source]) {
+.kona-week-calendar__days:is([data-kona-creating], :has([data-kona-drag-source])) {
   scroll-snap-type: none;
+}
+
+.kona-week-calendar [data-kona-create-enabled] [data-kona-drop-surface] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kona-week-calendar :is(.kona-week-calendar__all-day, .kona-week-calendar__month-day)[data-kona-create-preview]::after {
+  position: absolute;
+  border: 1px dashed var(--kona-event-accent);
+  border-radius: 0.25rem;
+  pointer-events: none;
+  content: '';
+}
+
+.kona-week-calendar__all-day[data-kona-create-preview]::after {
+  inset: 1.875rem 1px 1px;
+  background: var(--kona-event-fill);
+}
+
+.kona-week-calendar__month-day[data-kona-create-preview]::after {
+  inset: 1px;
+}
+
+.kona-week-calendar [data-kona-drop-surface][data-kona-create-preview]:has(+ [data-kona-create-preview])::after {
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.kona-week-calendar [data-kona-create-preview] + [data-kona-drop-surface][data-kona-create-preview]::after {
+  inset-inline-start: 0;
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.kona-week-calendar__month-day[data-kona-create-preview] {
+  background: var(--kona-event-fill);
+}
+
+.kona-week-calendar__timed-create-preview {
+  position: absolute;
+  inset-inline: 0 4px;
+  box-sizing: border-box;
+  padding-inline: 0.375rem;
+  overflow: hidden;
+  border: 1px dashed var(--kona-event-accent);
+  border-radius: 0.25rem;
+  background: var(--kona-event-fill);
+  font-size: 0.75rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .kona-week-calendar__day-snap-track {
@@ -127,7 +187,6 @@
   background: transparent;
   border-radius: 0.25rem;
   text-align: start;
-  cursor: pointer;
 }
 
 .kona-week-calendar__date[aria-current='date'],
@@ -233,7 +292,8 @@
   font-size: 0.8125rem;
   line-height: 1.2;
   text-align: start;
-  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .kona-week-calendar__event span,
@@ -246,7 +306,6 @@
 
 .kona-week-calendar__event[data-draggable] {
   touch-action: none;
-  cursor: grab;
 }
 
 .kona-week-calendar__all-day-track > .kona-week-calendar__event {
@@ -278,7 +337,14 @@
 
 .kona-week-calendar__event[data-resizing] {
   z-index: 1;
+}
+
+.kona-week-calendar__days:has([data-kona-drag-source='resize']) {
   cursor: ns-resize;
+}
+
+.kona-week-calendar__month:has([data-kona-drag-source='resize']) {
+  cursor: ew-resize;
 }
 
 .kona-week-calendar__resize-handle {
@@ -439,7 +505,6 @@
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .kona-week-calendar__month-more:is(:hover, [aria-expanded='true']) {
@@ -519,7 +584,6 @@
   border-radius: 0.25rem;
   background: transparent;
   font-size: 0.8125rem;
-  cursor: pointer;
 }
 
 .kona-week-calendar__month-date:hover {
@@ -538,6 +602,7 @@
   max-inline-size: 100%;
   font: inherit;
   color: inherit;
+  cursor: default;
 }
 
 .kona-calendar__navigation {
@@ -573,7 +638,7 @@
   color: inherit;
   font: inherit;
   text-align: center;
-  cursor: pointer;
+  cursor: inherit;
 }
 
 .kona-calendar :is(button, [data-slot='calendar-day']):hover {

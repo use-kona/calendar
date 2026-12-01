@@ -51,7 +51,7 @@ export function bindTimedEventResize({
   const stop = bindDrag(element, down, {
     threshold: dragThreshold,
     cancelOnEscape: true,
-    onStart: () => element.setAttribute('data-kona-drag-source', ''),
+    onStart: () => element.setAttribute('data-kona-drag-source', 'resize'),
     onMove: ({ y }) => {
       pointerY = y;
       previewResize();
@@ -115,7 +115,7 @@ export function bindMonthEventResize({
     cancelOnEscape: true,
     onStart: () => {
       started = true;
-      element.setAttribute('data-kona-drag-source', '');
+      element.setAttribute('data-kona-drag-source', 'resize');
     },
     onMove: ({ x, y }) => {
       pointer = { x, y };

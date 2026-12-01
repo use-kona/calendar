@@ -47,8 +47,10 @@ export interface WeekCalendarViewProps {
   locale?: string;
   weekStartsOn?: number;
   events: readonly WeekCalendarEvent[];
+  eventDraft?: WeekCalendarEventDates;
   onDateChange: (date: ISODate) => void;
   onVisibleRangeChange?: (range: WeekCalendarVisibleRange) => void;
+  onEventCreate?: (dates: WeekCalendarEventDates) => void;
   onEventChange?: (dates: WeekCalendarEventDates, event: WeekCalendarEvent) => void;
   onEventSelect?: (event: WeekCalendarEvent) => void;
 }
