@@ -48,6 +48,7 @@ export function MonthView({
   const selectedDates = selection?.dates ?? eventDraft;
   const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
+  const [movingEventId, setMovingEventId] = useState<string>();
   const [resizePreview, setResizePreview] = useState<MonthResizePreview>();
   const [allDayEvents, timedEvents] = useMemo(() => [
     events.filter((event) => 'startDate' in event),
@@ -206,6 +207,8 @@ export function MonthView({
                               onMonthResizePreview={previewResize}
                               onEventChange={onEventChange}
                               onEventSelect={onEventSelect}
+                              moving={event.id === movingEventId}
+                              onMovingEventChange={setMovingEventId}
                               tabbable={tabbable}
                             />
                           );
@@ -220,6 +223,8 @@ export function MonthView({
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
                             onEventSelect={onEventSelect}
+                            moving={event.id === movingEventId}
+                            onMovingEventChange={setMovingEventId}
                             tabbable={tabbable}
                           />
                         ))}

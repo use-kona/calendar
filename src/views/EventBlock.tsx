@@ -29,6 +29,8 @@ type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSel
   style?: CSSProperties;
   nextDay?: (direction: -1 | 1) => ISODate;
   tabbable?: boolean;
+  moving?: boolean;
+  onMovingEventChange?: (eventId?: string) => void;
   monthSegmentEnd?: ISODate;
   monthResizeSource?: boolean;
   onMonthResizePreview?: (event: WeekCalendarEvent, dates?: AllDayEventDates) => void;
@@ -46,6 +48,8 @@ export function EventBlock({
   onEventSelect,
   nextDay,
   tabbable = true,
+  moving,
+  onMovingEventChange,
   monthSegmentEnd,
   monthResizeSource,
   onMonthResizePreview,
@@ -139,6 +143,7 @@ export function EventBlock({
       surface,
       allDayIndex,
       timeFormat,
+      onMovingChange: (active) => onMovingEventChange?.(active ? event.id : undefined),
       onFinish: (dates) => {
         stopDrag.current = undefined;
         if (dates) onEventChange(dates, event);
@@ -236,6 +241,7 @@ export function EventBlock({
       data-kona-event-day={day}
       data-kona-period={period}
       data-draggable={onEventChange ? '' : undefined}
+      data-kona-moving={moving ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
       data-kona-month-span={monthEvent ? '' : undefined}
       data-kona-month-resize-source={monthResizeSource ? '' : undefined}

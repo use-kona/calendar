@@ -15,6 +15,7 @@ export function bindEventMove({
   surface,
   allDayIndex,
   timeFormat,
+  onMovingChange,
   onFinish,
 }: {
   element: HTMLElement;
@@ -24,6 +25,7 @@ export function bindEventMove({
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
   timeFormat?: Intl.DateTimeFormat;
+  onMovingChange: (moving: boolean) => void;
   onFinish: (dates?: WeekCalendarEventDates) => void;
 }) {
   const calendar = element.closest('.kona-week-calendar');
@@ -148,9 +150,11 @@ export function bindEventMove({
   function cleanup() {
     highlight();
     scroll?.stop();
-    preview?.remove();
+    if (!preview) return;
+    preview.remove();
     preview = undefined;
     element.removeAttribute('data-kona-drag-source');
+    onMovingChange(false);
   }
 
   const stop = bindDrag(element, down, {
@@ -159,6 +163,7 @@ export function bindEventMove({
     onStart: () => {
       preview = bindDragPreview(element, from);
       element.setAttribute('data-kona-drag-source', '');
+      onMovingChange(true);
       scroll = createAutoScroll({
         edge: allDayViewport ? Math.max(1, Math.min(48, allDayViewport.clientHeight / 2 - 1)) : undefined,
         ignore: () => preview?.el,

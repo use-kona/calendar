@@ -546,11 +546,11 @@
   white-space: nowrap;
 }
 
-.kona-week-calendar__event:is([data-kona-month-resize-source], [data-kona-month-resize-preview]) {
+.kona-week-calendar__event:is([data-kona-moving], [data-kona-month-resize-source], [data-kona-month-resize-preview]) {
   pointer-events: none;
 }
 
-.kona-week-calendar__event[data-kona-month-resize-source] {
+.kona-week-calendar__event:is([data-kona-moving], [data-kona-month-resize-source]) {
   opacity: 0;
 }
 

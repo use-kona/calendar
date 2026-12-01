@@ -1,7 +1,7 @@
 import { stackSpans } from '@ui-sdk/core';
 import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { WeekCalendarArea, WeekCalendarDaysViewProps } from '../WeekCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
@@ -56,6 +56,7 @@ export function DaysView({
     onVisibleRangeChange,
   );
   const scrolledToMorning = useRef(false);
+  const [movingEventId, setMovingEventId] = useState<string>();
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -187,6 +188,8 @@ export function DaysView({
                   locale={locale}
                   onEventChange={onEventChange}
                   onEventSelect={onEventSelect}
+                  moving={event.id === movingEventId}
+                  onMovingEventChange={setMovingEventId}
                   nextDay={(direction) => periods.dayAt(labelIndex + direction)}
                   tabbable={tabbable}
                   style={style}
@@ -283,6 +286,8 @@ export function DaysView({
                         locale={locale}
                         onEventChange={onEventChange}
                         onEventSelect={onEventSelect}
+                        moving={event.id === movingEventId}
+                        onMovingEventChange={setMovingEventId}
                         nextDay={nextDay}
                         tabbable={tabbable}
                       />
