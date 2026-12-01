@@ -1,12 +1,14 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WeekCalendar, WeekCalendarView } from '../src/bundle.js';
-import type { WeekCalendarArea, WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarVisibleRange } from '../src/bundle.js';
-import { dateAtMinute } from '../src/views/eventDates.js';
+import type { WeekCalendarArea, WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarTimeFormat, WeekCalendarVisibleHours, WeekCalendarVisibleRange } from '../src/bundle.js';
+import { dateAtMinute, minutesPerDay } from '../src/views/eventDates.js';
+import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
+import { validVisibleHours } from '../src/views/timeGrid.js';
 import './demo.css';
 
 const weekStartsOn = 1;
@@ -19,6 +21,56 @@ const viewLabels = {
 } satisfies Record<WeekCalendarView, string>;
 
 const daysToNavigate = { Day: 1, Days3: 3, WorkWeek: 7, Week: 7 };
+const calendarSettingsKey = 'kona-calendar-demo-hours';
+const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timeZoneColumnLabels: Readonly<Record<string, string>> = { 'Europe/Moscow': 'MSK' };
+const timeZoneOptions = ['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [
+  'America/Los_Angeles', 'America/New_York', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London', 'Europe/Madrid', 'Europe/Moscow',
+])].filter((zone) => zone !== localTimeZone).map((zone) => ({
+  zone,
+  label: zone === 'UTC' ? zone : `${timeZoneLabel(zone)} (${zone.split('/')[0]})`,
+})).sort((a, b) => a.label.localeCompare(b.label));
+
+type CalendarSettings = {
+  enabled: boolean;
+  hours: WeekCalendarVisibleHours;
+  timeFormat: WeekCalendarTimeFormat;
+  timeZones: string[];
+};
+
+const defaultCalendarSettings: CalendarSettings = {
+  enabled: true,
+  hours: { startMinute: 8 * 60, endMinute: 20 * 60 },
+  timeFormat: '12-hour',
+  timeZones: [],
+};
+
+function readCalendarSettings(): CalendarSettings {
+  try {
+    const saved: Partial<CalendarSettings> | null = JSON.parse(localStorage.getItem(calendarSettingsKey) ?? 'null');
+    if (saved) return {
+      enabled: typeof saved.enabled === 'boolean' ? saved.enabled : defaultCalendarSettings.enabled,
+      hours: saved.hours && validVisibleHours(saved.hours) ? saved.hours : defaultCalendarSettings.hours,
+      timeFormat: saved.timeFormat === '24-hour' ? '24-hour' : defaultCalendarSettings.timeFormat,
+      timeZones: Array.isArray(saved.timeZones)
+        ? createTimeZoneClocks(undefined, undefined, saved.timeZones.filter((zone) => typeof zone === 'string')).map(({ name }) => name)
+        : defaultCalendarSettings.timeZones,
+    };
+  } catch {
+    // The demo can run with storage disabled.
+  }
+  return defaultCalendarSettings;
+}
+
+function timeInputValue(minute: number) {
+  const hour = String(Math.floor(minute / 60) % 24).padStart(2, '0');
+  return `${hour}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+function inputMinute(value: FormDataEntryValue | null) {
+  const [hour, minute] = String(value).split(':').map(Number);
+  return hour * 60 + minute;
+}
 
 function createDemoEvents(date: string): WeekCalendarEvent[] {
   const monday = startOfWeek(date, weekStartsOn);
@@ -27,10 +79,13 @@ function createDemoEvents(date: string): WeekCalendarEvent[] {
   const friday = addDays(monday, 4);
 
   return [
+    { id: 'early-walk', title: 'Morning walk', startDateTime: dateAtMinute(monday, 420), endDateTime: dateAtMinute(monday, 465) },
     { id: 'kickoff', title: 'Project kickoff', startDateTime: dateAtMinute(monday, 540), endDateTime: dateAtMinute(monday, 600) },
     { id: 'check-in', title: 'Team check-in', startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615) },
     { id: 'review', title: 'Design review', startDateTime: dateAtMinute(tuesday, 630), endDateTime: dateAtMinute(tuesday, 690) },
     { id: 'planning', title: 'Sprint planning', startDateTime: dateAtMinute(wednesday, 720), endDateTime: dateAtMinute(wednesday, 810) },
+    { id: 'dinner', title: 'Dinner', startDateTime: dateAtMinute(tuesday, 1170), endDateTime: dateAtMinute(tuesday, 1230) },
+    { id: 'reading', title: 'Reading', startDateTime: dateAtMinute(wednesday, 1260), endDateTime: dateAtMinute(wednesday, 1305) },
     { id: 'launch', title: 'Launch window', startDate: tuesday, endDate: addDays(wednesday, 1) },
     { id: 'offsite', title: 'Team offsite', startDate: friday, endDate: addDays(friday, 1) },
   ];
@@ -100,14 +155,19 @@ function App() {
   const [events, setEvents] = useState(() => createDemoEvents(date));
   const [eventDraft, setEventDraft] = useState<WeekCalendarEventDates>();
   const eventDialog = useRef<HTMLDialogElement>(null);
-  const [areas, setAreas] = useState(() => createDemoAreas(date));
-  const [addingArea, setAddingArea] = useState(false);
-  const [areaError, setAreaError] = useState('');
-  const addAreaButton = useRef<HTMLButtonElement>(null);
-  const [status, setStatus] = useState('');
+  const settingsDialog = useRef<HTMLDialogElement>(null);
+  const [settings, setSettings] = useState(readCalendarSettings);
+  const [draftTimeZones, setDraftTimeZones] = useState<string[]>([]);
+  const [pendingTimeZone, setPendingTimeZone] = useState('');
+  const [hoursError, setHoursError] = useState('');
+  const [areas] = useState(() => createDemoAreas(date));
+  const [status, setStatus] = useState<string | { title: string; start: Date; end?: Date }>('');
   const [calendarKey, setCalendarKey] = useState(0);
   const [visible, setVisible] = useState<{ view: WeekCalendarView; range: WeekCalendarVisibleRange }>();
   const locale = document.documentElement.lang;
+  const { timeFormat, timeZones } = settings;
+  const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
+  const calendarTimeZones = useMemo(() => timeZones.map((name) => ({ name, label: timeZoneColumnLabels[name] })), [timeZones]);
   const currentRange = visible?.view === view ? visible.range : undefined;
   const visibleDate = view === WeekCalendarView.Month && currentRange
     ? addDays(currentRange.start, 6)
@@ -120,7 +180,7 @@ function App() {
   }, [view]);
   const draftRange = eventDraft && ('startDate' in eventDraft
     ? formatDateRange(eventDraft.startDate, addDays(eventDraft.endDate, -1), locale)
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+    : new Intl.DateTimeFormat(locale, { ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short' })
       .formatRange(eventDraft.startDateTime, eventDraft.endDateTime));
 
   useLayoutEffect(() => {
@@ -142,29 +202,6 @@ function App() {
       : addDays(visibleDate, direction * daysToNavigate[view]));
   }
 
-  function closeAreaForm() {
-    setAddingArea(false);
-    setAreaError('');
-    addAreaButton.current?.focus();
-  }
-
-  function addArea(submission: FormEvent<HTMLFormElement>) {
-    submission.preventDefault();
-    const fields = new FormData(submission.currentTarget);
-    const title = String(fields.get('title')).trim();
-    const startDateTime = new Date(String(fields.get('start')));
-    const endDateTime = new Date(String(fields.get('end')));
-    if (!title || !(startDateTime < endDateTime)) {
-      setAreaError(title ? 'Choose an end after the start.' : 'Enter an area name.');
-      return;
-    }
-
-    const area = { id: crypto.randomUUID(), title, startDateTime, endDateTime };
-    setAreas((current) => [...current, area]);
-    setStatus(`Added ${title}`);
-    closeAreaForm();
-  }
-
   function changeEvent(dates: WeekCalendarEventDates, event: WeekCalendarEvent) {
     setEvents((current) => current.map((item) => item.id === event.id
       ? { id: item.id, title: item.title, ...dates }
@@ -172,9 +209,7 @@ function App() {
 
     if ('startDateTime' in dates && 'startDateTime' in event
       && +dates.endDateTime - +dates.startDateTime !== +event.endDateTime - +event.startDateTime) {
-      const range = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
-        .formatRange(dates.startDateTime, dates.endDateTime);
-      setStatus(`${event.title} resized to ${range}`);
+      setStatus({ title: event.title, start: dates.startDateTime, end: dates.endDateTime });
       return;
     }
     if ('startDate' in dates && 'startDate' in event
@@ -182,10 +217,9 @@ function App() {
       setStatus(`${event.title} resized to ${formatDateRange(dates.startDate, addDays(dates.endDate, -1), locale)}`);
       return;
     }
-    const destination = 'startDate' in dates
-      ? formatDate(dates.startDate, locale)
-      : new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'short' }).format(dates.startDateTime);
-    setStatus(`${event.title} moved to ${destination}`);
+    setStatus('startDate' in dates
+      ? `${event.title} moved to ${formatDate(dates.startDate, locale)}`
+      : { title: event.title, start: dates.startDateTime });
   }
 
   function addEvent(submission: FormEvent<HTMLFormElement>) {
@@ -205,6 +239,44 @@ function App() {
     setEventDraft(undefined);
   }
 
+  function openSettings() {
+    const dialog = settingsDialog.current;
+    dialog?.querySelector('form')?.reset();
+    setDraftTimeZones(timeZones);
+    setPendingTimeZone('');
+    setHoursError('');
+    dialog?.showModal();
+  }
+
+  function saveSettings(submission: FormEvent<HTMLFormElement>) {
+    submission.preventDefault();
+    const fields = new FormData(submission.currentTarget);
+    const enabled = fields.has('collapseOutsideHours');
+    const end = inputMinute(fields.get('visibleEnd'));
+    const hours = {
+      startMinute: inputMinute(fields.get('visibleStart')),
+      endMinute: end === 0 ? minutesPerDay : end,
+    };
+    const valid = validVisibleHours(hours);
+    if (enabled && !valid) {
+      setHoursError('Choose an end time after the start time.');
+      return;
+    }
+    const nextSettings: CalendarSettings = {
+      enabled,
+      hours: valid ? hours : settings.hours,
+      timeFormat: fields.get('timeFormat') === '24-hour' ? '24-hour' : '12-hour',
+      timeZones: draftTimeZones,
+    };
+    setSettings(nextSettings);
+    try {
+      localStorage.setItem(calendarSettingsKey, JSON.stringify(nextSettings));
+    } catch {
+      // The settings still apply for the current session.
+    }
+    settingsDialog.current?.close();
+  }
+
   return (
     <main>
       <h1>Calendar</h1>
@@ -215,15 +287,7 @@ function App() {
           <Button aria-label="Next period" onClick={() => navigate(1)}>›</Button>
           <h2>{heading}</h2>
         </div>
-        {view !== WeekCalendarView.Month && (
-          <Button
-            ref={addAreaButton}
-            aria-expanded={addingArea}
-            onClick={() => addingArea ? closeAreaForm() : setAddingArea(true)}
-          >
-            Add area
-          </Button>
-        )}
+        <Button onClick={openSettings}>Settings</Button>
         <SegmentedControl<WeekCalendarView>
           className="demo-view-switcher"
           aria-label="Calendar view"
@@ -239,25 +303,6 @@ function App() {
           ))}
         </SegmentedControl>
       </div>
-      {addingArea && view !== WeekCalendarView.Month && (
-        <form className="demo-area-form" onSubmit={addArea} onInput={() => setAreaError('')}>
-          <label>
-            Area name
-            <input name="title" autoFocus required />
-          </label>
-          <label>
-            Start
-            <input name="start" type="datetime-local" defaultValue={`${visibleDate}T09:00`} required />
-          </label>
-          <label>
-            End
-            <input name="end" type="datetime-local" defaultValue={`${visibleDate}T10:00`} required />
-          </label>
-          <Button type="submit">Save area</Button>
-          <Button type="button" onClick={closeAreaForm}>Cancel</Button>
-          {areaError && <span role="alert">{areaError}</span>}
-        </form>
-      )}
       <WeekCalendar
         key={calendarKey}
         view={view}
@@ -267,15 +312,84 @@ function App() {
         events={events}
         eventDraft={eventDraft}
         areas={areas}
+        visibleHours={settings.enabled ? settings.hours : undefined}
+        timeFormat={timeFormat}
+        timeZones={calendarTimeZones}
         onDateChange={setDate}
         onVisibleRangeChange={updateVisibleRange}
         onEventCreate={setEventDraft}
         onEventChange={changeEvent}
         onEventSelect={(event) => setStatus(event.title)}
       />
-      <output>{status}</output>
+      <output>
+        {typeof status === 'string' ? status : (
+          status.end
+            ? `${status.title} resized to ${clock.formatRange(status.start, status.end)}`
+            : `${status.title} moved to ${new Intl.DateTimeFormat(locale, {
+              ...timeFormatOptions(timeFormat), dateStyle: 'full', timeStyle: 'short',
+            }).format(status.start)}`
+        )}
+      </output>
+      <dialog className="demo-dialog" ref={settingsDialog} aria-labelledby="demo-settings-title">
+        <form onSubmit={saveSettings} onInput={() => setHoursError('')}>
+          <h2 id="demo-settings-title">Calendar settings</h2>
+          <label className="demo-settings-toggle">
+            <input name="collapseOutsideHours" type="checkbox" defaultChecked={settings.enabled} />
+            Collapse hours outside the visible range
+          </label>
+          <div className="demo-visible-hours">
+            <label>
+              Visible from
+              <input name="visibleStart" type="time" defaultValue={timeInputValue(settings.hours.startMinute)} required />
+            </label>
+            <label>
+              Visible until
+              <input name="visibleEnd" type="time" defaultValue={timeInputValue(settings.hours.endMinute)} required />
+            </label>
+          </div>
+          {hoursError && <p role="alert">{hoursError}</p>}
+          <label>
+            Time format
+            <select key={timeFormat} name="timeFormat" defaultValue={timeFormat}>
+              <option value="12-hour">12-hour (1:00 PM)</option>
+              <option value="24-hour">24-hour (13:00)</option>
+            </select>
+          </label>
+          <fieldset className="demo-time-zones">
+            <legend>Additional time zones</legend>
+            {draftTimeZones.length > 0 && (
+              <ul>
+                {draftTimeZones.map((zone) => (
+                  <li key={zone}>
+                    <span>{timeZoneLabel(zone)}</span>
+                    <Button type="button" aria-label={`Remove ${timeZoneLabel(zone)}`} onClick={() => {
+                      setDraftTimeZones((current) => current.filter((entry) => entry !== zone));
+                    }}>Remove</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="demo-time-zone-picker">
+              <select aria-label="Time zone to add" value={pendingTimeZone} onChange={(event) => setPendingTimeZone(event.target.value)}>
+                <option value="">Choose a time zone</option>
+                {timeZoneOptions.filter(({ zone }) => !draftTimeZones.includes(zone)).map(({ zone, label }) => (
+                  <option key={zone} value={zone}>{label}</option>
+                ))}
+              </select>
+              <Button type="button" disabled={!pendingTimeZone} onClick={() => {
+                setDraftTimeZones((current) => [...current, pendingTimeZone]);
+                setPendingTimeZone('');
+              }}>Add</Button>
+            </div>
+          </fieldset>
+          <div className="demo-event-actions">
+            <Button type="button" onClick={() => settingsDialog.current?.close()}>Cancel</Button>
+            <Button type="submit">Save settings</Button>
+          </div>
+        </form>
+      </dialog>
       <dialog
-        className="demo-event-dialog"
+        className="demo-dialog"
         ref={eventDialog}
         aria-labelledby="demo-event-title"
         aria-describedby="demo-event-range"

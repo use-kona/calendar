@@ -1,11 +1,10 @@
 import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent } from '../WeekCalendar.js';
 import { eventsOnDay } from './eventDates.js';
-import type { AllDayEventDates } from './eventDates.js';
+import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 
 export const monthEventRows = 3;
 export type AllDayEvent = WeekCalendarEvent & AllDayEventDates;
-export type MonthResizePreview = { id: string; dates: AllDayEventDates };
 
 type AllDaySpan = { id: string; start: number; end: number; event: AllDayEvent };
 type AllDayBlock = { span: AllDaySpan; end: number; row: number; preview: boolean; source: boolean };
@@ -14,7 +13,7 @@ export function monthWeekEvents(
   days: (ISODate | undefined)[],
   allDayEvents: readonly AllDayEvent[],
   timedEvents: readonly WeekCalendarEvent[],
-  resizePreview?: MonthResizePreview,
+  resizePreview?: AllDayResizePreview,
 ) {
   const committed = allDayEvents.flatMap((event) => monthSpan(days, event, event))
     .sort((a, b) => a.start - b.start || b.end - a.end);

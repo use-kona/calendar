@@ -8,6 +8,7 @@ const millisecondsPerMinute = 60_000;
 
 export type TimedEventDates = Extract<WeekCalendarEventDates, { startDateTime: Date }>;
 export type AllDayEventDates = Extract<WeekCalendarEventDates, { startDate: ISODate }>;
+export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
 
 export function snapEventMinute(minute: number) {

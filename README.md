@@ -14,7 +14,11 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 `WeekCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends.
 
-Pass `areas` to show named time ranges, such as work projects, in Day, 3 days, Work week, and Week. Each `WeekCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent creates and stores areas, and the demo's **Add area** form shows how to add one.
+Pass `areas` to show named time ranges, such as work projects, in Day, 3 days, Work week, and Week. Each `WeekCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent creates and stores areas. The demo supplies three sample areas.
+
+Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to initially show 8:00 AM through 8:00 PM in Day, 3 days, Work week, and Week. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
+
+Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Month scrolls vertically through weeks. Both use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
@@ -22,7 +26,7 @@ Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in th
 
 Pass `onEventChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
-In Month, all-day events span their occupied dates and wrap onto the next week. Drag either end of the event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start on the week where that edge appears.
+All-day events span their occupied dates and wrap onto the next week in Month view. Drag either end of an all-day event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start. In Month view, use the week that contains the edge you want to resize.
 
 `Calendar` provides the standalone date picker.
 

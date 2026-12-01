@@ -1,20 +1,23 @@
 import { stackSpans } from '@ui-sdk/core';
 import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { WeekCalendarArea, WeekCalendarDaysViewProps } from '../WeekCalendar.js';
+import type { WeekCalendarArea, WeekCalendarDaysViewProps, WeekCalendarEvent } from '../WeekCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
 import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventsOnDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
+import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
+import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
+import { createClockFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
+import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCreation } from './useEventCreation.js';
 
-const hours = Array.from({ length: 24 }, (_, hour) => hour);
+const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
-const timeGutter = 60;
 const emptyAreas: readonly WeekCalendarArea[] = [];
+const minDayWidth = 108;
 
 export function DaysView({
   date,
@@ -25,12 +28,20 @@ export function DaysView({
   events,
   eventDraft,
   areas = emptyAreas,
+  visibleHours,
+  timeFormat,
+  timeZones,
   onDateChange,
   onVisibleRangeChange,
   onEventCreate,
   onEventChange,
   onEventSelect,
 }: WeekCalendarDaysViewProps) {
+  const zoneClocks = useMemo(() => createTimeZoneClocks(locale, timeFormat, timeZones), [locale, timeFormat, timeZones]);
+  const clockCount = zoneClocks.length + 1;
+  const clockWidth = timeFormat === '12-hour' ? 66 : 60;
+  const [viewportWidth, setViewportWidth] = useState(Infinity);
+  const timeGutter = Math.min(clockCount * clockWidth, Math.max(clockWidth, viewportWidth - minDayWidth));
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = useMemo(() => createDatePeriods(view === 'WorkWeek' ? 'workday' : 'day', firstWeekday), [view, firstWeekday]);
   const startsAtWeekBoundary = view === 'WorkWeek' || view === 'Week';
@@ -39,45 +50,95 @@ export function DaysView({
     periods.indexOf(startsAtWeekBoundary ? startOfWeek(day, firstWeekday) : day),
   );
   const anchor = anchorFor(date);
-  const { scroller, items, size, visible, preservePosition } = useDateVirtualizer({
+  const { scroller, items, size, visible, reveal, preservePosition } = useDateVirtualizer({
     anchor,
     date,
     firstIndex: periods.firstIndex,
     lastIndex: periods.lastIndex,
-    minSize: 108,
+    minSize: minDayWidth,
     visibleCount: daysCount,
     horizontal: true,
     inset: timeGutter,
   });
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    const update = () => setViewportWidth(element.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [scroller]);
   useVisibleRange(
     periods.dayAt(visible?.first ?? anchor),
     periods.dayAt(visible?.last ?? anchor),
     !!visible,
     onVisibleRangeChange,
   );
-  const scrolledToMorning = useRef(false);
+  const configuredHours = visibleHours && validVisibleHours(visibleHours) ? visibleHours : fullDayHours;
+  const { startMinute, endMinute } = configuredHours;
+  const rangeKey = `${startMinute}-${endMinute}`;
+  const [expansion, setExpansion] = useState({ rangeKey, earlier: false, later: false });
+  const { earlier, later } = expansion.rangeKey === rangeKey ? expansion : { earlier: false, later: false };
+  if (expansion.rangeKey !== rangeKey) setExpansion({ rangeKey, earlier, later });
+  const timeHours = {
+    startMinute: earlier ? 0 : startMinute,
+    endMinute: later ? minutesPerDay : endMinute,
+  };
+  const timeTrackId = useId();
+  const timeLabelDay = periods.dayAt(visible?.first ?? anchor);
+  const visibleTicks = hourMinutes.filter((minute) => minute >= timeHours.startMinute && minute < timeHours.endMinute);
+  const firstTick = visibleTicks[0];
+  if (firstTick === undefined || firstTick - timeHours.startMinute >= 20) visibleTicks.unshift(timeHours.startMinute);
   const [movingEventId, setMovingEventId] = useState<string>();
+  const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
 
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (!element || scrolledToMorning.current) return;
+    if (!element) return;
+    if (startMinute !== 0 || endMinute !== minutesPerDay) {
+      element.scrollTop = 0;
+      return;
+    }
     const firstHour = element.querySelector<HTMLElement>('[data-kona-hour="0"]');
     const morningHour = element.querySelector<HTMLElement>('[data-kona-hour="8"]');
-    if (firstHour && morningHour) {
-      element.scrollTop = morningHour.offsetTop - firstHour.offsetTop;
-      scrolledToMorning.current = true;
-    }
-  }, [scroller]);
+    if (firstHour && morningHour) element.scrollTop = morningHour.offsetTop - firstHour.offsetTop;
+  }, [scroller, startMinute, endMinute]);
 
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (later && element) element.scrollTop += element.clientHeight / 3;
+  }, [scroller, later]);
+
+  const [now, setNow] = useState<Date>();
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      const current = new Date();
+      setNow(current);
+      timer = setTimeout(update, 60_000 - (+current % 60_000));
+    };
+    update();
+    return () => clearTimeout(timer);
+  }, []);
   const today = todayDate();
-  const hourFormat = new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' });
-  const areaFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
-  const timeFormat = useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }), [locale]);
+  const nowMinute = now ? minuteOfDay(now) : -1;
+  const todayIndex = periods.indexOf(today);
+  const markerTop = visible && todayIndex >= visible.first && todayIndex <= visible.last
+    && periods.dayAt(todayIndex) === today
+    && nowMinute >= timeHours.startMinute && nowMinute < timeHours.endMinute
+    ? `${timePosition(nowMinute, timeHours) * 100}%` : undefined;
+  const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
+  const hourFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC', !!timeFormat), [locale, timeFormat]);
+  const clockFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC'), [locale, timeFormat]);
+  const areaFormat = useMemo(() => new Intl.DateTimeFormat(locale, {
+    ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short',
+  }), [locale, timeFormat]);
   const { selection, onPointerDown } = useEventCreation(onEventCreate);
   const draft = selection?.dates ?? eventDraft;
   const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
   const timedDraft = draft && 'startDateTime' in draft ? draft : undefined;
-  const draftLabel = timedDraft && timeFormat.formatRange(timedDraft.startDateTime, timedDraft.endDateTime);
+  const draftLabel = timedDraft && clock.formatRange(timedDraft.startDateTime, timedDraft.endDateTime);
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
@@ -95,16 +156,26 @@ export function DaysView({
       if (!('startDate' in event)) return [];
       const start = periods.indexAtOrAfter(event.startDate);
       const end = periods.indexAtOrAfter(event.endDate);
-      return start < end ? [{ id: event.id, track: 'all-day', start, end, event }] : [];
+      if (!(start < end)) return [];
+      const source = resizePreview?.id === event.id;
+      const span = { id: event.id, track: 'all-day', start, end, event, source, preview: false };
+      if (!source) return [span];
+
+      // Keep the original button mounted until its drag ends.
+      const previewStart = periods.indexAtOrAfter(resizePreview.dates.startDate);
+      const previewEnd = periods.indexAtOrAfter(resizePreview.dates.endDate);
+      return previewStart < previewEnd
+        ? [span, { ...span, start: previewStart, end: previewEnd, source: false, preview: true }]
+        : [span];
     });
-    const lanes = stackSpans(spans);
+    const lanes = stackSpans(spans.filter(({ source }) => !source));
     return spans.map((span) => ({ ...span, lane: lanes.get(span.id)?.lane ?? 0 }));
-  }, [events, periods]);
+  }, [events, periods, resizePreview]);
 
   const firstItem = items[0];
   const windowStart = firstItem ? Number(firstItem.key) - firstItem.index : anchor;
   const dayWidth = size / periodCount;
-  const allDayBlocks = allDaySpans.flatMap(({ start, end, event, lane }) => {
+  const allDayBlocks = allDaySpans.flatMap(({ start, end, event, lane, source, preview }) => {
     if (!items.some((item) => Number(item.key) >= start && Number(item.key) < end)) return [];
     const first = Math.max(start, windowStart);
     const last = Math.min(end, windowStart + periodCount);
@@ -120,15 +191,39 @@ export function DaysView({
       event,
       lane,
       labelIndex,
+      source,
+      preview,
       style,
+      resizeStart: first === start ? periods.dayAt(start) : undefined,
+      resizeEnd: last === end ? periods.dayAt(end - 1) : undefined,
       tabbable: !!visible && end > visible.first && start <= visible.last,
     }];
   });
-  const allDayLaneCount = allDayBlocks.reduce((count, block) => Math.max(count, block.lane + 1), 0);
+  const allDayLaneCount = allDayBlocks.reduce((count, block) => block.source ? count : Math.max(count, block.lane + 1), 0);
+
+  function previewResize(event: WeekCalendarEvent, dates?: AllDayEventDates) {
+    setResizePreview((current) => dates ? { id: event.id, dates } : current?.id === event.id ? undefined : current);
+  }
 
   function selectDate(day: string) {
     preservePosition(day);
     onDateChange(day);
+  }
+
+  function hoursToggle(side: 'earlier' | 'later', minute: number, expanded: boolean) {
+    const time = clockFormat.format(Date.UTC(2000, 0, 1, 0, minute));
+    return (
+      <Button
+        className="kona-week-calendar__hours-toggle"
+        data-side={side}
+        aria-controls={timeTrackId}
+        aria-expanded={expanded}
+        onClick={() => setExpansion((current) => ({ ...current, [side]: !expanded }))}
+      >
+        <span aria-hidden="true" className="kona-week-calendar__hours-chevron" />
+        {`${expanded ? 'Hide' : 'Show'} hours ${side === 'earlier' ? 'before' : 'after'} ${time}`}
+      </Button>
+    );
   }
 
   return (
@@ -142,7 +237,10 @@ export function DaysView({
       aria-label="Calendar days"
       tabIndex={0}
     >
-      <div className="kona-week-calendar__days-grid" style={{ width: size + timeGutter }}>
+      <div className="kona-week-calendar__days-grid" style={{
+        width: size + timeGutter,
+        '--kona-clock-count': clockCount,
+      } as CSSProperties} data-kona-time-zones={zoneClocks.length ? '' : undefined}>
         <div
           className="kona-week-calendar__day-snap-track"
           style={{ gridTemplateColumns: `repeat(${periodCount}, minmax(0, 1fr))` }}
@@ -151,7 +249,15 @@ export function DaysView({
           {snapSlots.map((slot) => <span key={slot} />)}
         </div>
         <div className="kona-week-calendar__day-header">
-          <div className="kona-week-calendar__all-day-label">All day</div>
+          <div className="kona-week-calendar__all-day-label">
+            {zoneClocks.length > 0 && (
+              <div className="kona-week-calendar__clock-row kona-week-calendar__clock-headings" aria-label="Time zones">
+                <span>Local</span>
+                {zoneClocks.map(({ name, label }) => <span key={name} title={name} dir="auto">{label}</span>)}
+              </div>
+            )}
+            <span>All day</span>
+          </div>
           {dayEvents.map(({ day, item, tabbable }) => (
             <div
               className="kona-week-calendar__all-day"
@@ -177,20 +283,39 @@ export function DaysView({
               className="kona-week-calendar__all-day-track"
               style={{ '--kona-all-day-lanes': allDayLaneCount } as CSSProperties}
             >
-              {allDayBlocks.map(({ event, labelIndex, style, tabbable }) => (
+              {allDayBlocks.map(({ event, labelIndex, source, preview, style, resizeStart, resizeEnd, tabbable }) => preview ? (
+                <div
+                  key={`preview:${event.id}`}
+                  className="kona-week-calendar__event"
+                  style={style}
+                  data-kona-all-day-resize-preview=""
+                  aria-hidden="true"
+                >
+                  <span>{event.title}</span>
+                </div>
+              ) : (
                 <EventBlock
-                  key={event.id}
+                  key={`event:${event.id}`}
                   event={event}
                   day={periods.dayAt(labelIndex)}
                   period={labelIndex}
                   allDayIndex={periods.indexAtOrAfter}
                   surface="all-day"
                   locale={locale}
+                  clock={clock}
                   onEventChange={onEventChange}
                   onEventSelect={onEventSelect}
                   moving={event.id === movingEventId}
                   onMovingEventChange={setMovingEventId}
-                  nextDay={(direction) => periods.dayAt(labelIndex + direction)}
+                  allDayResizeStart={resizeStart}
+                  allDayResizeEnd={resizeEnd}
+                  allDayResizeSource={source}
+                  onAllDayResizePreview={previewResize}
+                  revealResizeDay={(day) => reveal(periods.indexOf(day))}
+                  nextDay={(direction, from) => {
+                    const index = (from ? periods.indexOf(from) : labelIndex) + direction;
+                    return periods.dayAt(Math.min(periods.lastIndex, Math.max(periods.firstIndex, index)));
+                  }}
                   tabbable={tabbable}
                   style={style}
                 />
@@ -199,104 +324,138 @@ export function DaysView({
           </div>
         </div>
         <div className="kona-week-calendar__time-grid">
-          <div className="kona-week-calendar__hours" aria-hidden="true">
-            {hours.map((hour) => (
-              <div key={hour} data-kona-hour={hour}>{hourFormat.format(Date.UTC(2000, 0, 1, hour))}</div>
-            ))}
-          </div>
-          {dayEvents.map(({ day, item, events, tabbable, nextDay }) => {
-            const dayStart = dateAtMinute(day);
-            const dayEnd = dateAtMinute(day, minutesPerDay);
-            const draftSpan = timedDraft && timedRangeOverlaps(timedDraft, dayStart, dayEnd)
-              ? timedEventSpan(timedDraft, dayStart, dayEnd) : undefined;
-            const spans = events.filter((event) => 'startDateTime' in event).map((event) => ({
-              id: event.id,
-              track: day,
-              ...timedEventSpan(event, dayStart, dayEnd),
-              event,
-            }));
-            const lanes = stackSpans(spans);
-            const areaSpans = areas.filter((area) => timedRangeOverlaps(area, dayStart, dayEnd)).map((area) => {
-              const { start, end } = timedEventSpan(area, dayStart, dayEnd);
-              return { id: area.id, track: day, start, end: Math.min(end, minutesPerDay), area };
-            });
-            const areaLanes = stackSpans(areaSpans);
-            const areaLaneCount = areaSpans.reduce((count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0), 0);
+          {startMinute > 0 && hoursToggle('earlier', startMinute, earlier)}
+          <div
+            id={timeTrackId}
+            className="kona-week-calendar__time-track"
+            style={{
+              '--kona-visible-duration': (timeHours.endMinute - timeHours.startMinute) / 60,
+              '--kona-hour-offset': -(timeHours.startMinute % 60) / 60,
+            } as CSSProperties}
+          >
+            <div className="kona-week-calendar__hours" aria-hidden="true">
+              {visibleTicks.map((minute) => {
+                const instant = dateAtMinute(timeLabelDay, minute);
+                return (
+                  <div
+                    key={minute}
+                    className="kona-week-calendar__clock-row kona-week-calendar__hour-tick"
+                    data-kona-hour={minute / 60}
+                    style={{ top: `${timePosition(minute, timeHours) * 100}%` }}
+                  >
+                    <span>{(minute % 60 === 0 ? hourFormat : clockFormat).format(Date.UTC(2000, 0, 1, 0, minute))}</span>
+                    {zoneClocks.map(({ name, clock: zoneClock }) => (
+                      <span key={name} data-kona-zone={name}>{zoneClock.format(instant)}</span>
+                    ))}
+                  </div>
+                );
+              })}
+              {markerTop && now && (
+                <div className="kona-week-calendar__clock-row kona-week-calendar__now-label" style={{ top: markerTop }}>
+                  <span>{clock.format(now)}</span>
+                  {zoneClocks.map(({ name, clock: zoneClock }) => <span key={name} data-kona-zone={name}>{zoneClock.format(now)}</span>)}
+                </div>
+              )}
+            </div>
+            {dayEvents.map(({ day, item, events, tabbable, nextDay }) => {
+              const dayStart = dateAtMinute(day);
+              const dayEnd = dateAtMinute(day, minutesPerDay);
+              const visibleStart = timeHours.startMinute ? dateAtMinute(day, timeHours.startMinute) : dayStart;
+              const visibleEnd = timeHours.endMinute < minutesPerDay ? dateAtMinute(day, timeHours.endMinute) : dayEnd;
+              const draftSpan = timedDraft && timedRangeOverlaps(timedDraft, visibleStart, visibleEnd)
+                ? clipTimeSpan(timedEventSpan(timedDraft, dayStart, dayEnd), timeHours) : undefined;
+              const spans = events.flatMap((event) => {
+                if (!('startDateTime' in event) || !timedRangeOverlaps(event, visibleStart, visibleEnd)) return [];
+                const { start, end } = clipTimeSpan(timedEventSpan(event, dayStart, dayEnd), timeHours);
+                return start < end ? [{ id: event.id, track: day, start, end, event }] : [];
+              });
+              const lanes = stackSpans(spans);
+              const areaSpans = areas.filter((area) => timedRangeOverlaps(area, visibleStart, visibleEnd)).map((area) => {
+                const { start, end } = clipTimeSpan(timedEventSpan(area, dayStart, dayEnd), timeHours);
+                return { id: area.id, track: day, start, end, area };
+              }).filter(({ start, end }) => start < end);
+              const areaLanes = stackSpans(areaSpans);
+              const areaLaneCount = areaSpans.reduce((count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0), 0);
 
-            return (
-              <div
-                className="kona-week-calendar__time-column"
-                key={item.key}
-                style={{
-                  left: timeGutter + item.start,
-                  width: item.size,
-                  '--kona-area-lanes': areaLaneCount,
-                } as CSSProperties}
-                data-kona-period={item.key}
-                data-kona-drop-day={day}
-                data-kona-drop-surface="time"
-              >
-                {areaSpans.map(({ start, end, area }) => {
-                  const label = `${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`;
-                  const style = {
-                    '--kona-area-top': `${start * 100 / minutesPerDay}%`,
-                    '--kona-area-height': `${(end - start) * 100 / minutesPerDay}%`,
-                    '--kona-area-lane': areaLanes.get(area.id)?.lane ?? 0,
-                    '--kona-area-color': area.color,
-                  } as CSSProperties;
-                  return (
-                    <AreaBlock
-                      key={area.id}
-                      title={area.title}
-                      description={label}
-                      style={style}
-                      tabbable={tabbable}
-                    />
-                  );
-                })}
-                <div className="kona-week-calendar__timed-events">
-                  {draftSpan && (
-                    <div
-                      className="kona-week-calendar__timed-create-preview"
-                      data-kona-create-preview=""
-                      aria-hidden="true"
-                      style={{
-                        top: `${draftSpan.start * 100 / minutesPerDay}%`,
-                        height: `${(draftSpan.end - draftSpan.start) * 100 / minutesPerDay}%`,
-                      }}
-                    >
-                      {draftLabel}
-                    </div>
-                  )}
-                  {spans.map(({ start, end, event }) => {
-                    const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
+              return (
+                <div
+                  className="kona-week-calendar__time-column"
+                  key={item.key}
+                  style={{
+                    left: timeGutter + item.start,
+                    width: item.size,
+                    '--kona-area-lanes': areaLaneCount,
+                  } as CSSProperties}
+                  data-kona-period={item.key}
+                  data-kona-drop-day={day}
+                  data-kona-drop-surface="time"
+                  data-kona-start-minute={timeHours.startMinute}
+                  data-kona-end-minute={timeHours.endMinute}
+                >
+                  {day === today && markerTop && <div className="kona-week-calendar__now-line" style={{ top: markerTop }} aria-hidden="true" />}
+                  {areaSpans.map(({ start, end, area }) => {
+                    const label = `${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`;
                     const style = {
-                      '--kona-event-top': `${start * 100 / minutesPerDay}%`,
-                      '--kona-event-height': `${(end - start) * 100 / minutesPerDay}%`,
-                      '--kona-event-start': `${lane * 100 / count}%`,
-                      '--kona-event-width': `${100 / count}%`,
+                      '--kona-area-top': `${timePosition(start, timeHours) * 100}%`,
+                      '--kona-area-height': `${(timePosition(end, timeHours) - timePosition(start, timeHours)) * 100}%`,
+                      '--kona-area-lane': areaLanes.get(area.id)?.lane ?? 0,
+                      '--kona-area-color': area.color,
                     } as CSSProperties;
                     return (
-                      <EventBlock
-                        key={event.id}
-                        event={event}
-                        day={day}
-                        surface="time"
+                      <AreaBlock
+                        key={area.id}
+                        title={area.title}
+                        description={label}
                         style={style}
-                        locale={locale}
-                        onEventChange={onEventChange}
-                        onEventSelect={onEventSelect}
-                        moving={event.id === movingEventId}
-                        onMovingEventChange={setMovingEventId}
-                        nextDay={nextDay}
                         tabbable={tabbable}
                       />
                     );
                   })}
+                  <div className="kona-week-calendar__timed-events">
+                    {draftSpan && draftSpan.start < draftSpan.end && (
+                      <div
+                        className="kona-week-calendar__timed-create-preview"
+                        data-kona-create-preview=""
+                        aria-hidden="true"
+                        style={{
+                          top: `${timePosition(draftSpan.start, timeHours) * 100}%`,
+                          height: `${(timePosition(draftSpan.end, timeHours) - timePosition(draftSpan.start, timeHours)) * 100}%`,
+                        }}
+                      >
+                        {draftLabel}
+                      </div>
+                    )}
+                    {spans.map(({ event }) => {
+                      const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
+                      const style = {
+                        '--kona-event-start': `${lane * 100 / count}%`,
+                        '--kona-event-width': `${100 / count}%`,
+                      } as CSSProperties;
+                      return (
+                        <EventBlock
+                          key={event.id}
+                          event={event}
+                          day={day}
+                          surface="time"
+                          timeHours={timeHours}
+                          style={style}
+                          locale={locale}
+                          clock={clock}
+                          onEventChange={onEventChange}
+                          onEventSelect={onEventSelect}
+                          moving={event.id === movingEventId}
+                          onMovingEventChange={setMovingEventId}
+                          nextDay={nextDay}
+                          tabbable={tabbable}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          {endMinute < minutesPerDay && hoursToggle('later', endMinute, later)}
         </div>
       </div>
     </div>

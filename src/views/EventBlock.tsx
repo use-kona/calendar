@@ -4,10 +4,10 @@ import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
-import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
+import type { WeekCalendarEvent, WeekCalendarViewProps, WeekCalendarVisibleHours } from '../WeekCalendar.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
-import { bindMonthEventResize, bindTimedEventResize } from './bindEventResize.js';
+import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
 import {
   dateAtMinute,
   eventTimeStep,
@@ -19,27 +19,34 @@ import {
   timedEventSpan,
 } from './eventDates.js';
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
+import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
 
 type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'locale'> & {
   event: WeekCalendarEvent;
   day: ISODate;
   surface: EventSurface;
+  clock: Intl.DateTimeFormat;
+  timeHours?: WeekCalendarVisibleHours;
   period?: number;
   allDayIndex?: (date: ISODate) => number;
   style?: CSSProperties;
-  nextDay?: (direction: -1 | 1) => ISODate;
+  nextDay?: (direction: -1 | 1, from?: ISODate) => ISODate;
   tabbable?: boolean;
   moving?: boolean;
   onMovingEventChange?: (eventId?: string) => void;
-  monthSegmentEnd?: ISODate;
-  monthResizeSource?: boolean;
-  onMonthResizePreview?: (event: WeekCalendarEvent, dates?: AllDayEventDates) => void;
+  allDayResizeStart?: ISODate;
+  allDayResizeEnd?: ISODate;
+  allDayResizeSource?: boolean;
+  onAllDayResizePreview?: (event: WeekCalendarEvent, dates?: AllDayEventDates) => void;
+  revealResizeDay?: (day: ISODate) => void;
 };
 
 export function EventBlock({
   event,
   day,
   surface,
+  clock,
+  timeHours = fullDayHours,
   period,
   allDayIndex,
   style,
@@ -50,9 +57,11 @@ export function EventBlock({
   tabbable = true,
   moving,
   onMovingEventChange,
-  monthSegmentEnd,
-  monthResizeSource,
-  onMonthResizePreview,
+  allDayResizeStart,
+  allDayResizeEnd,
+  allDayResizeSource,
+  onAllDayResizePreview,
+  revealResizeDay,
 }: EventBlockProps) {
   const stopDrag = useRef<(() => void) | undefined>(undefined);
   const [resizeDraft, setResizeDraft] = useState<TimedEventDates>();
@@ -61,35 +70,34 @@ export function EventBlock({
   const dayStart = dateAtMinute(day);
   const dayEnd = dateAtMinute(day, minutesPerDay);
   const timedEvent = 'startDateTime' in event ? event : undefined;
-  const monthEvent = surface === 'month' && 'startDate' in event ? event : undefined;
-  const monthLastDay = monthEvent && addDays(monthEvent.endDate, -1);
+  const allDayEvent = 'startDate' in event ? event : undefined;
   const showTime = timedEvent && timedEvent.startDateTime >= dayStart;
   const canResizeTime = surface === 'time' && !!onEventChange && !!timedEvent;
-  const canResizeMonth = !!onEventChange && !!onMonthResizePreview && !!monthEvent;
-  const resizeStart = (canResizeTime && showTime) || (canResizeMonth && monthEvent.startDate === day);
-  const resizeEnd = (canResizeTime && timedEvent.endDateTime <= dayEnd) || (canResizeMonth && monthLastDay === monthSegmentEnd);
-  const timeFormat = timedEvent && new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
-  const time = showTime
-    ? timeFormat?.format(timedEvent.startDateTime)
-    : undefined;
+  const canResizeAllDay = !!onEventChange && !!onAllDayResizePreview && !!allDayEvent;
+  const startMinute = showTime ? minuteOfDay(timedEvent.startDateTime) : 0;
+  const endMinute = timedEvent && timedEvent.endDateTime < dayEnd ? minuteOfDay(timedEvent.endDateTime) : minutesPerDay;
+  const resizeStart = (canResizeTime && showTime && startMinute >= timeHours.startMinute) || (canResizeAllDay && !!allDayResizeStart);
+  const resizeEnd = (canResizeTime && timedEvent.endDateTime <= dayEnd && endMinute <= timeHours.endMinute) || (canResizeAllDay && !!allDayResizeEnd);
+  const time = showTime ? clock.format(timedEvent.startDateTime) : undefined;
   const displayTime = surface !== 'month' && (resizeDraft
-    ? timeFormat?.formatRange(resizeDraft.startDateTime, resizeDraft.endDateTime)
+    ? clock.formatRange(resizeDraft.startDateTime, resizeDraft.endDateTime)
     : time);
-  const span = timedEvent && surface === 'time' ? timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd) : undefined;
+  const span = timedEvent && surface === 'time'
+    ? clipTimeSpan(timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd), timeHours) : undefined;
   const compact = !!span && span.end - span.start < eventTimeStep * 2;
-  const eventStyle = resizeDraft && span ? {
+  const eventStyle = span ? {
     ...style,
-    '--kona-event-top': `${span.start * 100 / minutesPerDay}%`,
-    '--kona-event-height': `${(span.end - span.start) * 100 / minutesPerDay}%`,
+    '--kona-event-top': `${timePosition(span.start, timeHours) * 100}%`,
+    '--kona-event-height': `${(timePosition(span.end, timeHours) - timePosition(span.start, timeHours)) * 100}%`,
   } as CSSProperties : style;
-  const resizeKeys = monthEvent ? 'Left or Right' : 'Up or Down';
+  const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
   const instructions = onEventChange ? [
     surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.',
     resizeStart && `Resize start with Alt and Shift and ${resizeKeys}.`,
     resizeEnd && `Resize end with Shift and ${resizeKeys}.`,
   ].filter(Boolean).join(' ') : undefined;
-  const dateLabel = (surface === 'all-day' || monthEvent) && 'startDate' in event
-    ? formatDateRange(event.startDate, addDays(event.endDate, -1), locale)
+  const dateLabel = allDayEvent
+    ? formatDateRange(allDayEvent.startDate, addDays(allDayEvent.endDate, -1), locale)
     : formatDate(day, locale);
 
   function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
@@ -99,16 +107,19 @@ export function EventBlock({
     if (!element) return;
 
     stopDrag.current?.();
-    if (monthEvent && onMonthResizePreview) {
-      stopDrag.current = bindMonthEventResize({
+    const edgeDay = edge === 'start' ? allDayResizeStart : allDayResizeEnd;
+    if (allDayEvent && onAllDayResizePreview && edgeDay) {
+      stopDrag.current = bindAllDayEventResize({
         element,
         down: press.nativeEvent,
-        dates: monthEvent,
+        dates: allDayEvent,
         edge,
-        onPreview: (dates) => onMonthResizePreview(event, dates),
+        edgeDay,
+        horizontal: surface === 'all-day',
+        onPreview: (dates) => onAllDayResizePreview(event, dates),
         onFinish: (dates) => {
           stopDrag.current = undefined;
-          onMonthResizePreview(event);
+          onAllDayResizePreview(event);
           if (dates) onEventChange(dates, event);
         },
       });
@@ -142,7 +153,7 @@ export function EventBlock({
       day,
       surface,
       allDayIndex,
-      timeFormat,
+      timeFormat: clock,
       onMovingChange: (active) => onMovingEventChange?.(active ? event.id : undefined),
       onFinish: (dates) => {
         stopDrag.current = undefined;
@@ -161,9 +172,9 @@ export function EventBlock({
     if (keyPress.shiftKey && vertical && timedEvent && (keyPress.altKey ? resizeStart : resizeEnd)) {
       keyPress.preventDefault();
       const edge = keyPress.altKey ? 'start' : 'end';
-      const current = edge === 'start' ? minuteOfDay(timedEvent.startDateTime)
-        : timedEvent.endDateTime >= dayEnd ? minutesPerDay : minuteOfDay(timedEvent.endDateTime);
-      const dates = resizeTimedEvent(timedEvent, day, edge, current + delta);
+      const minute = (edge === 'start' ? startMinute : endMinute) + delta;
+      if (minute < timeHours.startMinute || minute > timeHours.endMinute) return;
+      const dates = resizeTimedEvent(timedEvent, day, edge, minute);
       if (dates) onEventChange(dates, event);
       return;
     }
@@ -172,15 +183,17 @@ export function EventBlock({
     const calendar = element.closest('.kona-week-calendar');
     const rtl = horizontal && getComputedStyle(element).direction === 'rtl';
     const direction = (keyPress.key === 'ArrowLeft') === rtl ? 1 : -1;
-    if (keyPress.shiftKey && horizontal && monthEvent && monthLastDay
-      && (keyPress.altKey ? resizeStart : resizeEnd)) {
+    const edge = keyPress.altKey ? 'start' : 'end';
+    const edgeDay = edge === 'start' ? allDayResizeStart : allDayResizeEnd;
+    if (keyPress.shiftKey && horizontal && canResizeAllDay && edgeDay) {
       keyPress.preventDefault();
-      const edge = keyPress.altKey ? 'start' : 'end';
-      const destination = addDays(edge === 'start' ? monthEvent.startDate : monthLastDay, direction);
-      const dates = resizeAllDayEvent(monthEvent, edge, destination);
+      const destination = nextDay?.(direction, edgeDay) ?? addDays(edgeDay, direction);
+      const dates = destination !== edgeDay ? resizeAllDayEvent(allDayEvent, edge, destination) : undefined;
       if (dates) {
         onEventChange(dates, event);
-        restoreEventFocus(calendar, edge === 'start' ? dates.startDate : addDays(dates.endDate, -1), element);
+        const updatedEdge = edge === 'start' ? dates.startDate : addDays(dates.endDate, -1);
+        revealResizeDay?.(updatedEdge);
+        restoreEventFocus(calendar, updatedEdge, element);
       }
       return;
     }
@@ -209,6 +222,10 @@ export function EventBlock({
     keyPress.preventDefault();
     const dates = moveEvent(event, day, destination, minute);
     if (!dates) return;
+    if (minute !== undefined && 'startDateTime' in dates) {
+      const movedSpan = clipTimeSpan(timedEventSpan(dates, dayStart, dayEnd), timeHours);
+      if (movedSpan.start >= movedSpan.end) return;
+    }
     onEventChange(dates, event);
     restoreEventFocus(calendar, destination);
   }
@@ -216,7 +233,7 @@ export function EventBlock({
   function restoreEventFocus(calendar: Element | null, destination: ISODate, source?: HTMLElement) {
     if (!calendar) return;
     const selector = `[data-kona-event="${CSS.escape(event.id)}"]`;
-    if (monthEvent) {
+    if (surface === 'month' && allDayEvent) {
       const target = () => calendar.querySelector(`[data-kona-drop-day="${CSS.escape(destination)}"]`)
         ?.closest('.kona-week-calendar__month-week')?.querySelector<HTMLElement>(selector) ?? undefined;
       if (source) {
@@ -243,8 +260,9 @@ export function EventBlock({
       data-draggable={onEventChange ? '' : undefined}
       data-kona-moving={moving ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
-      data-kona-month-span={monthEvent ? '' : undefined}
-      data-kona-month-resize-source={monthResizeSource ? '' : undefined}
+      data-kona-month-span={surface === 'month' && allDayEvent ? '' : undefined}
+      data-kona-all-day-resizable={canResizeAllDay ? '' : undefined}
+      data-kona-all-day-resize-source={allDayResizeSource ? '' : undefined}
       data-compact={compact ? '' : undefined}
       aria-label={[event.title, dateLabel, time].filter(Boolean).join(', ')}
       aria-description={instructions}

@@ -34,8 +34,7 @@ h2 {
 
 .demo-toolbar,
 .demo-navigation,
-.demo-view-switcher,
-.demo-area-form {
+.demo-view-switcher {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -52,10 +51,9 @@ h2 {
 }
 
 .demo-toolbar button,
-.demo-area-form button,
-.demo-area-form input,
-.demo-event-dialog button,
-.demo-event-dialog input {
+.demo-dialog button,
+.demo-dialog input,
+.demo-dialog select {
   padding: 0.4rem 0.55rem;
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
   border-radius: 0.375rem;
@@ -65,23 +63,7 @@ h2 {
   cursor: inherit;
 }
 
-.demo-area-form {
-  align-items: end;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.demo-area-form label {
-  display: grid;
-  gap: 0.25rem;
-  min-inline-size: 0;
-}
-
-.demo-area-form [role='alert'] {
-  flex-basis: 100%;
-}
-
-.demo-event-dialog {
+.demo-dialog {
   box-sizing: border-box;
   inline-size: min(24rem, calc(100% - 2rem));
   padding: 1rem;
@@ -91,19 +73,67 @@ h2 {
   color: CanvasText;
 }
 
-.demo-event-dialog form,
-.demo-event-dialog label {
+.demo-dialog form,
+.demo-dialog label {
   display: grid;
   gap: 0.5rem;
 }
 
-.demo-event-dialog form {
+.demo-dialog form {
   gap: 0.75rem;
 }
 
-.demo-event-dialog p {
+.demo-dialog p {
   margin: 0;
   font-size: 0.875rem;
+}
+
+.demo-dialog .demo-settings-toggle {
+  display: flex;
+  align-items: center;
+}
+
+.demo-visible-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.demo-visible-hours > label {
+  flex: 1;
+}
+
+.demo-time-zones {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.demo-time-zones legend {
+  margin-block-end: 0.5rem;
+  padding: 0;
+}
+
+.demo-time-zones ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-time-zones li,
+.demo-time-zone-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.demo-time-zone-picker select {
+  flex: 1;
+  min-inline-size: 0;
 }
 
 .demo-event-actions {

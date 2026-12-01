@@ -5,9 +5,10 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { WeekCalendarViewProps } from '../WeekCalendar.js';
 import type { EventSurface } from './bindEventMove.js';
-import { dateAtMinute, eventTimeStep, minutesPerDay, snapEventMinute } from './eventDates.js';
+import { dateAtMinute, eventTimeStep, snapEventMinute } from './eventDates.js';
 import type { AllDayEventDates, TimedEventDates } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
+import { minuteAtPoint, timeColumnHours, timeSlots } from './timeGrid.js';
 
 type EventSelection =
   | { surface: 'time'; dates: TimedEventDates }
@@ -15,10 +16,11 @@ type EventSelection =
 
 const surfaceSelector = '[data-kona-drop-surface]';
 
-function timeAtPoint(cell: HTMLElement, day: ISODate, y: number) {
-  const { top, height } = cell.getBoundingClientRect();
-  const minute = snapEventMinute((y - top) / height * minutesPerDay);
-  return dateAtMinute(day, Math.min(minutesPerDay, Math.max(0, minute)));
+function timeAtPoint(cell: HTMLElement, y: number) {
+  const hours = timeColumnHours(cell);
+  const { first, last } = timeSlots(hours);
+  const minute = snapEventMinute(minuteAtPoint(y, cell.getBoundingClientRect(), hours));
+  return Math.min(last, Math.max(first, minute));
 }
 
 function sameSelection(first?: EventSelection, second?: EventSelection) {
@@ -72,9 +74,12 @@ export function useEventCreation(onEventCreate: WeekCalendarViewProps['onEventCr
     if (!source || !day || !viewport.contains(source)) return;
     const surface = source.dataset.konaDropSurface;
     if (surface !== 'time' && surface !== 'all-day' && surface !== 'month') return;
-    const anchor = surface === 'time'
-      ? Math.min(+timeAtPoint(source, day, press.clientY), +dateAtMinute(day, minutesPerDay - eventTimeStep))
-      : 0;
+    let anchor = 0;
+    if (surface === 'time') {
+      const { first, last } = timeSlots(timeColumnHours(source));
+      if (last - first < eventTimeStep) return;
+      anchor = +dateAtMinute(day, Math.min(timeAtPoint(source, press.clientY), last - eventTimeStep));
+    }
     if (stopDrag.current) {
       stopDrag.current();
       setSelection(undefined);
@@ -90,7 +95,7 @@ export function useEventCreation(onEventCreate: WeekCalendarViewProps['onEventCr
       if (!cell || !endDay) return;
 
       if (surface === 'time') {
-        const endpoint = +timeAtPoint(cell, endDay, y);
+        const endpoint = +dateAtMinute(endDay, timeAtPoint(cell, y));
         const start = Math.min(anchor, endpoint);
         const end = Math.max(anchor, endpoint, start + eventTimeStep * 60_000);
         return { surface, dates: { startDateTime: new Date(start), endDateTime: new Date(end) } };

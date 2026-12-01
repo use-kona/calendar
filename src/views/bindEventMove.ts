@@ -4,6 +4,7 @@ import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
 import { dateAtMinute, eventTimeStep, minutesPerDay, moveEvent, snapEventMinute, timedEventSpan } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
+import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
 
 export type EventSurface = 'month' | 'all-day' | 'time';
 
@@ -55,9 +56,14 @@ export function bindEventMove({
   }
 
   const sourceCell = targetAt(from.x, from.y);
+  const sourceColumn = sourceCell ?? element.closest<HTMLElement>('[data-kona-drop-day]');
   const sourceTimeTrack = surface === 'time' ? element.parentElement?.getBoundingClientRect() : undefined;
+  const sourceSpan = surface === 'time' && 'startDateTime' in event
+    ? timedEventSpan(event, dateAtMinute(day), dateAtMinute(day, minutesPerDay)) : undefined;
+  const hiddenStart = sourceSpan && sourceColumn
+    ? Math.max(0, timeColumnHours(sourceColumn).startMinute - sourceSpan.start) : 0;
   const grabbedDay = surface === 'all-day' || monthSpan ? sourceCell?.dataset.konaDropDay ?? day : day;
-  const sourceBounds = (sourceCell ?? element.closest('[data-kona-drop-day]'))?.getBoundingClientRect() ?? source;
+  const sourceBounds = sourceColumn?.getBoundingClientRect() ?? source;
   const gripOffset = from.y - source.top;
   const offsetX = source.left - sourceBounds.left;
   const offsetY = source.top - sourceBounds.top;
@@ -69,9 +75,17 @@ export function bindEventMove({
     if (!target || !destination) return;
 
     const bounds = target.getBoundingClientRect();
-    const minute = surface === 'time' ? Math.min(minutesPerDay - eventTimeStep, Math.max(0,
-      snapEventMinute((y - bounds.top - gripOffset) / bounds.height * minutesPerDay),
-    )) : undefined;
+    const hours = surface === 'time' ? timeColumnHours(target) : undefined;
+    let minute: number | undefined;
+    if (hours) {
+      const { first, last } = timeSlots({
+        startMinute: Math.max(0, hours.startMinute - hiddenStart),
+        endMinute: Math.min(minutesPerDay - eventTimeStep, Math.ceil(hours.endMinute - hiddenStart) - 1),
+      });
+      if (first > last) return;
+      const proposed = snapEventMinute(minuteAtPoint(y - gripOffset, bounds, hours) - hiddenStart);
+      minute = Math.min(last, Math.max(first, proposed));
+    }
     const dates = moveEvent(event, grabbedDay, destination, minute);
     const placed = dates ?? event;
     let left = bounds.left + offsetX;
@@ -79,10 +93,12 @@ export function bindEventMove({
     let width = source.width;
     let height = source.height;
 
-    if (surface === 'time' && 'startDateTime' in placed) {
-      const span = timedEventSpan(placed, dateAtMinute(destination), dateAtMinute(destination, minutesPerDay));
-      top = bounds.top + span.start / minutesPerDay * bounds.height;
-      height = Math.max(eventTimeStep, span.end - span.start) / minutesPerDay * bounds.height;
+    if (hours && 'startDateTime' in placed) {
+      const span = clipTimeSpan(timedEventSpan(placed, dateAtMinute(destination), dateAtMinute(destination, minutesPerDay)), hours);
+      const start = timePosition(span.start, hours);
+      const end = timePosition(Math.max(span.end, span.start + eventTimeStep), hours);
+      top = bounds.top + start * bounds.height;
+      height = (Math.min(1, end) - start) * bounds.height;
 
       const track = target.querySelector('.kona-week-calendar__timed-events')?.getBoundingClientRect();
       if (track && sourceTimeTrack?.width) {

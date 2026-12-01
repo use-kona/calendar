@@ -7,6 +7,9 @@ export type {
   WeekCalendarEvent,
   WeekCalendarEventDates,
   WeekCalendarProps,
+  WeekCalendarTimeFormat,
+  WeekCalendarTimeZone,
   WeekCalendarViewProps,
+  WeekCalendarVisibleHours,
   WeekCalendarVisibleRange,
 } from './WeekCalendar.js';

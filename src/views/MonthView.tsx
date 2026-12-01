@@ -7,9 +7,9 @@ import type { CSSProperties, KeyboardEvent } from 'react';
 import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
 import { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
-import type { AllDayEventDates } from './eventDates.js';
+import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
-import type { MonthResizePreview } from './monthWeekEvents.js';
+import { createClockFormat } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCreation } from './useEventCreation.js';
 
@@ -23,12 +23,14 @@ export function MonthView({
   weekStartsOn,
   events,
   eventDraft,
+  timeFormat,
   onDateChange,
   onVisibleRangeChange,
   onEventCreate,
   onEventChange,
   onEventSelect,
 }: WeekCalendarViewProps) {
+  const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = createDatePeriods('week', firstWeekday);
   const anchorFor = (day: ISODate) => periods.indexOf(startOfMonth(day));
@@ -49,7 +51,7 @@ export function MonthView({
   const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
   const [movingEventId, setMovingEventId] = useState<string>();
-  const [resizePreview, setResizePreview] = useState<MonthResizePreview>();
+  const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
   const [allDayEvents, timedEvents] = useMemo(() => [
     events.filter((event) => 'startDate' in event),
     events.filter((event) => 'startDateTime' in event),
@@ -189,7 +191,7 @@ export function MonthView({
                               key={`preview:${id}`}
                               style={style}
                               data-kona-month-span=""
-                              data-kona-month-resize-preview=""
+                              data-kona-all-day-resize-preview=""
                               aria-hidden="true"
                             >
                               <span>{event.title}</span>
@@ -201,10 +203,12 @@ export function MonthView({
                               day={day}
                               surface="month"
                               locale={locale}
+                              clock={clock}
                               style={style}
-                              monthSegmentEnd={days[end - 1]}
-                              monthResizeSource={source}
-                              onMonthResizePreview={previewResize}
+                              allDayResizeStart={event.startDate === day ? day : undefined}
+                              allDayResizeEnd={days[end - 1] === addDays(event.endDate, -1) ? days[end - 1] : undefined}
+                              allDayResizeSource={source}
+                              onAllDayResizePreview={previewResize}
                               onEventChange={onEventChange}
                               onEventSelect={onEventSelect}
                               moving={event.id === movingEventId}
@@ -220,6 +224,7 @@ export function MonthView({
                             day={day}
                             surface="month"
                             locale={locale}
+                            clock={clock}
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
                             onEventSelect={onEventSelect}
@@ -245,6 +250,7 @@ export function MonthView({
                                 day={day}
                                 surface="month"
                                 locale={locale}
+                                clock={clock}
                                 onEventSelect={onEventSelect}
                               />
                             ))}

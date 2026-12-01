@@ -40,6 +40,16 @@ export interface WeekCalendarVisibleRange {
   end: ISODate;
 }
 
+/** Local wall-clock minutes since midnight, with an exclusive end. */
+export interface WeekCalendarVisibleHours {
+  startMinute: number;
+  endMinute: number;
+}
+
+export type WeekCalendarTimeFormat = '12-hour' | '24-hour';
+
+export type WeekCalendarTimeZone = string | { name: string; label?: string };
+
 const emptyEvents: readonly WeekCalendarEvent[] = [];
 
 export interface WeekCalendarViewProps {
@@ -48,6 +58,7 @@ export interface WeekCalendarViewProps {
   weekStartsOn?: number;
   events: readonly WeekCalendarEvent[];
   eventDraft?: WeekCalendarEventDates;
+  timeFormat?: WeekCalendarTimeFormat;
   onDateChange: (date: ISODate) => void;
   onVisibleRangeChange?: (range: WeekCalendarVisibleRange) => void;
   onEventCreate?: (dates: WeekCalendarEventDates) => void;
@@ -59,12 +70,17 @@ export interface WeekCalendarDaysViewProps extends WeekCalendarViewProps {
   view: keyof typeof daysCountByView;
   daysCount: (typeof daysCountByView)[keyof typeof daysCountByView];
   areas?: readonly WeekCalendarArea[];
+  visibleHours?: WeekCalendarVisibleHours;
+  /** Additional IANA time zones to display alongside local time. */
+  timeZones?: readonly WeekCalendarTimeZone[];
 }
 
 export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'> {
   view: WeekCalendarView;
   events?: readonly WeekCalendarEvent[];
   areas?: readonly WeekCalendarArea[];
+  visibleHours?: WeekCalendarVisibleHours;
+  timeZones?: readonly WeekCalendarTimeZone[];
   views?: {
     days?: ComponentType<WeekCalendarDaysViewProps>;
     month?: ComponentType<WeekCalendarViewProps>;
@@ -72,7 +88,7 @@ export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'>
   className?: string;
 }
 
-export function WeekCalendar({ view, views, events = emptyEvents, areas, className, ...viewProps }: WeekCalendarProps) {
+export function WeekCalendar({ view, views, events = emptyEvents, areas, visibleHours, timeZones, className, ...viewProps }: WeekCalendarProps) {
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
@@ -83,7 +99,7 @@ export function WeekCalendar({ view, views, events = emptyEvents, areas, classNa
       {view === WeekCalendarView.Month ? (
         <MonthView key={view} {...viewProps} events={events} />
       ) : (
-        <DaysView key={view} {...viewProps} events={events} areas={areas} view={view} daysCount={daysCountByView[view]} />
+        <DaysView key={view} {...viewProps} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
       )}
     </div>
   );
