@@ -31,6 +31,8 @@ export function MonthView({
   onEventCreate,
   onEventChange,
   onEventSelect,
+  selectedEventIds,
+  onSelectedEventIdsChange,
 }: WeekCalendarViewProps) {
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
@@ -215,6 +217,8 @@ export function MonthView({
                               onAllDayResizePreview={previewResize}
                               onEventChange={onEventChange}
                               onEventSelect={onEventSelect}
+                              selectedEventIds={selectedEventIds}
+                              onSelectedEventIdsChange={onSelectedEventIdsChange}
                               moving={event.id === movingEventId}
                               onMovingEventChange={setMovingEventId}
                               tabbable={tabbable}
@@ -233,6 +237,8 @@ export function MonthView({
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
                             onEventSelect={onEventSelect}
+                            selectedEventIds={selectedEventIds}
+                            onSelectedEventIdsChange={onSelectedEventIdsChange}
                             moving={event.id === movingEventId}
                             onMovingEventChange={setMovingEventId}
                             tabbable={tabbable}
@@ -258,6 +264,8 @@ export function MonthView({
                                 locale={locale}
                                 clock={clock}
                                 onEventSelect={onEventSelect}
+                                selectedEventIds={selectedEventIds}
+                                onSelectedEventIdsChange={onSelectedEventIdsChange}
                               />
                             ))}
                           </PopoverContent>

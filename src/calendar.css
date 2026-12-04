@@ -477,6 +477,29 @@
   touch-action: none;
 }
 
+.kona-week-calendar__selection-border {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--kona-event-accent, #548af4);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-week-calendar__selection-border rect {
+    animation: kona-selection-dashes 500ms linear infinite;
+  }
+}
+
+@keyframes kona-selection-dashes {
+  to { stroke-dashoffset: -7; }
+}
+
 [data-kona-preview-surface='all-day'] small {
   display: none;
 }

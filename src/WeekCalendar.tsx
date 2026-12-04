@@ -1,5 +1,6 @@
 import type { ISODate } from '@ui-sdk/core/date';
 import type { ComponentType } from 'react';
+import { useState } from 'react';
 import { DaysView as DefaultDaysView } from './views/DaysView.js';
 import { MonthView as DefaultMonthView } from './views/MonthView.js';
 
@@ -64,6 +65,8 @@ export interface WeekCalendarViewProps {
   onEventCreate?: (dates: WeekCalendarEventDates) => void;
   onEventChange?: (dates: WeekCalendarEventDates, event: WeekCalendarEvent) => void;
   onEventSelect?: (event: WeekCalendarEvent) => void;
+  selectedEventIds?: ReadonlySet<string>;
+  onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
 }
 
 export interface WeekCalendarDaysViewProps extends WeekCalendarViewProps {
@@ -88,18 +91,38 @@ export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'>
   className?: string;
 }
 
-export function WeekCalendar({ view, views, events = emptyEvents, areas, visibleHours, timeZones, className, ...viewProps }: WeekCalendarProps) {
+export function WeekCalendar({
+  view, views, events = emptyEvents, areas, visibleHours, timeZones, className,
+  selectedEventIds, onSelectedEventIdsChange, ...viewProps
+}: WeekCalendarProps) {
+  const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
+  const selection = selectedEventIds ?? localSelection;
+  function changeSelection(ids: ReadonlySet<string>) {
+    if (selectedEventIds === undefined) setLocalSelection(ids);
+    onSelectedEventIdsChange?.(ids);
+  }
+  const selectionProps = { selectedEventIds: selection, onSelectedEventIdsChange: changeSelection };
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
     <div
       className={className ? `kona-week-calendar ${className}` : 'kona-week-calendar'}
       data-view={view}
+      onClickCapture={(click) => {
+        if (!selection.size || click.altKey || !(click.target instanceof Element)) return;
+        if (click.target.closest('[data-kona-event]') ||
+          (!click.target.closest('button') && click.target.closest('[data-kona-drop-day]'))) {
+          changeSelection(new Set());
+        }
+      }}
+      onKeyDownCapture={(key) => {
+        if (key.key === 'Escape' && selection.size) changeSelection(new Set());
+      }}
     >
       {view === WeekCalendarView.Month ? (
-        <MonthView key={view} {...viewProps} events={events} />
+        <MonthView key={view} {...viewProps} {...selectionProps} events={events} />
       ) : (
-        <DaysView key={view} {...viewProps} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
+        <DaysView key={view} {...viewProps} {...selectionProps} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
       )}
     </div>
   );

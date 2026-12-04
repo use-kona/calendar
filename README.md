@@ -30,6 +30,8 @@ In day-based views, drop a timed event in the all-day row to keep its span in ca
 
 All-day events span their occupied dates and wrap onto the next week in Month view. Drag either end of an all-day event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start. In Month view, use the week that contains the edge you want to resize.
 
+Option-click on macOS or Alt-click on Windows to add an event to the selection or remove it. With an event focused, Alt+Enter does the same. Press Escape or click an empty calendar cell to clear the selection. A plain event click clears the selection and calls `onEventSelect`. Selection is shared across calendar views. To control it from the parent, pass `selectedEventIds` and `onSelectedEventIdsChange` using a set of event IDs.
+
 `Calendar` provides the standalone date picker.
 
 ```tsx

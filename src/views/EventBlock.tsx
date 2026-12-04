@@ -22,7 +22,7 @@ import {
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
 
-type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'locale'> & {
+type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: WeekCalendarEvent;
   day: ISODate;
   surface: EventSurface;
@@ -56,6 +56,8 @@ export function EventBlock({
   locale,
   onEventChange,
   onEventSelect,
+  selectedEventIds,
+  onSelectedEventIdsChange,
   nextDay,
   tabbable = true,
   moving,
@@ -97,6 +99,13 @@ export function EventBlock({
     }),
   } as CSSProperties;
   const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
+  const selected = selectedEventIds?.has(event.id) ?? false;
+  function toggleSelection() {
+    const next = new Set(selectedEventIds);
+    if (selected) next.delete(event.id);
+    else next.add(event.id);
+    onSelectedEventIdsChange?.(next);
+  }
   const instructions = onEventChange ? [
     surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.',
     resizeStart && `Resize start with Alt and Shift and ${resizeKeys}.`,
@@ -108,7 +117,7 @@ export function EventBlock({
 
   function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
     press.stopPropagation();
-    if (!onEventChange || press.button !== 0 || !press.isPrimary) return;
+    if (press.altKey || !onEventChange || press.button !== 0 || !press.isPrimary) return;
     const element = press.currentTarget.closest<HTMLElement>('[data-kona-event]');
     if (!element) return;
 
@@ -149,7 +158,7 @@ export function EventBlock({
   }
 
   function startDrag(press: PointerEvent<HTMLElement>) {
-    if (!onEventChange || press.button !== 0 || !press.isPrimary) return;
+    if (press.altKey || !onEventChange || press.button !== 0 || !press.isPrimary) return;
     stopDrag.current?.();
     setResizeDraft(undefined);
     stopDrag.current = bindEventMove({
@@ -169,6 +178,12 @@ export function EventBlock({
   }
 
   function moveWithKeyboard(keyPress: KeyboardEvent<HTMLElement>) {
+    if (keyPress.altKey && keyPress.key === 'Enter' && onSelectedEventIdsChange) {
+      keyPress.preventDefault();
+      keyPress.stopPropagation();
+      if (!keyPress.repeat) toggleSelection();
+      return;
+    }
     if (!onEventChange) return;
     keyPress.stopPropagation();
 
@@ -272,11 +287,14 @@ export function EventBlock({
       data-compact={compact ? '' : undefined}
       aria-label={[event.title, dateLabel, time].filter(Boolean).join(', ')}
       aria-description={instructions}
+      aria-pressed={selected}
+      aria-keyshortcuts="Alt+Enter"
       onPointerDown={startDrag}
       onKeyDown={moveWithKeyboard}
       onClick={(click) => {
         click.stopPropagation();
-        onEventSelect?.(event);
+        if (click.altKey) toggleSelection();
+        else onEventSelect?.(event);
       }}
     >
       <span>{event.title}</span>
@@ -286,6 +304,11 @@ export function EventBlock({
       )}
       {resizeEnd && (
         <span className="kona-week-calendar__resize-handle" data-kona-resize-edge="end" aria-hidden="true" onPointerDown={(press) => startResize(press, 'end')} />
+      )}
+      {selected && (
+        <svg className="kona-week-calendar__selection-border" aria-hidden="true" focusable="false">
+          <rect width="100%" height="100%" rx="3" />
+        </svg>
       )}
     </Button>
   );

@@ -37,6 +37,8 @@ export function DaysView({
   onEventCreate,
   onEventChange,
   onEventSelect,
+  selectedEventIds,
+  onSelectedEventIdsChange,
 }: WeekCalendarDaysViewProps) {
   const zoneClocks = useMemo(() => createTimeZoneClocks(locale, timeFormat, timeZones), [locale, timeFormat, timeZones]);
   const clockCount = zoneClocks.length + 1;
@@ -313,6 +315,8 @@ export function DaysView({
                   clock={clock}
                   onEventChange={onEventChange}
                   onEventSelect={onEventSelect}
+                  selectedEventIds={selectedEventIds}
+                  onSelectedEventIdsChange={onSelectedEventIdsChange}
                   moving={event.id === movingEventId}
                   onMovingEventChange={setMovingEventId}
                   allDayResizeStart={resizeStart}
@@ -456,6 +460,8 @@ export function DaysView({
                           clock={clock}
                           onEventChange={onEventChange}
                           onEventSelect={onEventSelect}
+                          selectedEventIds={selectedEventIds}
+                          onSelectedEventIdsChange={onSelectedEventIdsChange}
                           moving={event.id === movingEventId}
                           onMovingEventChange={setMovingEventId}
                           nextDay={nextDay}
