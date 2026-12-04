@@ -3,6 +3,7 @@
   --kona-muted: color-mix(in srgb, currentColor 70%, transparent);
   --kona-event-fill: color-mix(in srgb, #548af4 20%, Canvas);
   --kona-event-accent: #548af4;
+  --kona-now-color: #d72a10;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -316,11 +317,16 @@
 }
 
 .kona-week-calendar__now-label,
+.kona-week-calendar__now-guide,
 .kona-week-calendar__now-line {
   z-index: 1;
-  transform: translateY(-50%);
-  background: #d72a10;
   pointer-events: none;
+}
+
+.kona-week-calendar__now-label,
+.kona-week-calendar__now-line {
+  transform: translateY(-50%);
+  background: var(--kona-now-color);
 }
 
 .kona-week-calendar__now-label {
@@ -328,6 +334,12 @@
   border-radius: 0.1875rem;
   color: white;
   text-align: center;
+}
+
+.kona-week-calendar__now-guide {
+  position: absolute;
+  inset-inline: var(--kona-time-gutter) 0;
+  border-block-start: 1px dashed var(--kona-now-color);
 }
 
 .kona-week-calendar__now-line {

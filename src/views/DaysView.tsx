@@ -114,10 +114,7 @@ export function DaysView({
   const now = useCurrentMinute();
   const today = todayDate();
   const nowMinute = now ? minuteOfDay(now) : -1;
-  const todayIndex = periods.indexOf(today);
-  const markerTop = visible && todayIndex >= visible.first && todayIndex <= visible.last
-    && periods.dayAt(todayIndex) === today
-    && nowMinute >= timeHours.startMinute && nowMinute < timeHours.endMinute
+  const markerTop = nowMinute >= timeHours.startMinute && nowMinute < timeHours.endMinute
     ? `${timePosition(nowMinute, timeHours) * 100}%` : undefined;
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const hourFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC', !!timeFormat), [locale, timeFormat]);
@@ -345,6 +342,7 @@ export function DaysView({
             } as CSSProperties}
           >
             {highlights}
+            {markerTop && <div className="kona-week-calendar__now-guide" style={{ top: markerTop }} aria-hidden="true" />}
             <div className="kona-week-calendar__hours" aria-hidden="true">
               {highlights}
               {visibleTicks.map((minute) => {
