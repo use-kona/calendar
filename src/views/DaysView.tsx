@@ -13,6 +13,7 @@ import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
+import { useEventMovePreview } from './useEventMovePreview.js';
 import { useEventCreation } from './useEventCreation.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
@@ -94,7 +95,14 @@ export function DaysView({
   const visibleTicks = hourMinutes.filter((minute) => minute >= timeHours.startMinute && minute < timeHours.endMinute);
   const firstTick = visibleTicks[0];
   if (firstTick === undefined || firstTick - timeHours.startMinute >= 20) visibleTicks.unshift(timeHours.startMinute);
-  const [movingEventIds, setMovingEventIds] = useState<ReadonlySet<string>>();
+  const move = useEventMovePreview();
+  const { preview: movePreview } = move;
+  // Lay out the proposed schedule while keeping the original drag sources mounted.
+  const layoutEvents = useMemo(() => movePreview
+    ? events.flatMap((event) => {
+      const projected = movePreview.get(event.id);
+      return projected ? [projected, event] : [event];
+    }) : events, [events, movePreview]);
   const selectedEvents = useMemo(() => events.filter((event) => selectedEventIds?.has(event.id)), [events, selectedEventIds]);
   const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
 
@@ -137,21 +145,22 @@ export function DaysView({
     return {
       day,
       item,
-      events: eventsOnDay(events, day),
+      events: eventsOnDay(layoutEvents, day),
       tabbable: !!visible && index >= visible.first && index <= visible.last,
       nextDay: (direction: -1 | 1) => periods.dayAt(index + direction),
     };
   });
 
   const allDaySpans = useMemo(() => {
-    const spans = events.flatMap((event) => {
+    const spans = layoutEvents.flatMap((event) => {
       if (!('startDate' in event)) return [];
       const start = periods.indexAtOrAfter(event.startDate);
       const end = periods.indexAtOrAfter(event.endDate);
       if (!(start < end)) return [];
-      const source = resizePreview?.id === event.id;
+      const projected = movePreview?.get(event.id);
+      const source = (!!projected && projected !== event) || resizePreview?.id === event.id;
       const span = { id: event.id, track: 'all-day', start, end, event, source, preview: false };
-      if (!source) return [span];
+      if (resizePreview?.id !== event.id) return [span];
 
       // Keep the original button mounted until its drag ends.
       const previewStart = periods.indexAtOrAfter(resizePreview.dates.startDate);
@@ -162,7 +171,7 @@ export function DaysView({
     });
     const lanes = stackSpans(spans.filter(({ source }) => !source));
     return spans.map((span) => ({ ...span, lane: lanes.get(span.id)?.lane ?? 0 }));
-  }, [events, periods, resizePreview]);
+  }, [layoutEvents, periods, resizePreview, movePreview]);
 
   const firstItem = items[0];
   const windowStart = firstItem ? Number(firstItem.key) - firstItem.index : anchor;
@@ -307,7 +316,7 @@ export function DaysView({
               ) : (
                 <EventBlock
                   now={now}
-                  key={`event:${event.id}`}
+                  key={move.keyFor(event)}
                   event={event}
                   day={periods.dayAt(labelIndex)}
                   period={labelIndex}
@@ -321,8 +330,7 @@ export function DaysView({
                   onEventSelect={onEventSelect}
                   selectedEventIds={selectedEventIds}
                   onSelectedEventIdsChange={onSelectedEventIdsChange}
-                  moving={movingEventIds?.has(event.id)}
-                  onMovingEventChange={setMovingEventIds}
+                  move={move}
                   allDayResizeStart={resizeStart}
                   allDayResizeEnd={resizeEnd}
                   allDayResizeSource={source}
@@ -388,7 +396,8 @@ export function DaysView({
                 const { start, end } = clipTimeSpan(timedEventSpan(event, dayStart, dayEnd), timeHours);
                 return start < end ? [{ id: event.id, track: day, start, end, event }] : [];
               });
-              const lanes = stackSpans(spans);
+              const lanes = stackSpans(movePreview ? spans.filter(({ event }) =>
+                !movePreview.has(event.id) || movePreview.get(event.id) === event) : spans);
               const areaSpans = areas.filter((area) => timedRangeOverlaps(area, visibleStart, visibleEnd)).map((area) => {
                 const { start, end } = clipTimeSpan(timedEventSpan(area, dayStart, dayEnd), timeHours);
                 return { id: area.id, track: day, start, end, area };
@@ -453,7 +462,7 @@ export function DaysView({
                       return (
                         <EventBlock
                           now={now}
-                          key={event.id}
+                          key={move.keyFor(event)}
                           event={event}
                           day={day}
                           surface="time"
@@ -468,8 +477,7 @@ export function DaysView({
                           onEventSelect={onEventSelect}
                           selectedEventIds={selectedEventIds}
                           onSelectedEventIdsChange={onSelectedEventIdsChange}
-                          moving={movingEventIds?.has(event.id)}
-                          onMovingEventChange={setMovingEventIds}
+                          move={move}
                           nextDay={nextDay}
                           tabbable={tabbable}
                         />

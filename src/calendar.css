@@ -748,7 +748,7 @@
   white-space: nowrap;
 }
 
-.kona-week-calendar__event:is([data-kona-moving], [data-kona-all-day-resize-source], [data-kona-all-day-resize-preview]) {
+.kona-week-calendar__event:is([data-kona-moving], [data-kona-move-preview], [data-kona-all-day-resize-source], [data-kona-all-day-resize-preview]) {
   pointer-events: none;
 }
 

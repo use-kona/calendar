@@ -22,6 +22,7 @@ import {
 } from './eventDates.js';
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
+import type { EventMovePreview } from './useEventMovePreview.js';
 
 type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: WeekCalendarEvent;
@@ -35,9 +36,8 @@ type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventsCh
   style?: CSSProperties;
   nextDay?: (direction: -1 | 1, from?: ISODate) => ISODate;
   tabbable?: boolean;
-  moving?: boolean;
+  move: EventMovePreview;
   selectedEvents: readonly WeekCalendarEvent[];
-  onMovingEventChange?: (ids?: ReadonlySet<string>) => void;
   allDayResizeStart?: ISODate;
   allDayResizeEnd?: ISODate;
   allDayResizeSource?: boolean;
@@ -64,8 +64,7 @@ export function EventBlock({
   onSelectedEventIdsChange,
   nextDay,
   tabbable = true,
-  moving,
-  onMovingEventChange,
+  move,
   allDayResizeStart,
   allDayResizeEnd,
   allDayResizeSource,
@@ -103,6 +102,7 @@ export function EventBlock({
     }),
   } as CSSProperties;
   const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
+  const movePreview = move.isPreview(event);
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
   function commitMove(dates: WeekCalendarEventDates) {
@@ -186,8 +186,8 @@ export function EventBlock({
       surface,
       allDayIndex,
       timeFormat: clock,
-      eventCount: group.length || 1,
-      onMovingChange: (active) => onMovingEventChange?.(active
+      onGroupPreview: group.length > 1 ? (dates) => move.previewGroup(event, group, dates) : undefined,
+      onMovingChange: (active) => move.setMovingIds(active
         ? new Set(group.length ? group.map((member) => member.id) : [event.id]) : undefined),
       onFinish: (dates) => {
         stopDrag.current = undefined;
@@ -294,11 +294,13 @@ export function EventBlock({
       className="kona-week-calendar__event"
       style={eventStyle}
       tabIndex={tabbable ? undefined : -1}
-      data-kona-event={event.id}
+      inert={movePreview}
+      data-kona-move-preview={movePreview ? event.id : undefined}
+      data-kona-event={movePreview ? undefined : event.id}
       data-kona-event-day={day}
       data-kona-period={period}
       data-draggable={onEventChange ? '' : undefined}
-      data-kona-moving={moving ? '' : undefined}
+      data-kona-moving={move.isMoving(event) ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
       data-kona-month-span={surface === 'month' && allDayEvent ? '' : undefined}
       data-kona-all-day-resizable={canResizeAllDay ? '' : undefined}

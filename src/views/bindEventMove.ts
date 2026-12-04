@@ -17,7 +17,7 @@ export function bindEventMove({
   surface,
   allDayIndex,
   timeFormat,
-  eventCount,
+  onGroupPreview,
   onMovingChange,
   onFinish,
 }: {
@@ -28,7 +28,7 @@ export function bindEventMove({
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
   timeFormat?: Intl.DateTimeFormat;
-  eventCount: number;
+  onGroupPreview?: (dates?: WeekCalendarEventDates) => void;
   onMovingChange: (moving: boolean) => void;
   onFinish: (dates?: WeekCalendarEventDates) => void;
 }) {
@@ -41,6 +41,8 @@ export function bindEventMove({
   const from = { x: down.clientX, y: down.clientY };
   const source = element.getBoundingClientRect();
   let pointer = from;
+  let dragging = false;
+  let previewStart: number | string | undefined;
   let preview: ReturnType<typeof bindDragPreview> | undefined;
   let scroll: ReturnType<typeof createAutoScroll> | undefined;
   let highlighted: HTMLElement | undefined;
@@ -85,7 +87,11 @@ export function bindEventMove({
     const dates = targetSurface === 'all-day' && 'startDateTime' in event
       ? moveTimedEventToAllDay(event, grabbedDay, destination)
       : moveEvent(event, grabbedDay, destination, minute);
-    const placed = dates ?? event;
+    return { target, targetSurface, dates, placed: dates ?? event, bounds, hours, destination };
+  }
+
+  function positionSinglePreview(drop: NonNullable<ReturnType<typeof resolveDrop>>) {
+    const { target, targetSurface, placed, bounds, hours, destination } = drop;
     let left = bounds.left + offsetX;
     let top = bounds.top + offsetY;
     let width = source.width;
@@ -134,24 +140,7 @@ export function bindEventMove({
       width = Math.min(week.right, Math.max(start, end)) - left - allDayInset;
     }
 
-    return { target, targetSurface, dates, placed, left, top, width, height };
-  }
-
-  function highlight(target?: HTMLElement) {
-    if (highlighted === target) return;
-    highlighted?.removeAttribute('data-kona-drop-over');
-    highlighted = target;
-    highlighted?.setAttribute('data-kona-drop-over', '');
-  }
-
-  function updatePreview() {
     if (!preview) return;
-    const drop = resolveDrop(pointer.x, pointer.y);
-    highlight(drop?.target);
-    preview.el.style.visibility = drop ? '' : 'hidden';
-    if (!drop) return;
-
-    const { left, top, width, height, targetSurface } = drop;
     preview.move(from.x + left - source.left, from.y + top - source.top);
     preview.el.dataset.konaPreviewSurface = targetSurface;
     preview.el.style.setProperty('--kona-event-elapsed', eventElapsedPercent(drop.placed, new Date()));
@@ -177,11 +166,37 @@ export function bindEventMove({
     }
   }
 
+  function highlight(target?: HTMLElement) {
+    if (highlighted === target) return;
+    highlighted?.removeAttribute('data-kona-drop-over');
+    highlighted = target;
+    highlighted?.setAttribute('data-kona-drop-over', '');
+  }
+
+  function updatePreview() {
+    if (!dragging) return;
+    const drop = resolveDrop(pointer.x, pointer.y);
+    highlight(drop?.target);
+    if (onGroupPreview) {
+      const placed = drop?.placed;
+      const start = placed && ('startDate' in placed ? placed.startDate : +placed.startDateTime);
+      if (start !== previewStart) {
+        previewStart = start;
+        onGroupPreview(placed);
+      }
+    } else if (preview) {
+      preview.el.style.visibility = drop ? '' : 'hidden';
+      if (drop) positionSinglePreview(drop);
+    }
+  }
+
   function cleanup() {
     highlight();
     scroll?.stop();
-    if (!preview) return;
-    preview.remove();
+    if (!dragging) return;
+    dragging = false;
+    onGroupPreview?.();
+    preview?.remove();
     preview = undefined;
     element.removeAttribute('data-kona-drag-source');
     onMovingChange(false);
@@ -191,12 +206,11 @@ export function bindEventMove({
     threshold: dragThreshold,
     cancelOnEscape: true,
     onStart: () => {
-      preview = bindDragPreview(element, from);
-      if (eventCount > 1) {
-        const title = preview.el.querySelector('span');
-        if (title) title.textContent = `${eventCount} events · ${event.title}`;
+      dragging = true;
+      if (!onGroupPreview) {
+        preview = bindDragPreview(element, from);
+        preview.el.style.setProperty('--kona-event-accent', getComputedStyle(element, '::before').backgroundColor);
       }
-      preview.el.style.setProperty('--kona-event-accent', getComputedStyle(element, '::before').backgroundColor);
       element.setAttribute('data-kona-drag-source', '');
       onMovingChange(true);
       scroll = createAutoScroll({
@@ -216,7 +230,7 @@ export function bindEventMove({
       }
     },
     onEnd: ({ clientX, clientY }, canceled) => {
-      const drop = !canceled && preview ? resolveDrop(clientX, clientY) : undefined;
+      const drop = !canceled && dragging ? resolveDrop(clientX, clientY) : undefined;
       cleanup();
       onFinish(drop?.dates);
     },

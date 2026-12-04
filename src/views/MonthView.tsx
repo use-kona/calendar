@@ -13,6 +13,7 @@ import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
 import { createClockFormat } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
+import { useEventMovePreview } from './useEventMovePreview.js';
 import { useEventCreation } from './useEventCreation.js';
 
 const headerHeight = 32;
@@ -55,13 +56,14 @@ export function MonthView({
   const selectedDates = selection?.dates ?? eventDraft;
   const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
-  const [movingEventIds, setMovingEventIds] = useState<ReadonlySet<string>>();
+  const move = useEventMovePreview();
+  const { preview: movePreview } = move;
   const selectedEvents = useMemo(() => events.filter((event) => selectedEventIds?.has(event.id)), [events, selectedEventIds]);
   const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
-  const [allDayEvents, timedEvents] = useMemo(() => [
-    events.filter((event) => 'startDate' in event),
-    events.filter((event) => 'startDateTime' in event),
-  ], [events]);
+  const original = useMemo(() => splitEvents(events), [events]);
+  const projected = useMemo(() => movePreview
+    ? splitEvents(events.map((event) => movePreview.get(event.id) ?? event)) : undefined,
+  [events, movePreview]);
   const pendingFocus = useRef<ISODate | undefined>(undefined);
   const now = useCurrentMinute();
   const today = todayDate();
@@ -141,7 +143,8 @@ export function MonthView({
           {items.map((item) => {
             const index = Number(item.key);
             const days = weekdays.map((column) => periods.hasDay(index, column) ? periods.dayAt(index, column) : undefined);
-            const cells = monthWeekEvents(days, allDayEvents, timedEvents, resizePreview);
+            const cells = monthWeekEvents(days, original.allDay, original.timed, resizePreview);
+            const previewCells = projected && monthWeekEvents(days, projected.allDay, projected.timed);
             return (
               <div
                 className="kona-week-calendar__month-week"
@@ -158,7 +161,19 @@ export function MonthView({
                   const monthStart = day.endsWith('-01');
                   const dayLabel = formatDate(day, locale);
                   const tabbable = day >= visibleStart && day <= visibleEnd;
-                  const { allDayBlocks, timedBlocks, events: dayEvents, hiddenCount } = cells[column];
+                  const originalCell = cells[column];
+                  const cell = previewCells?.[column] ?? originalCell;
+                  // Preserve the pressed button in its original cell or open overflow list.
+                  const allDayBlocks = movePreview ? cell.allDayBlocks.concat(
+                    originalCell.allDayBlocks.filter(({ span }) => movePreview.has(span.id)),
+                  ) : cell.allDayBlocks;
+                  const timedBlocks = movePreview ? cell.timedBlocks.concat(
+                    originalCell.timedBlocks.filter(({ event }) => movePreview.has(event.id)),
+                  ) : cell.timedBlocks;
+                  const overflowEvents = movePreview ? cell.events.concat(
+                    originalCell.events.filter((event) => movePreview.has(event.id)),
+                  ) : cell.events;
+                  const hiddenCount = cell.hiddenCount;
                   return (
                     <div
                       className="kona-week-calendar__month-day"
@@ -206,7 +221,7 @@ export function MonthView({
                           ) : (
                             <EventBlock
                               now={now}
-                              key={`event:${id}`}
+                              key={move.keyFor(event)}
                               event={event}
                               day={day}
                               surface="month"
@@ -223,8 +238,7 @@ export function MonthView({
                               onEventSelect={onEventSelect}
                               selectedEventIds={selectedEventIds}
                               onSelectedEventIdsChange={onSelectedEventIdsChange}
-                              moving={movingEventIds?.has(event.id)}
-                              onMovingEventChange={setMovingEventIds}
+                              move={move}
                               tabbable={tabbable}
                             />
                           );
@@ -232,7 +246,7 @@ export function MonthView({
                         {timedBlocks.map(({ event, row }) => (
                           <EventBlock
                             now={now}
-                            key={event.id}
+                            key={move.keyFor(event)}
                             event={event}
                             day={day}
                             surface="month"
@@ -245,25 +259,24 @@ export function MonthView({
                             onEventSelect={onEventSelect}
                             selectedEventIds={selectedEventIds}
                             onSelectedEventIdsChange={onSelectedEventIdsChange}
-                            moving={movingEventIds?.has(event.id)}
-                            onMovingEventChange={setMovingEventIds}
+                            move={move}
                             tabbable={tabbable}
                           />
                         ))}
                       </div>
-                      {hiddenCount > 0 && (
+                      {(hiddenCount > 0 || (movePreview && originalCell.hiddenCount > 0)) && (
                         <Popover modal="trap-focus" onOpenChange={(open) => { if (open) reveal(index); }}>
-                          <PopoverTrigger className="kona-week-calendar__month-more" tabIndex={tabbable ? undefined : -1}>
+                          <PopoverTrigger hidden={!hiddenCount} className="kona-week-calendar__month-more" tabIndex={tabbable ? undefined : -1}>
                             Show {dateNumber.format(hiddenCount)} more
                           </PopoverTrigger>
                           <PopoverContent inline className="kona-week-calendar__month-overflow">
                             <PopoverTitle className="kona-week-calendar__month-overflow-date" aria-label={`Events for ${dayLabel}`}>
                               {formatDate(day, locale, { month: 'short', day: 'numeric' })}
                             </PopoverTitle>
-                            {dayEvents.map((event) => (
+                            {overflowEvents.map((event) => (
                               <EventBlock
                                 now={now}
-                                key={event.id}
+                                key={move.keyFor(event)}
                                 event={event}
                                 day={day}
                                 surface="month"
@@ -272,8 +285,7 @@ export function MonthView({
                                 onEventChange={onEventChange}
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}
-                                moving={movingEventIds?.has(event.id)}
-                                onMovingEventChange={setMovingEventIds}
+                                move={move}
                                 onEventSelect={onEventSelect}
                                 selectedEventIds={selectedEventIds}
                                 onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -292,4 +304,11 @@ export function MonthView({
       </div>
     </div>
   );
+}
+
+function splitEvents(events: readonly WeekCalendarEvent[]) {
+  return {
+    allDay: events.filter((event) => 'startDate' in event),
+    timed: events.filter((event) => 'startDateTime' in event),
+  };
 }
