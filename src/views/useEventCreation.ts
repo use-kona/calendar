@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { WeekCalendarViewProps } from '../WeekCalendar.js';
 import type { EventSurface } from './bindEventMove.js';
+import { dayCellAtPoint } from './dayCellAtPoint.js';
 import { dateAtMinute, eventTimeStep, snapEventMinute } from './eventDates.js';
 import type { AllDayEventDates, TimedEventDates } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
@@ -35,18 +36,12 @@ function sameSelection(first?: EventSelection, second?: EventSelection) {
 }
 
 function cellAtPoint(viewport: HTMLElement, surface: EventSurface, x: number, y: number) {
-  const document = viewport.ownerDocument;
-  const hit = document.elementFromPoint(x, y);
-  if (!hit || !viewport.contains(hit)) return;
-  if (surface === 'month') return monthDayAtPoint(viewport, x, y);
-
-  const cell = hit.closest<HTMLElement>(surfaceSelector);
+  if (surface === 'month') {
+    if (!viewport.contains(viewport.ownerDocument.elementFromPoint(x, y))) return;
+    return monthDayAtPoint(viewport, x, y);
+  }
+  const cell = dayCellAtPoint(viewport, x, y);
   if (cell?.dataset.konaDropSurface === surface) return cell;
-  if (surface !== 'all-day' || !hit.closest('.kona-week-calendar__all-day-events')) return;
-  // Spanning all-day events sit above the individual date columns.
-  return document.elementsFromPoint(x, y).find((element): element is HTMLElement => (
-    element.getAttribute('data-kona-drop-surface') === surface && viewport.contains(element)
-  ));
 }
 
 export function useEventCreation(onEventCreate: WeekCalendarViewProps['onEventCreate']) {

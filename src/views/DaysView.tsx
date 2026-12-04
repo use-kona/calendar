@@ -458,6 +458,7 @@ export function DaysView({
                           event={event}
                           day={day}
                           surface="time"
+                          allDayIndex={periods.indexAtOrAfter}
                           timeHours={timeHours}
                           style={style}
                           locale={locale}

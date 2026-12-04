@@ -26,6 +26,8 @@ Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in th
 
 Pass `onEventChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
+In day-based views, drop a timed event in the all-day row to keep its span in calendar days, with the grabbed day aligned to the drop date. Drop an all-day event in the time grid to schedule it for one hour at the nearest 15-minute slot. In both cases, `onEventChange` receives the destination section’s date fields and the original event.
+
 All-day events span their occupied dates and wrap onto the next week in Month view. Drag either end of an all-day event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start. In Month view, use the week that contains the edge you want to resize.
 
 `Calendar` provides the standalone date picker.

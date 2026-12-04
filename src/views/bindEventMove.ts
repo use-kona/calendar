@@ -2,7 +2,8 @@ import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-
 import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
-import { dateAtMinute, eventTimeStep, minutesPerDay, moveEvent, snapEventMinute, timedEventSpan } from './eventDates.js';
+import { dayCellAtPoint } from './dayCellAtPoint.js';
+import { dateAtMinute, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
 
@@ -29,10 +30,8 @@ export function bindEventMove({
   onMovingChange: (moving: boolean) => void;
   onFinish: (dates?: WeekCalendarEventDates) => void;
 }) {
-  const calendar = element.closest('.kona-week-calendar');
   const viewport = element.closest<HTMLElement>('.kona-week-calendar__days, .kona-week-calendar__month');
-  const allDayViewport = surface === 'all-day' ? viewport : null;
-  const allDayTrack = element.closest('.kona-week-calendar__all-day-track');
+  const allDayRow = viewport?.querySelector('.kona-week-calendar__all-day-events');
   const monthSpan = surface === 'month' && 'startDate' in event;
   const rtl = monthSpan && getComputedStyle(element).direction === 'rtl';
   const header = viewport?.querySelector('.kona-week-calendar__day-header, .kona-week-calendar__month-weekdays');
@@ -45,14 +44,8 @@ export function bindEventMove({
   let highlighted: HTMLElement | undefined;
 
   function targetAt(x: number, y: number) {
-    if (surface === 'month' && viewport) return monthDayAtPoint(viewport, x, y);
-    const hits = surface === 'all-day'
-      ? element.ownerDocument.elementsFromPoint(x, y)
-      : [element.ownerDocument.elementFromPoint(x, y)];
-    for (const hit of hits) {
-      const target = hit?.closest<HTMLElement>('[data-kona-drop-day]');
-      if (target?.dataset.konaDropSurface === surface && calendar?.contains(target)) return target;
-    }
+    if (!viewport) return;
+    return surface === 'month' ? monthDayAtPoint(viewport, x, y) : dayCellAtPoint(viewport, x, y);
   }
 
   const sourceCell = targetAt(from.x, from.y);
@@ -64,7 +57,7 @@ export function bindEventMove({
     ? Math.max(0, timeColumnHours(sourceColumn).startMinute - sourceSpan.start) : 0;
   const grabbedDay = surface === 'all-day' || monthSpan ? sourceCell?.dataset.konaDropDay ?? day : day;
   const sourceBounds = sourceColumn?.getBoundingClientRect() ?? source;
-  const gripOffset = from.y - source.top;
+  const gripOffset = surface === 'time' ? from.y - source.top : 0;
   const offsetX = source.left - sourceBounds.left;
   const offsetY = source.top - sourceBounds.top;
   const allDayInset = Math.max(0, (Math.round(source.width / sourceBounds.width) * sourceBounds.width - source.width) / 2);
@@ -75,7 +68,8 @@ export function bindEventMove({
     if (!target || !destination) return;
 
     const bounds = target.getBoundingClientRect();
-    const hours = surface === 'time' ? timeColumnHours(target) : undefined;
+    const targetSurface = target.dataset.konaDropSurface;
+    const hours = targetSurface === 'time' ? timeColumnHours(target) : undefined;
     let minute: number | undefined;
     if (hours) {
       const { first, last } = timeSlots({
@@ -86,12 +80,14 @@ export function bindEventMove({
       const proposed = snapEventMinute(minuteAtPoint(y - gripOffset, bounds, hours) - hiddenStart);
       minute = Math.min(last, Math.max(first, proposed));
     }
-    const dates = moveEvent(event, grabbedDay, destination, minute);
+    const dates = targetSurface === 'all-day' && 'startDateTime' in event
+      ? moveTimedEventToAllDay(event, grabbedDay, destination)
+      : moveEvent(event, grabbedDay, destination, minute);
     const placed = dates ?? event;
     let left = bounds.left + offsetX;
     let top = bounds.top + offsetY;
     let width = source.width;
-    let height = source.height;
+    let height: number | undefined = source.height;
 
     if (hours && 'startDateTime' in placed) {
       const span = clipTimeSpan(timedEventSpan(placed, dateAtMinute(destination), dateAtMinute(destination, minutesPerDay)), hours);
@@ -105,16 +101,24 @@ export function bindEventMove({
         const scale = track.width / sourceTimeTrack.width;
         left = track.left + (source.left - sourceTimeTrack.left) * scale;
         width = source.width * scale;
+      } else if (track) {
+        left = track.left;
+        width = track.width - 4;
       }
     }
 
-    if (allDayIndex && allDayTrack && 'startDate' in placed) {
-      const track = allDayTrack.getBoundingClientRect();
+    if (allDayIndex && allDayRow && 'startDate' in placed) {
+      const row = allDayRow.getBoundingClientRect();
       const targetIndex = Number(target.dataset.konaPeriod);
       const start = bounds.left + (allDayIndex(placed.startDate) - targetIndex) * bounds.width;
       const end = bounds.left + (allDayIndex(placed.endDate) - targetIndex) * bounds.width;
-      left = Math.max(track.left, start) + allDayInset;
-      width = Math.min(track.right, end) - left - allDayInset;
+      const inset = surface === 'time' ? parseFloat(getComputedStyle(target).paddingLeft) : allDayInset;
+      left = Math.max(row.left, start) + inset;
+      width = Math.min(row.right, end) - left - inset;
+      if (surface === 'time') {
+        top = row.top;
+        height = undefined; // Use the all-day bar's CSS height.
+      }
     }
 
     if (monthSpan && 'startDate' in placed) {
@@ -128,7 +132,7 @@ export function bindEventMove({
       width = Math.min(week.right, Math.max(start, end)) - left - allDayInset;
     }
 
-    return { target, dates, placed, left, top, width, height };
+    return { target, targetSurface, dates, placed, left, top, width, height };
   }
 
   function highlight(target?: HTMLElement) {
@@ -145,19 +149,26 @@ export function bindEventMove({
     preview.el.style.visibility = drop ? '' : 'hidden';
     if (!drop) return;
 
-    const { left, top, width, height } = drop;
+    const { left, top, width, height, targetSurface } = drop;
     preview.move(from.x + left - source.left, from.y + top - source.top);
+    preview.el.dataset.konaPreviewSurface = targetSurface;
     preview.el.style.width = `${width}px`;
-    preview.el.style.height = `${height}px`;
+    preview.el.style.height = height === undefined ? '' : `${height}px`;
+    if (surface === 'all-day') {
+      preview.el.style.paddingInlineStart = targetSurface === 'time' ? '0.375rem' : '';
+    }
 
     if (viewport) {
       const view = viewport.getBoundingClientRect();
-      const contentTop = surface === 'all-day' ? view.top : header?.getBoundingClientRect().bottom ?? view.top;
-      const clip = [contentTop - top, left + width - view.right, top + height - view.bottom, view.left + gutter - left];
+      const contentTop = targetSurface === 'all-day' ? view.top : header?.getBoundingClientRect().bottom ?? view.top;
+      const clip = [contentTop - top, left + width - view.right, top + (height ?? preview.el.offsetHeight) - view.bottom, view.left + gutter - left];
       preview.el.style.clipPath = `inset(${clip.map((edge) => `${Math.max(0, edge)}px`).join(' ')})`;
     }
 
-    const time = preview.el.querySelector('small');
+    let time = preview.el.querySelector('small');
+    if (!time && surface === 'all-day' && targetSurface === 'time') {
+      time = preview.el.appendChild(element.ownerDocument.createElement('small'));
+    }
     if (time && timeFormat && 'startDateTime' in drop.placed) {
       time.textContent = timeFormat.format(drop.placed.startDateTime);
     }
@@ -181,7 +192,6 @@ export function bindEventMove({
       element.setAttribute('data-kona-drag-source', '');
       onMovingChange(true);
       scroll = createAutoScroll({
-        edge: allDayViewport ? Math.max(1, Math.min(48, allDayViewport.clientHeight / 2 - 1)) : undefined,
         ignore: () => preview?.el,
         onScroll: updatePreview,
       });
@@ -189,8 +199,8 @@ export function bindEventMove({
     onMove: ({ x, y }) => {
       pointer = { x, y };
       updatePreview();
-      if (allDayViewport) {
-        const { left, right, top, height } = allDayViewport.getBoundingClientRect();
+      if (viewport && highlighted?.dataset.konaDropSurface === 'all-day') {
+        const { left, right, top, height } = viewport.getBoundingClientRect();
         // The sticky all-day row is near the viewport's vertical scroll edge.
         scroll?.update(Math.min(right - 1, Math.max(left + 1, x)), top + height / 2);
       } else {

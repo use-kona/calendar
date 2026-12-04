@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '@ui-sdk/core/date';
+import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
 
@@ -96,6 +96,10 @@ export function moveEvent(
   const offset = daysBetween(fromDay, toDay);
 
   if ('startDate' in event) {
+    if (minute !== undefined) {
+      const startDateTime = dateAtMinute(toDay, minute);
+      return { startDateTime, endDateTime: new Date(+startDateTime + 60 * millisecondsPerMinute) };
+    }
     if (offset === 0) return;
     return { startDate: addDays(event.startDate, offset), endDate: addDays(event.endDate, offset) };
   }
@@ -116,4 +120,12 @@ export function moveEvent(
     startDateTime: start,
     endDateTime: new Date(+start + (+event.endDateTime - +event.startDateTime)),
   };
+}
+
+export function moveTimedEventToAllDay(event: TimedEventDates, fromDay: ISODate, toDay: ISODate): AllDayEventDates | undefined {
+  const first = toISODate(event.startDateTime);
+  const last = toISODate(new Date(+event.endDateTime - 1));
+  if (!first || !last) return;
+  const offset = daysBetween(fromDay, toDay);
+  return { startDate: addDays(first, offset), endDate: addDays(last, offset + 1) };
 }
