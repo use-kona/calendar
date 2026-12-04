@@ -1,13 +1,14 @@
 import { stackSpans } from '@ui-sdk/core';
 import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useEffect, useId, useLayoutEffect, useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { WeekCalendarArea, WeekCalendarDaysViewProps, WeekCalendarEvent } from '../WeekCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
 import { createDatePeriods } from './datePeriods.js';
+import { useCurrentMinute } from './useCurrentMinute.js';
 import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
+import { dateAtMinute, eventElapsedPercent, eventsOnDay, minuteOfDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
@@ -110,17 +111,7 @@ export function DaysView({
     if (later && element) element.scrollTop += element.clientHeight / 3;
   }, [scroller, later]);
 
-  const [now, setNow] = useState<Date>();
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const update = () => {
-      const current = new Date();
-      setNow(current);
-      timer = setTimeout(update, 60_000 - (+current % 60_000));
-    };
-    update();
-    return () => clearTimeout(timer);
-  }, []);
+  const now = useCurrentMinute();
   const today = todayDate();
   const nowMinute = now ? minuteOfDay(now) : -1;
   const todayIndex = periods.indexOf(today);
@@ -306,7 +297,7 @@ export function DaysView({
                 <div
                   key={`preview:${event.id}`}
                   className="kona-week-calendar__event"
-                  style={style}
+                  style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
                   data-kona-all-day-resize-preview=""
                   aria-hidden="true"
                 >
@@ -314,6 +305,7 @@ export function DaysView({
                 </div>
               ) : (
                 <EventBlock
+                  now={now}
                   key={`event:${event.id}`}
                   event={event}
                   day={periods.dayAt(labelIndex)}
@@ -454,6 +446,7 @@ export function DaysView({
                       } as CSSProperties;
                       return (
                         <EventBlock
+                          now={now}
                           key={event.id}
                           event={event}
                           day={day}

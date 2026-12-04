@@ -427,14 +427,30 @@
   margin-block: 0.125rem;
   padding: 0.125rem 0.375rem;
   overflow: hidden;
-  border-inline-start: 3px solid var(--kona-event-accent, #548af4);
   border-radius: 0.25rem;
-  background: var(--kona-event-fill, color-mix(in srgb, #548af4 20%, Canvas));
+  background-color: var(--kona-event-fill, color-mix(in srgb, #548af4 20%, Canvas));
   font-size: 0.8125rem;
   line-height: 1.2;
   text-align: start;
   -webkit-user-select: none;
   user-select: none;
+}
+
+.kona-week-calendar__event::before {
+  content: '';
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 2px;
+  inline-size: 3px;
+  border-radius: 1.5px;
+  background-color: var(--kona-event-accent, #548af4);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%) var(--kona-event-elapsed, 0%), black var(--kona-event-elapsed, 0%));
+  pointer-events: none;
+}
+
+.kona-week-calendar__event > span:first-child,
+.kona-week-calendar__event > small {
+  margin-inline-start: 3px;
 }
 
 .kona-week-calendar__event span,
@@ -677,6 +693,7 @@
 }
 
 .kona-week-calendar__month-overflow > .kona-week-calendar__event {
+  position: relative;
   inline-size: calc(100% - 0.25rem);
   margin: 2px 0.125rem;
 }

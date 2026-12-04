@@ -10,6 +10,7 @@ import type { EventSurface } from './bindEventMove.js';
 import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
 import {
   dateAtMinute,
+  eventElapsedPercent,
   eventTimeStep,
   minuteOfDay,
   minutesPerDay,
@@ -26,6 +27,7 @@ type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSel
   day: ISODate;
   surface: EventSurface;
   clock: Intl.DateTimeFormat;
+  now: Date | undefined;
   timeHours?: WeekCalendarVisibleHours;
   period?: number;
   allDayIndex?: (date: ISODate) => number;
@@ -46,6 +48,7 @@ export function EventBlock({
   day,
   surface,
   clock,
+  now,
   timeHours = fullDayHours,
   period,
   allDayIndex,
@@ -85,11 +88,14 @@ export function EventBlock({
   const span = timedEvent && surface === 'time'
     ? clipTimeSpan(timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd), timeHours) : undefined;
   const compact = !!span && span.end - span.start < eventTimeStep * 2;
-  const eventStyle = span ? {
+  const eventStyle = {
     ...style,
-    '--kona-event-top': `${timePosition(span.start, timeHours) * 100}%`,
-    '--kona-event-height': `${(timePosition(span.end, timeHours) - timePosition(span.start, timeHours)) * 100}%`,
-  } as CSSProperties : style;
+    '--kona-event-elapsed': eventElapsedPercent(resizeDraft ?? event, now),
+    ...(span && {
+      '--kona-event-top': `${timePosition(span.start, timeHours) * 100}%`,
+      '--kona-event-height': `${(timePosition(span.end, timeHours) - timePosition(span.start, timeHours)) * 100}%`,
+    }),
+  } as CSSProperties;
   const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
   const instructions = onEventChange ? [
     surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.',

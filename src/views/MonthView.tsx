@@ -6,6 +6,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { WeekCalendarEvent, WeekCalendarViewProps } from '../WeekCalendar.js';
 import { createDatePeriods } from './datePeriods.js';
+import { useCurrentMinute } from './useCurrentMinute.js';
+import { eventElapsedPercent } from './eventDates.js';
 import { EventBlock } from './EventBlock.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
@@ -57,6 +59,7 @@ export function MonthView({
     events.filter((event) => 'startDateTime' in event),
   ], [events]);
   const pendingFocus = useRef<ISODate | undefined>(undefined);
+  const now = useCurrentMinute();
   const today = todayDate();
   const names = weekdayNames(locale, 'short');
   const fullNames = weekdayNames(locale, 'long');
@@ -189,7 +192,7 @@ export function MonthView({
                             <div
                               className="kona-week-calendar__event"
                               key={`preview:${id}`}
-                              style={style}
+                              style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
                               data-kona-month-span=""
                               data-kona-all-day-resize-preview=""
                               aria-hidden="true"
@@ -198,6 +201,7 @@ export function MonthView({
                             </div>
                           ) : (
                             <EventBlock
+                              now={now}
                               key={`event:${id}`}
                               event={event}
                               day={day}
@@ -219,6 +223,7 @@ export function MonthView({
                         })}
                         {timedBlocks.map(({ event, row }) => (
                           <EventBlock
+                            now={now}
                             key={event.id}
                             event={event}
                             day={day}
@@ -245,6 +250,7 @@ export function MonthView({
                             </PopoverTitle>
                             {dayEvents.map((event) => (
                               <EventBlock
+                                now={now}
                                 key={event.id}
                                 event={event}
                                 day={day}

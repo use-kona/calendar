@@ -25,6 +25,15 @@ export function minuteOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
+export function eventElapsedPercent(dates: WeekCalendarEventDates, now: Date | undefined) {
+  if (!now) return '0%';
+  const start = 'startDate' in dates ? dateAtMinute(dates.startDate) : dates.startDateTime;
+  const end = 'endDate' in dates ? dateAtMinute(dates.endDate) : dates.endDateTime;
+  if (now >= end) return '100%';
+  if (now <= start) return '0%';
+  return `${100 * (+now - +start) / (+end - +start)}%`;
+}
+
 export function timedRangeOverlaps(dates: TimedEventDates, start: Date, end: Date) {
   const { startDateTime, endDateTime } = dates;
   return startDateTime < end && start < endDateTime && startDateTime < endDateTime;

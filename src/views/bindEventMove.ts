@@ -3,7 +3,7 @@ import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
-import { dateAtMinute, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
+import { dateAtMinute, eventElapsedPercent, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
 
@@ -152,6 +152,7 @@ export function bindEventMove({
     const { left, top, width, height, targetSurface } = drop;
     preview.move(from.x + left - source.left, from.y + top - source.top);
     preview.el.dataset.konaPreviewSurface = targetSurface;
+    preview.el.style.setProperty('--kona-event-elapsed', eventElapsedPercent(drop.placed, new Date()));
     preview.el.style.width = `${width}px`;
     preview.el.style.height = height === undefined ? '' : `${height}px`;
     if (surface === 'all-day') {
@@ -189,6 +190,7 @@ export function bindEventMove({
     cancelOnEscape: true,
     onStart: () => {
       preview = bindDragPreview(element, from);
+      preview.el.style.setProperty('--kona-event-accent', getComputedStyle(element, '::before').backgroundColor);
       element.setAttribute('data-kona-drag-source', '');
       onMovingChange(true);
       scroll = createAutoScroll({
