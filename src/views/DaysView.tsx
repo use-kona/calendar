@@ -210,6 +210,25 @@ export function DaysView({
     onDateChange(day);
   }
 
+  function hoursHighlight(side: 'earlier' | 'later', minutes: number) {
+    return (
+      <div
+        aria-hidden="true"
+        className="kona-week-calendar__hours-highlight"
+        style={{
+          [side === 'earlier' ? 'insetBlockStart' : 'insetBlockEnd']: 0,
+          blockSize: `calc(${minutes / 60} * var(--kona-hour-height))`,
+        }}
+      />
+    );
+  }
+  const highlights = (
+    <>
+      {earlier && hoursHighlight('earlier', startMinute)}
+      {later && hoursHighlight('later', minutesPerDay - endMinute)}
+    </>
+  );
+
   function hoursToggle(side: 'earlier' | 'later', minute: number, expanded: boolean) {
     const time = clockFormat.format(Date.UTC(2000, 0, 1, 0, minute));
     return (
@@ -333,7 +352,9 @@ export function DaysView({
               '--kona-hour-offset': -(timeHours.startMinute % 60) / 60,
             } as CSSProperties}
           >
+            {highlights}
             <div className="kona-week-calendar__hours" aria-hidden="true">
+              {highlights}
               {visibleTicks.map((minute) => {
                 const instant = dateAtMinute(timeLabelDay, minute);
                 return (

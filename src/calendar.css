@@ -199,6 +199,18 @@
   block-size: calc(var(--kona-visible-duration) * var(--kona-hour-height));
 }
 
+.kona-week-calendar__hours-highlight {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  animation: kona-hours-highlight 600ms ease-out;
+}
+
+@keyframes kona-hours-highlight {
+  from { background-color: color-mix(in srgb, var(--kona-event-accent) 20%, transparent); }
+  to { background-color: transparent; }
+}
+
 .kona-week-calendar .kona-week-calendar__hours-toggle {
   position: sticky;
   z-index: 1;
