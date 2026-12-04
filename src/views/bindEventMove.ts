@@ -1,7 +1,7 @@
 import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
-import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
 import { dateAtMinute, eventElapsedPercent, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
@@ -23,20 +23,20 @@ export function bindEventMove({
 }: {
   element: HTMLElement;
   down: PointerEvent;
-  event: WeekCalendarEvent;
+  event: KonaCalendarEvent;
   day: ISODate;
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
   timeFormat?: Intl.DateTimeFormat;
-  onGroupPreview?: (dates?: WeekCalendarEventDates) => void;
+  onGroupPreview?: (dates?: KonaCalendarEventDates) => void;
   onMovingChange: (moving: boolean) => void;
-  onFinish: (dates?: WeekCalendarEventDates) => void;
+  onFinish: (dates?: KonaCalendarEventDates) => void;
 }) {
-  const viewport = element.closest<HTMLElement>('.kona-week-calendar__days, .kona-week-calendar__month');
-  const allDayRow = viewport?.querySelector('.kona-week-calendar__all-day-events');
+  const viewport = element.closest<HTMLElement>('.kona-scheduler__days, .kona-scheduler__month');
+  const allDayRow = viewport?.querySelector('.kona-scheduler__all-day-events');
   const monthSpan = surface === 'month' && 'startDate' in event;
   const rtl = monthSpan && getComputedStyle(element).direction === 'rtl';
-  const header = viewport?.querySelector('.kona-week-calendar__day-header, .kona-week-calendar__month-weekdays');
+  const header = viewport?.querySelector('.kona-scheduler__day-header, .kona-scheduler__month-weekdays');
   const gutter = viewport ? Number.parseFloat(getComputedStyle(viewport).getPropertyValue('--kona-time-gutter')) || 0 : 0;
   const from = { x: down.clientX, y: down.clientY };
   const source = element.getBoundingClientRect();
@@ -104,7 +104,7 @@ export function bindEventMove({
       top = bounds.top + start * bounds.height;
       height = (Math.min(1, end) - start) * bounds.height;
 
-      const track = target.querySelector('.kona-week-calendar__timed-events')?.getBoundingClientRect();
+      const track = target.querySelector('.kona-scheduler__timed-events')?.getBoundingClientRect();
       if (track && sourceTimeTrack?.width) {
         const scale = track.width / sourceTimeTrack.width;
         left = track.left + (source.left - sourceTimeTrack.left) * scale;
@@ -130,7 +130,7 @@ export function bindEventMove({
     }
 
     if (monthSpan && 'startDate' in placed) {
-      const week = target.closest('.kona-week-calendar__month-week')?.getBoundingClientRect();
+      const week = target.closest('.kona-scheduler__month-week')?.getBoundingClientRect();
       if (!week) return;
       const origin = rtl ? bounds.right : bounds.left;
       const step = rtl ? -bounds.width : bounds.width;

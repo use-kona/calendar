@@ -3,7 +3,7 @@ import { addDays } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import type { WeekCalendarViewProps } from '../WeekCalendar.js';
+import type { KonaCalendarViewProps } from '../KonaCalendar.js';
 import type { EventSurface } from './bindEventMove.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
 import { dateAtMinute, eventTimeStep, snapEventMinute } from './eventDates.js';
@@ -44,7 +44,7 @@ function cellAtPoint(viewport: HTMLElement, surface: EventSurface, x: number, y:
   if (cell?.dataset.konaDropSurface === surface) return cell;
 }
 
-export function useEventCreation(onEventCreate: WeekCalendarViewProps['onEventCreate']) {
+export function useEventCreation(onEventCreate: KonaCalendarViewProps['onEventCreate']) {
   const [selection, setSelection] = useState<EventSelection>();
   const stopDrag = useRef<() => void>(undefined);
   const createEvent = useRef(onEventCreate);
@@ -63,7 +63,7 @@ export function useEventCreation(onEventCreate: WeekCalendarViewProps['onEventCr
     if (press.defaultPrevented || press.button !== 0 || !press.isPrimary || press.pointerType === 'touch') return;
     const viewport = press.currentTarget;
     const target = press.target;
-    if (!(target instanceof Element) || target.closest('button, [data-kona-event], .kona-week-calendar__month-overflow')) return;
+    if (!(target instanceof Element) || target.closest('button, [data-kona-event], .kona-scheduler__month-overflow')) return;
     const source = target.closest<HTMLElement>(surfaceSelector);
     const day = source?.dataset.konaDropDay;
     if (!source || !day || !viewport.contains(source)) return;

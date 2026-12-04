@@ -1,12 +1,12 @@
-import type { WeekCalendarTimeFormat, WeekCalendarTimeZone } from '../WeekCalendar.js';
+import type { KonaCalendarTimeFormat, KonaCalendarTimeZone } from '../KonaCalendar.js';
 
-export function timeFormatOptions(timeFormat?: WeekCalendarTimeFormat): Intl.DateTimeFormatOptions {
+export function timeFormatOptions(timeFormat?: KonaCalendarTimeFormat): Intl.DateTimeFormatOptions {
   if (timeFormat === '24-hour') return { hourCycle: 'h23' };
   if (timeFormat === '12-hour') return { hour12: true };
   return {};
 }
 
-export function createClockFormat(locale?: string, timeFormat?: WeekCalendarTimeFormat, timeZone?: string, showMinutes = true) {
+export function createClockFormat(locale?: string, timeFormat?: KonaCalendarTimeFormat, timeZone?: string, showMinutes = true) {
   return new Intl.DateTimeFormat(locale, {
     ...timeFormatOptions(timeFormat),
     timeZone,
@@ -19,7 +19,7 @@ export function timeZoneLabel(timeZone: string) {
   return (timeZone.split('/').at(-1) ?? timeZone).replaceAll('_', ' ');
 }
 
-export function createTimeZoneClocks(locale?: string, timeFormat?: WeekCalendarTimeFormat, timeZones?: readonly WeekCalendarTimeZone[]) {
+export function createTimeZoneClocks(locale?: string, timeFormat?: KonaCalendarTimeFormat, timeZones?: readonly KonaCalendarTimeZone[]) {
   if (!timeZones?.length) return [];
   const seen = new Set([Intl.DateTimeFormat().resolvedOptions().timeZone]);
   return timeZones.flatMap((zone) => {

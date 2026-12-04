@@ -1,10 +1,10 @@
 import type { ISODate } from '@ui-sdk/core/date';
-import type { WeekCalendarEvent } from '../WeekCalendar.js';
+import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import { eventsOnDay } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 
 export const monthEventRows = 3;
-export type AllDayEvent = WeekCalendarEvent & AllDayEventDates;
+export type AllDayEvent = KonaCalendarEvent & AllDayEventDates;
 
 type AllDaySpan = { id: string; start: number; end: number; event: AllDayEvent };
 type AllDayBlock = { span: AllDaySpan; end: number; row: number; preview: boolean; source: boolean };
@@ -12,7 +12,7 @@ type AllDayBlock = { span: AllDaySpan; end: number; row: number; preview: boolea
 export function monthWeekEvents(
   days: (ISODate | undefined)[],
   allDayEvents: readonly AllDayEvent[],
-  timedEvents: readonly WeekCalendarEvent[],
+  timedEvents: readonly KonaCalendarEvent[],
   resizePreview?: AllDayResizePreview,
 ) {
   const committed = allDayEvents.flatMap((event) => monthSpan(days, event, event))
@@ -33,7 +33,7 @@ export function monthWeekEvents(
   });
 }
 
-function placeEvents(spans: AllDaySpan[], timedByDay: WeekCalendarEvent[][], draft?: AllDaySpan) {
+function placeEvents(spans: AllDaySpan[], timedByDay: KonaCalendarEvent[][], draft?: AllDaySpan) {
   let previousRows: (AllDayBlock | undefined)[] = [];
   return timedByDay.map((timed, column) => {
     const allDay = spans.filter(({ start, end }) => start <= column && column < end);

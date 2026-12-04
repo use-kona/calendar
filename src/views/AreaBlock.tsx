@@ -19,9 +19,9 @@ export function AreaBlock({ title, description, style, tabbable }: AreaBlockProp
     if (!showLabel) return;
     const stripe = stripeRef.current;
     const label = labelRef.current;
-    const viewport = stripe?.closest<HTMLElement>('.kona-week-calendar__days');
-    const header = viewport?.querySelector('.kona-week-calendar__day-header');
-    const hours = viewport?.querySelector('.kona-week-calendar__hours');
+    const viewport = stripe?.closest<HTMLElement>('.kona-scheduler__days');
+    const header = viewport?.querySelector('.kona-scheduler__day-header');
+    const hours = viewport?.querySelector('.kona-scheduler__hours');
     const ownerWindow = viewport?.ownerDocument.defaultView;
     if (!stripe || !label || !viewport || !header || !hours || !ownerWindow) return;
     const root = viewport.ownerDocument.documentElement;
@@ -75,7 +75,7 @@ export function AreaBlock({ title, description, style, tabbable }: AreaBlockProp
 
   return (
     <div
-      className="kona-week-calendar__area"
+      className="kona-scheduler__area"
       ref={stripeRef}
       style={style}
       role="img"
@@ -88,7 +88,7 @@ export function AreaBlock({ title, description, style, tabbable }: AreaBlockProp
       onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
       onBlur={() => setFocused(false)}
     >
-      {showLabel && <span className="kona-week-calendar__area-label" ref={labelRef} aria-hidden="true">{title}</span>}
+      {showLabel && <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">{title}</span>}
     </div>
   );
 }

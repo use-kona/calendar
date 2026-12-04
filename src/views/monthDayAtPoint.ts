@@ -1,6 +1,6 @@
 export function monthDayAtPoint(viewport: HTMLElement, x: number, y: number) {
   const bounds = viewport.getBoundingClientRect();
-  const header = viewport.querySelector('.kona-week-calendar__month-weekdays');
+  const header = viewport.querySelector('.kona-scheduler__month-weekdays');
   if (x < bounds.left || x >= bounds.right || y < (header?.getBoundingClientRect().bottom ?? bounds.top)
     || y >= bounds.bottom) return;
 

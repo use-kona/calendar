@@ -22,8 +22,8 @@ export function bindTimedEventResize({
   onPreview: (draft?: TimedEventDates) => void;
   onFinish: (draft?: TimedEventDates) => void;
 }) {
-  const column = element.closest<HTMLElement>('.kona-week-calendar__time-column');
-  const viewport = column?.closest<HTMLElement>('.kona-week-calendar__days');
+  const column = element.closest<HTMLElement>('.kona-scheduler__time-column');
+  const viewport = column?.closest<HTMLElement>('.kona-scheduler__days');
   if (!column || !viewport) return;
 
   const edgeMinute = edge === 'start' ? minuteOfDay(dates.startDateTime)
@@ -93,9 +93,9 @@ export function bindAllDayEventResize({
   onPreview: (draft?: AllDayEventDates) => void;
   onFinish: (draft?: AllDayEventDates) => void;
 }) {
-  const viewport = element.closest<HTMLElement>(horizontal ? '.kona-week-calendar__days' : '.kona-week-calendar__month');
-  const header = horizontal ? element.closest('.kona-week-calendar__day-header') : undefined;
-  const gutter = header?.querySelector('.kona-week-calendar__all-day-label');
+  const viewport = element.closest<HTMLElement>(horizontal ? '.kona-scheduler__days' : '.kona-scheduler__month');
+  const header = horizontal ? element.closest('.kona-scheduler__day-header') : undefined;
+  const gutter = header?.querySelector('.kona-scheduler__all-day-label');
   if (!viewport || (horizontal && !header)) return;
   let pointer = { x: down.clientX, y: down.clientY };
   let started = false;

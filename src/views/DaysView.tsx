@@ -3,7 +3,7 @@ import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core
 import { Button } from '@ui-sdk/react/button';
 import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { WeekCalendarArea, WeekCalendarDaysViewProps, WeekCalendarEvent } from '../WeekCalendar.js';
+import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEvent } from '../KonaCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
@@ -18,7 +18,7 @@ import { useEventCreation } from './useEventCreation.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
-const emptyAreas: readonly WeekCalendarArea[] = [];
+const emptyAreas: readonly KonaCalendarArea[] = [];
 const minDayWidth = 108;
 
 export function DaysView({
@@ -41,7 +41,7 @@ export function DaysView({
   onEventSelect,
   selectedEventIds,
   onSelectedEventIdsChange,
-}: WeekCalendarDaysViewProps) {
+}: KonaCalendarDaysViewProps) {
   const zoneClocks = useMemo(() => createTimeZoneClocks(locale, timeFormat, timeZones), [locale, timeFormat, timeZones]);
   const clockCount = zoneClocks.length + 1;
   const clockWidth = timeFormat === '12-hour' ? 66 : 60;
@@ -202,7 +202,7 @@ export function DaysView({
   });
   const allDayLaneCount = allDayBlocks.reduce((count, block) => block.source ? count : Math.max(count, block.lane + 1), 0);
 
-  function previewResize(event: WeekCalendarEvent, dates?: AllDayEventDates) {
+  function previewResize(event: KonaCalendarEvent, dates?: AllDayEventDates) {
     setResizePreview((current) => dates ? { id: event.id, dates } : current?.id === event.id ? undefined : current);
   }
 
@@ -215,7 +215,7 @@ export function DaysView({
     return (
       <div
         aria-hidden="true"
-        className="kona-week-calendar__hours-highlight"
+        className="kona-scheduler__hours-highlight"
         style={{
           [side === 'earlier' ? 'insetBlockStart' : 'insetBlockEnd']: 0,
           blockSize: `calc(${minutes / 60} * var(--kona-hour-height))`,
@@ -234,13 +234,13 @@ export function DaysView({
     const time = clockFormat.format(Date.UTC(2000, 0, 1, 0, minute));
     return (
       <Button
-        className="kona-week-calendar__hours-toggle"
+        className="kona-scheduler__hours-toggle"
         data-side={side}
         aria-controls={timeTrackId}
         aria-expanded={expanded}
         onClick={() => setExpansion((current) => ({ ...current, [side]: !expanded }))}
       >
-        <span aria-hidden="true" className="kona-week-calendar__hours-chevron" />
+        <span aria-hidden="true" className="kona-scheduler__hours-chevron" />
         {`${expanded ? 'Hide' : 'Show'} hours ${side === 'earlier' ? 'before' : 'after'} ${time}`}
       </Button>
     );
@@ -248,7 +248,7 @@ export function DaysView({
 
   return (
     <div
-      className="kona-week-calendar__days"
+      className="kona-scheduler__days"
       style={{ '--kona-time-gutter': `${timeGutter}px` } as CSSProperties}
       ref={scroller}
       onPointerDown={onPointerDown}
@@ -257,21 +257,21 @@ export function DaysView({
       aria-label="Calendar days"
       tabIndex={0}
     >
-      <div className="kona-week-calendar__days-grid" style={{
+      <div className="kona-scheduler__days-grid" style={{
         width: size + timeGutter,
         '--kona-clock-count': clockCount,
       } as CSSProperties} data-kona-time-zones={zoneClocks.length ? '' : undefined}>
         <div
-          className="kona-week-calendar__day-snap-track"
+          className="kona-scheduler__day-snap-track"
           style={{ gridTemplateColumns: `repeat(${periodCount}, minmax(0, 1fr))` }}
           aria-hidden="true"
         >
           {snapSlots.map((slot) => <span key={slot} />)}
         </div>
-        <div className="kona-week-calendar__day-header">
-          <div className="kona-week-calendar__all-day-label">
+        <div className="kona-scheduler__day-header">
+          <div className="kona-scheduler__all-day-label">
             {zoneClocks.length > 0 && (
-              <div className="kona-week-calendar__clock-row kona-week-calendar__clock-headings" aria-label="Time zones">
+              <div className="kona-scheduler__clock-row kona-scheduler__clock-headings" aria-label="Time zones">
                 <span>Local</span>
                 {zoneClocks.map(({ name, label }) => <span key={name} title={name} dir="auto">{label}</span>)}
               </div>
@@ -280,7 +280,7 @@ export function DaysView({
           </div>
           {dayEvents.map(({ day, item, tabbable }) => (
             <div
-              className="kona-week-calendar__all-day"
+              className="kona-scheduler__all-day"
               key={item.key}
               style={{ left: timeGutter + item.start, width: item.size }}
               data-kona-period={item.key}
@@ -289,7 +289,7 @@ export function DaysView({
               data-kona-create-preview={allDayDraft && day >= allDayDraft.startDate && day < allDayDraft.endDate ? '' : undefined}
             >
               <Button
-                className="kona-week-calendar__date"
+                className="kona-scheduler__date"
                 aria-current={day === today ? 'date' : undefined}
                 tabIndex={tabbable ? undefined : -1}
                 onClick={() => selectDate(day)}
@@ -298,15 +298,15 @@ export function DaysView({
               </Button>
             </div>
           ))}
-          <div className="kona-week-calendar__all-day-events">
+          <div className="kona-scheduler__all-day-events">
             <div
-              className="kona-week-calendar__all-day-track"
+              className="kona-scheduler__all-day-track"
               style={{ '--kona-all-day-lanes': allDayLaneCount } as CSSProperties}
             >
               {allDayBlocks.map(({ event, labelIndex, source, preview, style, resizeStart, resizeEnd, tabbable }) => preview ? (
                 <div
                   key={`preview:${event.id}`}
-                  className="kona-week-calendar__event"
+                  className="kona-scheduler__event"
                   style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
                   data-kona-all-day-resize-preview=""
                   aria-hidden="true"
@@ -347,26 +347,26 @@ export function DaysView({
             </div>
           </div>
         </div>
-        <div className="kona-week-calendar__time-grid">
+        <div className="kona-scheduler__time-grid">
           {startMinute > 0 && hoursToggle('earlier', startMinute, earlier)}
           <div
             id={timeTrackId}
-            className="kona-week-calendar__time-track"
+            className="kona-scheduler__time-track"
             style={{
               '--kona-visible-duration': (timeHours.endMinute - timeHours.startMinute) / 60,
               '--kona-hour-offset': -(timeHours.startMinute % 60) / 60,
             } as CSSProperties}
           >
             {highlights}
-            {markerTop && <div className="kona-week-calendar__now-guide" style={{ top: markerTop }} aria-hidden="true" />}
-            <div className="kona-week-calendar__hours" aria-hidden="true">
+            {markerTop && <div className="kona-scheduler__now-guide" style={{ top: markerTop }} aria-hidden="true" />}
+            <div className="kona-scheduler__hours" aria-hidden="true">
               {highlights}
               {visibleTicks.map((minute) => {
                 const instant = dateAtMinute(timeLabelDay, minute);
                 return (
                   <div
                     key={minute}
-                    className="kona-week-calendar__clock-row kona-week-calendar__hour-tick"
+                    className="kona-scheduler__clock-row kona-scheduler__hour-tick"
                     data-kona-hour={minute / 60}
                     style={{ top: `${timePosition(minute, timeHours) * 100}%` }}
                   >
@@ -378,7 +378,7 @@ export function DaysView({
                 );
               })}
               {markerTop && now && (
-                <div className="kona-week-calendar__clock-row kona-week-calendar__now-label" style={{ top: markerTop }}>
+                <div className="kona-scheduler__clock-row kona-scheduler__now-label" style={{ top: markerTop }}>
                   <span>{clock.format(now)}</span>
                   {zoneClocks.map(({ name, clock: zoneClock }) => <span key={name} data-kona-zone={name}>{zoneClock.format(now)}</span>)}
                 </div>
@@ -407,7 +407,7 @@ export function DaysView({
 
               return (
                 <div
-                  className="kona-week-calendar__time-column"
+                  className="kona-scheduler__time-column"
                   key={item.key}
                   style={{
                     left: timeGutter + item.start,
@@ -420,7 +420,7 @@ export function DaysView({
                   data-kona-start-minute={timeHours.startMinute}
                   data-kona-end-minute={timeHours.endMinute}
                 >
-                  {day === today && markerTop && <div className="kona-week-calendar__now-line" style={{ top: markerTop }} aria-hidden="true" />}
+                  {day === today && markerTop && <div className="kona-scheduler__now-line" style={{ top: markerTop }} aria-hidden="true" />}
                   {areaSpans.map(({ start, end, area }) => {
                     const label = `${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`;
                     const style = {
@@ -439,10 +439,10 @@ export function DaysView({
                       />
                     );
                   })}
-                  <div className="kona-week-calendar__timed-events">
+                  <div className="kona-scheduler__timed-events">
                     {draftSpan && draftSpan.start < draftSpan.end && (
                       <div
-                        className="kona-week-calendar__timed-create-preview"
+                        className="kona-scheduler__timed-create-preview"
                         data-kona-create-preview=""
                         aria-hidden="true"
                         style={{

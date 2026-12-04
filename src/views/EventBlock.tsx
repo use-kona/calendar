@@ -4,7 +4,7 @@ import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
-import type { WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarViewProps, WeekCalendarVisibleHours } from '../WeekCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
 import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
@@ -24,24 +24,24 @@ import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
 import type { EventMovePreview } from './useEventMovePreview.js';
 
-type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
-  event: WeekCalendarEvent;
+type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
+  event: KonaCalendarEvent;
   day: ISODate;
   surface: EventSurface;
   clock: Intl.DateTimeFormat;
   now: Date | undefined;
-  timeHours?: WeekCalendarVisibleHours;
+  timeHours?: KonaCalendarVisibleHours;
   period?: number;
   allDayIndex?: (date: ISODate) => number;
   style?: CSSProperties;
   nextDay?: (direction: -1 | 1, from?: ISODate) => ISODate;
   tabbable?: boolean;
   move: EventMovePreview;
-  selectedEvents: readonly WeekCalendarEvent[];
+  selectedEvents: readonly KonaCalendarEvent[];
   allDayResizeStart?: ISODate;
   allDayResizeEnd?: ISODate;
   allDayResizeSource?: boolean;
-  onAllDayResizePreview?: (event: WeekCalendarEvent, dates?: AllDayEventDates) => void;
+  onAllDayResizePreview?: (event: KonaCalendarEvent, dates?: AllDayEventDates) => void;
   revealResizeDay?: (day: ISODate) => void;
 };
 
@@ -105,7 +105,7 @@ export function EventBlock({
   const movePreview = move.isPreview(event);
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
-  function commitMove(dates: WeekCalendarEventDates) {
+  function commitMove(dates: KonaCalendarEventDates) {
     if (group.length < 2) {
       onEventChange?.(dates, event);
       return;
@@ -220,7 +220,7 @@ export function EventBlock({
     }
     if (!horizontal && !keyPress.altKey) return;
     const element = keyPress.currentTarget;
-    const calendar = element.closest('.kona-week-calendar');
+    const calendar = element.closest('.kona-scheduler');
     const rtl = horizontal && getComputedStyle(element).direction === 'rtl';
     const direction = (keyPress.key === 'ArrowLeft') === rtl ? 1 : -1;
     const edge = keyPress.altKey ? 'start' : 'end';
@@ -275,7 +275,7 @@ export function EventBlock({
     const selector = `[data-kona-event="${CSS.escape(event.id)}"]`;
     if (surface === 'month' && allDayEvent) {
       const target = () => calendar.querySelector(`[data-kona-drop-day="${CSS.escape(destination)}"]`)
-        ?.closest('.kona-week-calendar__month-week')?.querySelector<HTMLElement>(selector) ?? undefined;
+        ?.closest('.kona-scheduler__month-week')?.querySelector<HTMLElement>(selector) ?? undefined;
       if (source) {
         // When the edge wraps, the focused segment can stay mounted in the old week.
         queueMicrotask(() => {
@@ -291,7 +291,7 @@ export function EventBlock({
 
   return (
     <Button
-      className="kona-week-calendar__event"
+      className="kona-scheduler__event"
       style={eventStyle}
       tabIndex={tabbable ? undefined : -1}
       inert={movePreview}
@@ -321,13 +321,13 @@ export function EventBlock({
       <span>{event.title}</span>
       {displayTime && !compact && <small>{displayTime}</small>}
       {resizeStart && (
-        <span className="kona-week-calendar__resize-handle" data-kona-resize-edge="start" aria-hidden="true" onPointerDown={(press) => startResize(press, 'start')} />
+        <span className="kona-scheduler__resize-handle" data-kona-resize-edge="start" aria-hidden="true" onPointerDown={(press) => startResize(press, 'start')} />
       )}
       {resizeEnd && (
-        <span className="kona-week-calendar__resize-handle" data-kona-resize-edge="end" aria-hidden="true" onPointerDown={(press) => startResize(press, 'end')} />
+        <span className="kona-scheduler__resize-handle" data-kona-resize-edge="end" aria-hidden="true" onPointerDown={(press) => startResize(press, 'end')} />
       )}
       {selected && (
-        <svg className="kona-week-calendar__selection-border" aria-hidden="true" focusable="false">
+        <svg className="kona-scheduler__selection-border" aria-hidden="true" focusable="false">
           <rect width="100%" height="100%" rx="3" />
         </svg>
       )}

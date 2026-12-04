@@ -12,9 +12,9 @@ pnpm build
 The ESM library, TypeScript declarations, and stylesheet are built into `dist/`.
 Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
-`WeekCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends.
+`KonaCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends.
 
-Pass `areas` to show named time ranges, such as work projects, in Day, 3 days, Work week, and Week. Each `WeekCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent creates and stores areas. The demo supplies three sample areas.
+Pass `areas` to show named time ranges, such as work projects, in Day, 3 days, Work week, and Week. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent creates and stores areas. The demo supplies three sample areas.
 
 Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to initially show 8:00 AM through 8:00 PM in Day, 3 days, Work week, and Week. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
 

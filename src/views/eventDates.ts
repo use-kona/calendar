@@ -1,13 +1,13 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
-import type { WeekCalendarEvent, WeekCalendarEventChange, WeekCalendarEventDates } from '../WeekCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates } from '../KonaCalendar.js';
 
 export const minutesPerDay = 24 * 60;
 export const eventTimeStep = 15;
 const millisecondsPerMinute = 60_000;
 
-export type TimedEventDates = Extract<WeekCalendarEventDates, { startDateTime: Date }>;
-export type AllDayEventDates = Extract<WeekCalendarEventDates, { startDate: ISODate }>;
+export type TimedEventDates = Extract<KonaCalendarEventDates, { startDateTime: Date }>;
+export type AllDayEventDates = Extract<KonaCalendarEventDates, { startDate: ISODate }>;
 export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
 
@@ -25,7 +25,7 @@ export function minuteOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
-export function eventElapsedPercent(dates: WeekCalendarEventDates, now: Date | undefined) {
+export function eventElapsedPercent(dates: KonaCalendarEventDates, now: Date | undefined) {
   if (!now) return '0%';
   const start = 'startDate' in dates ? dateAtMinute(dates.startDate) : dates.startDateTime;
   const end = 'endDate' in dates ? dateAtMinute(dates.endDate) : dates.endDateTime;
@@ -86,7 +86,7 @@ export function resizeAllDayEvent(dates: AllDayEventDates, edge: ResizeEdge, day
   }
 }
 
-export function eventsOnDay(events: readonly WeekCalendarEvent[], day: ISODate) {
+export function eventsOnDay(events: readonly KonaCalendarEvent[], day: ISODate) {
   const start = dateAtMinute(day);
   const end = dateAtMinute(addDays(day, 1));
 
@@ -97,11 +97,11 @@ export function eventsOnDay(events: readonly WeekCalendarEvent[], day: ISODate) 
 }
 
 export function moveEvent(
-  event: WeekCalendarEvent,
+  event: KonaCalendarEvent,
   fromDay: ISODate,
   toDay: ISODate,
   minute?: number,
-): WeekCalendarEventDates | undefined {
+): KonaCalendarEventDates | undefined {
   const offset = daysBetween(fromDay, toDay);
 
   if ('startDate' in event) {
@@ -139,11 +139,11 @@ export function moveTimedEventToAllDay(event: TimedEventDates, fromDay: ISODate,
   return { startDate: addDays(first, offset), endDate: addDays(last, offset + 1) };
 }
 
-function startDay(dates: WeekCalendarEventDates) {
+function startDay(dates: KonaCalendarEventDates) {
   return 'startDate' in dates ? dates.startDate : toISODate(dates.startDateTime)!;
 }
 
-export function groupMoveChanges(anchor: WeekCalendarEvent, dates: WeekCalendarEventDates, group: readonly WeekCalendarEvent[]) {
+export function groupMoveChanges(anchor: KonaCalendarEvent, dates: KonaCalendarEventDates, group: readonly KonaCalendarEvent[]) {
   const from = startDay(anchor);
   const to = startDay(dates);
   const dayOffset = daysBetween(from, to);
@@ -151,12 +151,12 @@ export function groupMoveChanges(anchor: WeekCalendarEvent, dates: WeekCalendarE
   const anchorAfterDayMove = moveEvent(anchor, from, to) ?? anchor;
   const timeOffset = 'startDateTime' in dates && 'startDateTime' in anchorAfterDayMove
     ? +dates.startDateTime - +anchorAfterDayMove.startDateTime : 0;
-  const changes: WeekCalendarEventChange[] = [{ event: anchor, dates }];
+  const changes: KonaCalendarEventChange[] = [{ event: anchor, dates }];
   for (const event of group) {
     if (event.id === anchor.id) continue;
     const day = startDay(event);
     const destination = addDays(day, dayOffset);
-    let moved: WeekCalendarEventDates | undefined;
+    let moved: KonaCalendarEventDates | undefined;
     if ('startDateTime' in anchor && 'startDate' in dates && 'startDateTime' in event) {
       moved = moveTimedEventToAllDay(event, day, destination);
     } else if ('startDate' in anchor && 'startDateTime' in dates && 'startDate' in event) {

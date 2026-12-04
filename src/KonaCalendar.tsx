@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DaysView as DefaultDaysView } from './views/DaysView.js';
 import { MonthView as DefaultMonthView } from './views/MonthView.js';
 
-export const WeekCalendarView = {
+export const KonaCalendarView = {
   Day: 'Day',
   Days3: 'Days3',
   WorkWeek: 'WorkWeek',
@@ -12,7 +12,7 @@ export const WeekCalendarView = {
   Month: 'Month',
 } as const;
 
-export type WeekCalendarView = (typeof WeekCalendarView)[keyof typeof WeekCalendarView];
+export type KonaCalendarView = (typeof KonaCalendarView)[keyof typeof KonaCalendarView];
 
 const daysCountByView = {
   Day: 1,
@@ -21,83 +21,83 @@ const daysCountByView = {
   Week: 7,
 } as const;
 
-export type WeekCalendarEventDates =
+export type KonaCalendarEventDates =
   | { startDate: ISODate; endDate: ISODate }
   | { startDateTime: Date; endDateTime: Date };
 
-export type WeekCalendarEvent = WeekCalendarEventDates & {
+export type KonaCalendarEvent = KonaCalendarEventDates & {
   id: string;
   title: string;
 };
 
-export type WeekCalendarEventChange = { event: WeekCalendarEvent; dates: WeekCalendarEventDates };
+export type KonaCalendarEventChange = { event: KonaCalendarEvent; dates: KonaCalendarEventDates };
 
-export type WeekCalendarArea = Extract<WeekCalendarEventDates, { startDateTime: Date }> & {
+export type KonaCalendarArea = Extract<KonaCalendarEventDates, { startDateTime: Date }> & {
   id: string;
   title: string;
   color?: string;
 };
 
-export interface WeekCalendarVisibleRange {
+export interface KonaCalendarVisibleRange {
   start: ISODate;
   end: ISODate;
 }
 
 /** Local wall-clock minutes since midnight, with an exclusive end. */
-export interface WeekCalendarVisibleHours {
+export interface KonaCalendarVisibleHours {
   startMinute: number;
   endMinute: number;
 }
 
-export type WeekCalendarTimeFormat = '12-hour' | '24-hour';
+export type KonaCalendarTimeFormat = '12-hour' | '24-hour';
 
-export type WeekCalendarTimeZone = string | { name: string; label?: string };
+export type KonaCalendarTimeZone = string | { name: string; label?: string };
 
-const emptyEvents: readonly WeekCalendarEvent[] = [];
+const emptyEvents: readonly KonaCalendarEvent[] = [];
 
-export interface WeekCalendarViewProps {
+export interface KonaCalendarViewProps {
   date: ISODate;
   locale?: string;
   weekStartsOn?: number;
-  events: readonly WeekCalendarEvent[];
-  eventDraft?: WeekCalendarEventDates;
-  timeFormat?: WeekCalendarTimeFormat;
+  events: readonly KonaCalendarEvent[];
+  eventDraft?: KonaCalendarEventDates;
+  timeFormat?: KonaCalendarTimeFormat;
   onDateChange: (date: ISODate) => void;
-  onVisibleRangeChange?: (range: WeekCalendarVisibleRange) => void;
-  onEventCreate?: (dates: WeekCalendarEventDates) => void;
-  onEventChange?: (dates: WeekCalendarEventDates, event: WeekCalendarEvent) => void;
-  onEventsChange?: (changes: readonly WeekCalendarEventChange[]) => void;
-  onEventSelect?: (event: WeekCalendarEvent) => void;
+  onVisibleRangeChange?: (range: KonaCalendarVisibleRange) => void;
+  onEventCreate?: (dates: KonaCalendarEventDates) => void;
+  onEventChange?: (dates: KonaCalendarEventDates, event: KonaCalendarEvent) => void;
+  onEventsChange?: (changes: readonly KonaCalendarEventChange[]) => void;
+  onEventSelect?: (event: KonaCalendarEvent) => void;
   selectedEventIds?: ReadonlySet<string>;
   onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
 }
 
-export interface WeekCalendarDaysViewProps extends WeekCalendarViewProps {
+export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   view: keyof typeof daysCountByView;
   daysCount: (typeof daysCountByView)[keyof typeof daysCountByView];
-  areas?: readonly WeekCalendarArea[];
-  visibleHours?: WeekCalendarVisibleHours;
+  areas?: readonly KonaCalendarArea[];
+  visibleHours?: KonaCalendarVisibleHours;
   /** Additional IANA time zones to display alongside local time. */
-  timeZones?: readonly WeekCalendarTimeZone[];
+  timeZones?: readonly KonaCalendarTimeZone[];
 }
 
-export interface WeekCalendarProps extends Omit<WeekCalendarViewProps, 'events'> {
-  view: WeekCalendarView;
-  events?: readonly WeekCalendarEvent[];
-  areas?: readonly WeekCalendarArea[];
-  visibleHours?: WeekCalendarVisibleHours;
-  timeZones?: readonly WeekCalendarTimeZone[];
+export interface KonaCalendarProps extends Omit<KonaCalendarViewProps, 'events'> {
+  view: KonaCalendarView;
+  events?: readonly KonaCalendarEvent[];
+  areas?: readonly KonaCalendarArea[];
+  visibleHours?: KonaCalendarVisibleHours;
+  timeZones?: readonly KonaCalendarTimeZone[];
   views?: {
-    days?: ComponentType<WeekCalendarDaysViewProps>;
-    month?: ComponentType<WeekCalendarViewProps>;
+    days?: ComponentType<KonaCalendarDaysViewProps>;
+    month?: ComponentType<KonaCalendarViewProps>;
   };
   className?: string;
 }
 
-export function WeekCalendar({
+export function KonaCalendar({
   view, views, events = emptyEvents, areas, visibleHours, timeZones, className,
   selectedEventIds, onSelectedEventIdsChange, ...viewProps
-}: WeekCalendarProps) {
+}: KonaCalendarProps) {
   const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
   const selection = selectedEventIds ?? localSelection;
   function changeSelection(ids: ReadonlySet<string>) {
@@ -107,12 +107,12 @@ export function WeekCalendar({
   const selectionProps = { selectedEventIds: selection, onSelectedEventIdsChange: changeSelection };
   const { onEventsChange } = viewProps;
   const onEventChange = viewProps.onEventChange ?? (onEventsChange &&
-    ((dates: WeekCalendarEventDates, event: WeekCalendarEvent) => onEventsChange([{ dates, event }])));
+    ((dates: KonaCalendarEventDates, event: KonaCalendarEvent) => onEventsChange([{ dates, event }])));
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
     <div
-      className={className ? `kona-week-calendar ${className}` : 'kona-week-calendar'}
+      className={className ? `kona-scheduler ${className}` : 'kona-scheduler'}
       data-view={view}
       onClickCapture={(click) => {
         if (!selection.size || click.altKey || !(click.target instanceof Element)) return;
@@ -125,7 +125,7 @@ export function WeekCalendar({
         if (key.key === 'Escape' && selection.size) changeSelection(new Set());
       }}
     >
-      {view === WeekCalendarView.Month ? (
+      {view === KonaCalendarView.Month ? (
         <MonthView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} />
       ) : (
         <DaysView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />

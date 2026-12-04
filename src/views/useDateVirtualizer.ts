@@ -1,7 +1,7 @@
 import { createVirtualizer } from '@ui-sdk/core';
 import type { VirtualItem } from '@ui-sdk/core';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { WeekCalendarVisibleRange } from '../WeekCalendar.js';
+import type { KonaCalendarVisibleRange } from '../KonaCalendar.js';
 
 export const periodCount = 65;
 const edgeBuffer = 12;
@@ -14,7 +14,7 @@ const getServerItems = () => noItems;
 
 interface Options {
   anchor: number;
-  date: WeekCalendarVisibleRange['start'];
+  date: KonaCalendarVisibleRange['start'];
   firstIndex: number;
   lastIndex: number;
   minSize: number;
@@ -308,12 +308,12 @@ function bindDayWheelNavigation(element: HTMLElement, getDayWidth: () => number)
 }
 
 export function useVisibleRange(
-  start: WeekCalendarVisibleRange['start'],
-  end: WeekCalendarVisibleRange['end'],
+  start: KonaCalendarVisibleRange['start'],
+  end: KonaCalendarVisibleRange['end'],
   ready: boolean,
-  onChange: ((range: WeekCalendarVisibleRange) => void) | undefined,
+  onChange: ((range: KonaCalendarVisibleRange) => void) | undefined,
 ) {
-  const reported = useRef<WeekCalendarVisibleRange | undefined>(undefined);
+  const reported = useRef<KonaCalendarVisibleRange | undefined>(undefined);
 
   useEffect(() => {
     if (!ready || !onChange || (reported.current?.start === start && reported.current.end === end)) return;

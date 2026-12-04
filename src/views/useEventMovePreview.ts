@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { groupMoveChanges } from './eventDates.js';
 
 export function useEventMovePreview() {
   const [movingIds, setMovingIds] = useState<ReadonlySet<string>>();
-  const [preview, setPreview] = useState<ReadonlyMap<string, WeekCalendarEvent>>();
+  const [preview, setPreview] = useState<ReadonlyMap<string, KonaCalendarEvent>>();
 
-  function previewGroup(anchor: WeekCalendarEvent, group: readonly WeekCalendarEvent[], dates?: WeekCalendarEventDates) {
+  function previewGroup(anchor: KonaCalendarEvent, group: readonly KonaCalendarEvent[], dates?: KonaCalendarEventDates) {
     if (!dates) {
       setPreview(undefined);
       return;
@@ -20,14 +20,14 @@ export function useEventMovePreview() {
     })));
   }
 
-  function isPreview(event: WeekCalendarEvent) {
+  function isPreview(event: KonaCalendarEvent) {
     return preview?.get(event.id) === event;
   }
 
   return {
     preview, previewGroup, setMovingIds, isPreview,
-    isMoving: (event: WeekCalendarEvent) => movingIds?.has(event.id) && !isPreview(event),
-    keyFor: (event: WeekCalendarEvent) => `${isPreview(event) ? 'move' : 'event'}:${event.id}`,
+    isMoving: (event: KonaCalendarEvent) => movingIds?.has(event.id) && !isPreview(event),
+    keyFor: (event: KonaCalendarEvent) => `${isPreview(event) ? 'move' : 'event'}:${event.id}`,
   };
 }
 
