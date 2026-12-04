@@ -1,6 +1,6 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
-import type { WeekCalendarEvent, WeekCalendarEventDates } from '../WeekCalendar.js';
+import type { WeekCalendarEvent, WeekCalendarEventChange, WeekCalendarEventDates } from '../WeekCalendar.js';
 
 export const minutesPerDay = 24 * 60;
 export const eventTimeStep = 15;
@@ -137,4 +137,41 @@ export function moveTimedEventToAllDay(event: TimedEventDates, fromDay: ISODate,
   if (!first || !last) return;
   const offset = daysBetween(fromDay, toDay);
   return { startDate: addDays(first, offset), endDate: addDays(last, offset + 1) };
+}
+
+function startDay(dates: WeekCalendarEventDates) {
+  return 'startDate' in dates ? dates.startDate : toISODate(dates.startDateTime)!;
+}
+
+export function groupMoveChanges(anchor: WeekCalendarEvent, dates: WeekCalendarEventDates, group: readonly WeekCalendarEvent[]) {
+  const from = startDay(anchor);
+  const to = startDay(dates);
+  const dayOffset = daysBetween(from, to);
+  // Apply calendar days first so a move across a DST change preserves local times.
+  const anchorAfterDayMove = moveEvent(anchor, from, to) ?? anchor;
+  const timeOffset = 'startDateTime' in dates && 'startDateTime' in anchorAfterDayMove
+    ? +dates.startDateTime - +anchorAfterDayMove.startDateTime : 0;
+  const changes: WeekCalendarEventChange[] = [{ event: anchor, dates }];
+  for (const event of group) {
+    if (event.id === anchor.id) continue;
+    const day = startDay(event);
+    const destination = addDays(day, dayOffset);
+    let moved: WeekCalendarEventDates | undefined;
+    if ('startDateTime' in anchor && 'startDate' in dates && 'startDateTime' in event) {
+      moved = moveTimedEventToAllDay(event, day, destination);
+    } else if ('startDate' in anchor && 'startDateTime' in dates && 'startDate' in event) {
+      moved = moveEvent(event, day, destination, minuteOfDay(dates.startDateTime));
+    } else {
+      moved = moveEvent(event, day, destination);
+      const shifted = moved ?? event;
+      if (timeOffset && 'startDateTime' in shifted) {
+        moved = {
+          startDateTime: new Date(+shifted.startDateTime + timeOffset),
+          endDateTime: new Date(+shifted.endDateTime + timeOffset),
+        };
+      }
+    }
+    if (moved) changes.push({ event, dates: moved });
+  }
+  return changes;
 }

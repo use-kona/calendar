@@ -36,6 +36,7 @@ export function DaysView({
   onVisibleRangeChange,
   onEventCreate,
   onEventChange,
+  onEventsChange,
   onEventSelect,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -93,7 +94,8 @@ export function DaysView({
   const visibleTicks = hourMinutes.filter((minute) => minute >= timeHours.startMinute && minute < timeHours.endMinute);
   const firstTick = visibleTicks[0];
   if (firstTick === undefined || firstTick - timeHours.startMinute >= 20) visibleTicks.unshift(timeHours.startMinute);
-  const [movingEventId, setMovingEventId] = useState<string>();
+  const [movingEventIds, setMovingEventIds] = useState<ReadonlySet<string>>();
+  const selectedEvents = useMemo(() => events.filter((event) => selectedEventIds?.has(event.id)), [events, selectedEventIds]);
   const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
 
   useLayoutEffect(() => {
@@ -314,11 +316,13 @@ export function DaysView({
                   locale={locale}
                   clock={clock}
                   onEventChange={onEventChange}
+                  onEventsChange={onEventsChange}
+                  selectedEvents={selectedEvents}
                   onEventSelect={onEventSelect}
                   selectedEventIds={selectedEventIds}
                   onSelectedEventIdsChange={onSelectedEventIdsChange}
-                  moving={event.id === movingEventId}
-                  onMovingEventChange={setMovingEventId}
+                  moving={movingEventIds?.has(event.id)}
+                  onMovingEventChange={setMovingEventIds}
                   allDayResizeStart={resizeStart}
                   allDayResizeEnd={resizeEnd}
                   allDayResizeSource={source}
@@ -459,11 +463,13 @@ export function DaysView({
                           locale={locale}
                           clock={clock}
                           onEventChange={onEventChange}
+                          onEventsChange={onEventsChange}
+                          selectedEvents={selectedEvents}
                           onEventSelect={onEventSelect}
                           selectedEventIds={selectedEventIds}
                           onSelectedEventIdsChange={onSelectedEventIdsChange}
-                          moving={event.id === movingEventId}
-                          onMovingEventChange={setMovingEventId}
+                          moving={movingEventIds?.has(event.id)}
+                          onMovingEventChange={setMovingEventIds}
                           nextDay={nextDay}
                           tabbable={tabbable}
                         />

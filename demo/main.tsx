@@ -5,7 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { WeekCalendar, WeekCalendarView } from '../src/bundle.js';
-import type { WeekCalendarArea, WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarTimeFormat, WeekCalendarVisibleHours, WeekCalendarVisibleRange } from '../src/bundle.js';
+import type { WeekCalendarArea, WeekCalendarEvent, WeekCalendarEventChange, WeekCalendarEventDates, WeekCalendarTimeFormat, WeekCalendarVisibleHours, WeekCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute, minutesPerDay } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
@@ -202,11 +202,17 @@ function App() {
       : addDays(visibleDate, direction * daysToNavigate[view]));
   }
 
-  function changeEvent(dates: WeekCalendarEventDates, event: WeekCalendarEvent) {
-    setEvents((current) => current.map((item) => item.id === event.id
-      ? { id: item.id, title: item.title, ...dates }
-      : item));
-
+  function changeEvents(changes: readonly WeekCalendarEventChange[]) {
+    const updated = new Map(changes.map(({ event, dates }) => [event.id, dates]));
+    setEvents((current) => current.map((item) => {
+      const dates = updated.get(item.id);
+      return dates ? { id: item.id, title: item.title, ...dates } : item;
+    }));
+    if (changes.length > 1) {
+      setStatus(`${changes.length} events moved`);
+      return;
+    }
+    const [{ dates, event }] = changes;
     if ('startDateTime' in dates && 'startDateTime' in event
       && +dates.endDateTime - +dates.startDateTime !== +event.endDateTime - +event.startDateTime) {
       setStatus({ title: event.title, start: dates.startDateTime, end: dates.endDateTime });
@@ -318,7 +324,7 @@ function App() {
         onDateChange={setDate}
         onVisibleRangeChange={updateVisibleRange}
         onEventCreate={setEventDraft}
-        onEventChange={changeEvent}
+        onEventsChange={changeEvents}
         onEventSelect={(event) => setStatus(event.title)}
       />
       <output>

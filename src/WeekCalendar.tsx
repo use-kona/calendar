@@ -30,6 +30,8 @@ export type WeekCalendarEvent = WeekCalendarEventDates & {
   title: string;
 };
 
+export type WeekCalendarEventChange = { event: WeekCalendarEvent; dates: WeekCalendarEventDates };
+
 export type WeekCalendarArea = Extract<WeekCalendarEventDates, { startDateTime: Date }> & {
   id: string;
   title: string;
@@ -64,6 +66,7 @@ export interface WeekCalendarViewProps {
   onVisibleRangeChange?: (range: WeekCalendarVisibleRange) => void;
   onEventCreate?: (dates: WeekCalendarEventDates) => void;
   onEventChange?: (dates: WeekCalendarEventDates, event: WeekCalendarEvent) => void;
+  onEventsChange?: (changes: readonly WeekCalendarEventChange[]) => void;
   onEventSelect?: (event: WeekCalendarEvent) => void;
   selectedEventIds?: ReadonlySet<string>;
   onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
@@ -102,6 +105,9 @@ export function WeekCalendar({
     onSelectedEventIdsChange?.(ids);
   }
   const selectionProps = { selectedEventIds: selection, onSelectedEventIdsChange: changeSelection };
+  const { onEventsChange } = viewProps;
+  const onEventChange = viewProps.onEventChange ?? (onEventsChange &&
+    ((dates: WeekCalendarEventDates, event: WeekCalendarEvent) => onEventsChange([{ dates, event }])));
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
@@ -120,9 +126,9 @@ export function WeekCalendar({
       }}
     >
       {view === WeekCalendarView.Month ? (
-        <MonthView key={view} {...viewProps} {...selectionProps} events={events} />
+        <MonthView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} />
       ) : (
-        <DaysView key={view} {...viewProps} {...selectionProps} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
+        <DaysView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
       )}
     </div>
   );

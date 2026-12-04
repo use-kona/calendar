@@ -30,6 +30,7 @@ export function MonthView({
   onVisibleRangeChange,
   onEventCreate,
   onEventChange,
+  onEventsChange,
   onEventSelect,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -54,7 +55,8 @@ export function MonthView({
   const selectedDates = selection?.dates ?? eventDraft;
   const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
-  const [movingEventId, setMovingEventId] = useState<string>();
+  const [movingEventIds, setMovingEventIds] = useState<ReadonlySet<string>>();
+  const selectedEvents = useMemo(() => events.filter((event) => selectedEventIds?.has(event.id)), [events, selectedEventIds]);
   const [resizePreview, setResizePreview] = useState<AllDayResizePreview>();
   const [allDayEvents, timedEvents] = useMemo(() => [
     events.filter((event) => 'startDate' in event),
@@ -216,11 +218,13 @@ export function MonthView({
                               allDayResizeSource={source}
                               onAllDayResizePreview={previewResize}
                               onEventChange={onEventChange}
+                              onEventsChange={onEventsChange}
+                              selectedEvents={selectedEvents}
                               onEventSelect={onEventSelect}
                               selectedEventIds={selectedEventIds}
                               onSelectedEventIdsChange={onSelectedEventIdsChange}
-                              moving={event.id === movingEventId}
-                              onMovingEventChange={setMovingEventId}
+                              moving={movingEventIds?.has(event.id)}
+                              onMovingEventChange={setMovingEventIds}
                               tabbable={tabbable}
                             />
                           );
@@ -236,11 +240,13 @@ export function MonthView({
                             clock={clock}
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
+                            onEventsChange={onEventsChange}
+                            selectedEvents={selectedEvents}
                             onEventSelect={onEventSelect}
                             selectedEventIds={selectedEventIds}
                             onSelectedEventIdsChange={onSelectedEventIdsChange}
-                            moving={event.id === movingEventId}
-                            onMovingEventChange={setMovingEventId}
+                            moving={movingEventIds?.has(event.id)}
+                            onMovingEventChange={setMovingEventIds}
                             tabbable={tabbable}
                           />
                         ))}
@@ -263,6 +269,11 @@ export function MonthView({
                                 surface="month"
                                 locale={locale}
                                 clock={clock}
+                                onEventChange={onEventChange}
+                                onEventsChange={onEventsChange}
+                                selectedEvents={selectedEvents}
+                                moving={movingEventIds?.has(event.id)}
+                                onMovingEventChange={setMovingEventIds}
                                 onEventSelect={onEventSelect}
                                 selectedEventIds={selectedEventIds}
                                 onSelectedEventIdsChange={onSelectedEventIdsChange}

@@ -5,6 +5,7 @@ export type {
   WeekCalendarArea,
   WeekCalendarDaysViewProps,
   WeekCalendarEvent,
+  WeekCalendarEventChange,
   WeekCalendarEventDates,
   WeekCalendarProps,
   WeekCalendarTimeFormat,

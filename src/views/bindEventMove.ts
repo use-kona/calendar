@@ -17,6 +17,7 @@ export function bindEventMove({
   surface,
   allDayIndex,
   timeFormat,
+  eventCount,
   onMovingChange,
   onFinish,
 }: {
@@ -27,6 +28,7 @@ export function bindEventMove({
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
   timeFormat?: Intl.DateTimeFormat;
+  eventCount: number;
   onMovingChange: (moving: boolean) => void;
   onFinish: (dates?: WeekCalendarEventDates) => void;
 }) {
@@ -190,6 +192,10 @@ export function bindEventMove({
     cancelOnEscape: true,
     onStart: () => {
       preview = bindDragPreview(element, from);
+      if (eventCount > 1) {
+        const title = preview.el.querySelector('span');
+        if (title) title.textContent = `${eventCount} events · ${event.title}`;
+      }
       preview.el.style.setProperty('--kona-event-accent', getComputedStyle(element, '::before').backgroundColor);
       element.setAttribute('data-kona-drag-source', '');
       onMovingChange(true);

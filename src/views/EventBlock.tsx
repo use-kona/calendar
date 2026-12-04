@@ -4,7 +4,7 @@ import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
-import type { WeekCalendarEvent, WeekCalendarViewProps, WeekCalendarVisibleHours } from '../WeekCalendar.js';
+import type { WeekCalendarEvent, WeekCalendarEventDates, WeekCalendarViewProps, WeekCalendarVisibleHours } from '../WeekCalendar.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
 import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
@@ -12,6 +12,7 @@ import {
   dateAtMinute,
   eventElapsedPercent,
   eventTimeStep,
+  groupMoveChanges,
   minuteOfDay,
   minutesPerDay,
   moveEvent,
@@ -22,7 +23,7 @@ import {
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
 
-type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
+type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: WeekCalendarEvent;
   day: ISODate;
   surface: EventSurface;
@@ -35,7 +36,8 @@ type EventBlockProps = Pick<WeekCalendarViewProps, 'onEventChange' | 'onEventSel
   nextDay?: (direction: -1 | 1, from?: ISODate) => ISODate;
   tabbable?: boolean;
   moving?: boolean;
-  onMovingEventChange?: (eventId?: string) => void;
+  selectedEvents: readonly WeekCalendarEvent[];
+  onMovingEventChange?: (ids?: ReadonlySet<string>) => void;
   allDayResizeStart?: ISODate;
   allDayResizeEnd?: ISODate;
   allDayResizeSource?: boolean;
@@ -55,6 +57,8 @@ export function EventBlock({
   style,
   locale,
   onEventChange,
+  onEventsChange,
+  selectedEvents,
   onEventSelect,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -100,6 +104,19 @@ export function EventBlock({
   } as CSSProperties;
   const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
   const selected = selectedEventIds?.has(event.id) ?? false;
+  const group = selected ? selectedEvents : [];
+  function commitMove(dates: WeekCalendarEventDates) {
+    if (group.length < 2) {
+      onEventChange?.(dates, event);
+      return;
+    }
+    const changes = groupMoveChanges(event, dates, group);
+    if (onEventsChange) {
+      onEventsChange(changes);
+    } else {
+      for (const change of changes) onEventChange?.(change.dates, change.event);
+    }
+  }
   function toggleSelection() {
     const next = new Set(selectedEventIds);
     if (selected) next.delete(event.id);
@@ -158,7 +175,7 @@ export function EventBlock({
   }
 
   function startDrag(press: PointerEvent<HTMLElement>) {
-    if (press.altKey || !onEventChange || press.button !== 0 || !press.isPrimary) return;
+    if ((press.altKey && !selected) || !onEventChange || press.button !== 0 || !press.isPrimary) return;
     stopDrag.current?.();
     setResizeDraft(undefined);
     stopDrag.current = bindEventMove({
@@ -169,10 +186,12 @@ export function EventBlock({
       surface,
       allDayIndex,
       timeFormat: clock,
-      onMovingChange: (active) => onMovingEventChange?.(active ? event.id : undefined),
+      eventCount: group.length || 1,
+      onMovingChange: (active) => onMovingEventChange?.(active
+        ? new Set(group.length ? group.map((member) => member.id) : [event.id]) : undefined),
       onFinish: (dates) => {
         stopDrag.current = undefined;
-        if (dates) onEventChange(dates, event);
+        if (dates) commitMove(dates);
       },
     });
   }
@@ -247,7 +266,7 @@ export function EventBlock({
       const movedSpan = clipTimeSpan(timedEventSpan(dates, dayStart, dayEnd), timeHours);
       if (movedSpan.start >= movedSpan.end) return;
     }
-    onEventChange(dates, event);
+    commitMove(dates);
     restoreEventFocus(calendar, destination);
   }
 

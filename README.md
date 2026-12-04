@@ -32,6 +32,10 @@ All-day events span their occupied dates and wrap onto the next week in Month vi
 
 Option-click on macOS or Alt-click on Windows to add an event to the selection or remove it. With an event focused, Alt+Enter does the same. Press Escape or click an empty calendar cell to clear the selection. A plain event click clears the selection and calls `onEventSelect`. Selection is shared across calendar views. To control it from the parent, pass `selectedEventIds` and `onSelectedEventIdsChange` using a set of event IDs.
 
+Drag any selected event to move the group. The preview shows the number of events being carried. Timed events keep their spacing and duration, and all-day events move by whole dates. Dropping across sections converts selected events of the same kind as the grabbed event using the single-event conversion rules. Escape cancels the entire move.
+
+Use `onEventsChange(changes)` to persist a group in one update. Each change includes the original `event` and its proposed `dates`. With only `onEventChange`, the calendar calls it once per changed event.
+
 `Calendar` provides the standalone date picker.
 
 ```tsx
