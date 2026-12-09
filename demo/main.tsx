@@ -72,6 +72,21 @@ function inputMinute(value: FormDataEntryValue | null) {
   return hour * 60 + minute;
 }
 
+// The demo supplies occurrences in the same shape as a calendar provider.
+function createOccurrences(recurringEventId: string, title: string, dates: KonaCalendarEventDates, intervalDays: number, count: number): KonaCalendarEvent[] {
+  return Array.from({ length: count }, (_, index) => {
+    const event = { id: `${recurringEventId}-${index + 1}`, recurringEventId, title };
+    const offset = index * intervalDays;
+    if ('startDate' in dates) {
+      return { ...event, startDate: addDays(dates.startDate, offset), endDate: addDays(dates.endDate, offset) };
+    }
+    const startDateTime = new Date(dates.startDateTime);
+    if (offset) startDateTime.setDate(startDateTime.getDate() + offset);
+    const duration = dates.endDateTime.getTime() - dates.startDateTime.getTime();
+    return { ...event, startDateTime, endDateTime: new Date(startDateTime.getTime() + duration) };
+  });
+}
+
 function createDemoEvents(date: string): KonaCalendarEvent[] {
   const monday = startOfWeek(date, weekStartsOn);
   const tuesday = addDays(monday, 1);
@@ -81,7 +96,9 @@ function createDemoEvents(date: string): KonaCalendarEvent[] {
   return [
     { id: 'early-walk', title: 'Morning walk', startDateTime: dateAtMinute(monday, 420), endDateTime: dateAtMinute(monday, 465) },
     { id: 'kickoff', responseStatus: 'accepted', title: 'Project kickoff', startDateTime: dateAtMinute(monday, 540), endDateTime: dateAtMinute(monday, 600) },
-    { id: 'check-in', title: 'Team check-in', startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615) },
+    ...createOccurrences('check-in', 'Team check-in', {
+      startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615),
+    }, 1, 5),
     { id: 'review', responseStatus: 'needsAction', title: 'Design review', startDateTime: dateAtMinute(tuesday, 630), endDateTime: dateAtMinute(tuesday, 690) },
     { id: 'planning', responseStatus: 'tentative', title: 'Sprint planning', startDateTime: dateAtMinute(wednesday, 720), endDateTime: dateAtMinute(wednesday, 810) },
     { id: 'dinner', title: 'Dinner', startDateTime: dateAtMinute(tuesday, 1170), endDateTime: dateAtMinute(tuesday, 1230) },
@@ -159,6 +176,7 @@ function App() {
   const [events, setEvents] = useState(() => createDemoEvents(date));
   const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
   const [draft, setDraft] = useState<CreationDraft>();
+  const [repeat, setRepeat] = useState('once');
   const draftDates = draft?.dates;
   const creationDialog = useRef<HTMLDialogElement>(null);
   const settingsDialog = useRef<HTMLDialogElement>(null);
@@ -215,7 +233,7 @@ function App() {
       return dates ? withEventDates(item, dates) : item;
     }));
     if (changes.length > 1) {
-      setStatus(`${changes.length} events moved`);
+      setStatus(`${changes.length} events updated`);
       return;
     }
     const [{ dates, event }] = changes;
@@ -236,15 +254,18 @@ function App() {
 
   function saveDraft(submission: FormEvent<HTMLFormElement>) {
     submission.preventDefault();
-    const input = submission.currentTarget.elements.namedItem('title') as HTMLInputElement;
-    const title = input.value.trim();
+    const fields = new FormData(submission.currentTarget);
+    const title = String(fields.get('title') ?? '').trim();
     if (!title || !draft) return;
 
     const id = crypto.randomUUID();
     if (draft.kind === 'area') {
       setAreas((current) => [...current, { id, title, ...draft.dates }]);
     } else {
-      setEvents((current) => [...current, { id, title, ...draft.dates }]);
+      const additions = repeat === 'once'
+        ? [{ id, title, ...draft.dates }]
+        : createOccurrences(id, title, draft.dates, repeat === 'weekly' ? 7 : 1, Number(fields.get('count')));
+      setEvents((current) => [...current, ...additions]);
     }
     setStatus(`Added ${title}`);
     closeCreationDialog();
@@ -253,6 +274,7 @@ function App() {
   function closeCreationDialog() {
     creationDialog.current?.close();
     setDraft(undefined);
+    setRepeat('once');
   }
 
   function openSettings() {
@@ -438,6 +460,22 @@ function App() {
               {draft.kind === 'area' ? 'Area title' : 'Event title'}
               <input name="title" required pattern=".*\S.*" />
             </label>
+            {draft.kind === 'event' && (
+              <label>
+                Repeat
+                <select value={repeat} onChange={(event) => setRepeat(event.target.value)}>
+                  <option value="once">Does not repeat</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </label>
+            )}
+            {draft.kind === 'event' && repeat !== 'once' && (
+              <label>
+                Number of occurrences
+                <input type="number" name="count" min="2" max="365" defaultValue="4" required />
+              </label>
+            )}
             <div className="demo-event-actions">
               <Button type="button" onClick={closeCreationDialog}>Cancel</Button>
               <Button type="submit">Save {draft.kind}</Button>

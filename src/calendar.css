@@ -599,6 +599,13 @@
   margin-inline-end: 0.875rem;
 }
 
+.kona-scheduler__repeat-icon {
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.08em;
+}
+
 .kona-scheduler__response-icon {
   position: absolute;
   right: 3px;
@@ -1000,4 +1007,38 @@
 .kona-calendar [data-selected]:hover {
   background: Highlight;
   color: HighlightText;
+}
+
+.kona-scheduler__recurrence-picker {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.25rem;
+  max-width: calc(100vw - 1rem);
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 3px 14px rgb(0 0 0 / 16%);
+}
+
+.kona-scheduler__recurrence-picker::backdrop {
+  background: transparent;
+}
+
+.kona-scheduler__recurrence-picker button {
+  display: block;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+.kona-scheduler__recurrence-picker button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, CanvasText 8%, Canvas);
 }

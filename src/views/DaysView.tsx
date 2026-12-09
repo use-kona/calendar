@@ -4,6 +4,7 @@ import { Button } from '@ui-sdk/react/button';
 import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEvent } from '../KonaCalendar.js';
+import { EventTitle } from './EventTitle.js';
 import { ResponseIcon } from './ResponseIcon.js';
 import { AreaBlock } from './AreaBlock.js';
 import { TimeGutter } from './TimeGutter.js';
@@ -330,7 +331,7 @@ export function DaysView({
                   data-kona-all-day-resize-preview=""
                   aria-hidden="true"
                 >
-                  <span>{event.title}</span>
+                  <EventTitle event={event} />
                   <ResponseIcon status={event.responseStatus} />
                 </div>
               ) : (

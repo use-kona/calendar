@@ -5,6 +5,7 @@ import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarResponseStatus, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
+import { EventTitle } from './EventTitle.js';
 import { ResponseIcon } from './ResponseIcon.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
@@ -315,7 +316,7 @@ export function EventBlock({
       data-kona-all-day-resizable={canResizeAllDay ? '' : undefined}
       data-kona-all-day-resize-source={allDayResizeSource ? '' : undefined}
       data-compact={compact ? '' : undefined}
-      aria-label={[event.title, dateLabel, time, event.responseStatus && responseLabels[event.responseStatus]].filter(Boolean).join(', ')}
+      aria-label={[event.title, dateLabel, time, event.recurringEventId && 'Recurring event', event.responseStatus && responseLabels[event.responseStatus]].filter(Boolean).join(', ')}
       aria-description={instructions}
       aria-pressed={selected}
       aria-keyshortcuts="Alt+Enter"
@@ -327,7 +328,7 @@ export function EventBlock({
         else onEventSelect?.(event);
       }}
     >
-      <span>{event.title}</span>
+      <EventTitle event={event} />
       {displayTime && !compact && <small>{displayTime}</small>}
       <ResponseIcon status={event.responseStatus} />
       {resizeStart && (
