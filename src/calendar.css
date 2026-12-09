@@ -39,7 +39,8 @@
 }
 
 .kona-scheduler__days-grid {
-  --kona-day-header-height: 4.5rem;
+  --kona-date-height: 3.125rem;
+  --kona-day-header-height: calc(var(--kona-date-height) + 2.625rem);
   --kona-hour-height: 3.5rem;
   position: relative;
 }
@@ -70,7 +71,7 @@
 }
 
 .kona-scheduler__all-day[data-kona-create-preview]::after {
-  inset: 1.875rem 1px 1px;
+  inset: var(--kona-date-height) 1px 1px;
   background: var(--kona-event-fill);
 }
 
@@ -163,7 +164,7 @@
 }
 
 [data-kona-time-zones] .kona-scheduler__all-day-label {
-  grid-template-rows: 1.875rem 1fr;
+  grid-template-rows: var(--kona-date-height) 1fr;
   align-items: start;
   padding: 0;
   text-align: center;
@@ -178,13 +179,12 @@
   position: absolute;
   inset-block: 0;
   box-sizing: border-box;
-  padding: 0.25rem;
   border-inline-start: 1px solid var(--kona-line);
 }
 
 .kona-scheduler__all-day-events {
   position: absolute;
-  inset: 1.875rem 0 0 var(--kona-time-gutter);
+  inset: var(--kona-date-height) 0 0 var(--kona-time-gutter);
   overflow: hidden auto;
   pointer-events: none;
   scrollbar-width: none;
@@ -255,15 +255,61 @@
   transform: rotate(225deg) translate(-1px, -1px);
 }
 
-.kona-scheduler__date {
+.kona-scheduler .kona-scheduler__date {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  box-sizing: border-box;
   inline-size: 100%;
-  padding: 0.25rem;
+  block-size: var(--kona-date-height);
+  padding: 0.25rem 0.3125rem;
+  border-block-end: 2px solid var(--kona-line);
+  border-radius: 0;
   background: transparent;
-  border-radius: 0.25rem;
   text-align: start;
 }
 
-.kona-scheduler__date[aria-current='date'],
+.kona-scheduler__weekday {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.kona-scheduler__day-number {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.kona-scheduler__planned {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.125rem;
+  color: var(--kona-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.kona-scheduler__info {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: bold 0.5625rem/1 Georgia, serif;
+}
+
+.kona-scheduler .kona-scheduler__date[aria-current='date'] {
+  border-block-end-color: var(--kona-now-color);
+}
+
+.kona-scheduler__date[aria-current='date'] .kona-scheduler__day-number {
+  color: var(--kona-now-color);
+}
+
 .kona-scheduler [data-today] .kona-scheduler__month-date {
   color: color-mix(in srgb, var(--kona-event-accent) 60%, CanvasText);
   font-weight: 650;

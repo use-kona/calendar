@@ -8,9 +8,9 @@ import { AreaBlock } from './AreaBlock.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
 import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventElapsedPercent, eventsOnDay, minuteOfDay, minutesPerDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
+import { dateAtMinute, eventElapsedPercent, eventsOnDay, minuteOfDay, minutesPerDay, plannedMinutesOnDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
-import { createClockFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
+import { createClockFormat, createDurationFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventMovePreview } from './useEventMovePreview.js';
@@ -129,6 +129,8 @@ export function DaysView({
   const markerTop = nowMinute >= timeHours.startMinute && nowMinute < timeHours.endMinute
     ? `${timePosition(nowMinute, timeHours) * 100}%` : undefined;
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
+  const formatDuration = useMemo(() => createDurationFormat(locale), [locale]);
+  const englishWeekdays = clock.resolvedOptions().locale.split('-')[0] === 'en';
   const hourFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC', !!timeFormat), [locale, timeFormat]);
   const clockFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC'), [locale, timeFormat]);
   const areaFormat = useMemo(() => new Intl.DateTimeFormat(locale, {
@@ -142,10 +144,15 @@ export function DaysView({
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
+    const dayItems = eventsOnDay(layoutEvents, day);
+    const scheduled = movePreview ? dayItems.filter((event) => !move.isPreview(event)) : dayItems;
+    const weekday = formatDate(day, locale, { weekday: 'short' });
     return {
       day,
       item,
-      events: eventsOnDay(layoutEvents, day),
+      weekday: englishWeekdays ? weekday.slice(0, 2) : weekday,
+      planned: formatDuration(plannedMinutesOnDay(scheduled, day)),
+      events: dayItems,
       tabbable: !!visible && index >= visible.first && index <= visible.last,
       nextDay: (direction: -1 | 1) => periods.dayAt(index + direction),
     };
@@ -278,7 +285,7 @@ export function DaysView({
             )}
             <span>All day</span>
           </div>
-          {dayEvents.map(({ day, item, tabbable }) => (
+          {dayEvents.map(({ day, item, weekday, planned, tabbable }) => (
             <div
               className="kona-scheduler__all-day"
               key={item.key}
@@ -290,11 +297,17 @@ export function DaysView({
             >
               <Button
                 className="kona-scheduler__date"
+                aria-label={formatDate(day, locale)}
+                aria-description={`Planned time: ${planned}`}
                 aria-current={day === today ? 'date' : undefined}
                 tabIndex={tabbable ? undefined : -1}
                 onClick={() => selectDate(day)}
               >
-                {formatDate(day, locale, { weekday: 'short', month: 'short', day: 'numeric' })}
+                <span className="kona-scheduler__weekday">{weekday}</span>
+                <span className="kona-scheduler__day-number">{formatDate(day, locale, { day: 'numeric' })}</span>
+                <span className="kona-scheduler__planned" title={`Planned time: ${planned}`}>
+                  {planned}<span className="kona-scheduler__info" aria-hidden="true">i</span>
+                </span>
               </Button>
             </div>
           ))}

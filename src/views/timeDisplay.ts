@@ -1,5 +1,16 @@
 import type { KonaCalendarTimeFormat, KonaCalendarTimeZone } from '../KonaCalendar.js';
 
+export function createDurationFormat(locale?: string) {
+  const hours = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' });
+  const minutes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'narrow' });
+  return (total: number) => {
+    const remainder = total % 60;
+    if (!remainder) return hours.format(total / 60);
+    if (total < 60) return minutes.format(total);
+    return `${hours.format(Math.floor(total / 60))} ${minutes.format(remainder)}`;
+  };
+}
+
 export function timeFormatOptions(timeFormat?: KonaCalendarTimeFormat): Intl.DateTimeFormatOptions {
   if (timeFormat === '24-hour') return { hourCycle: 'h23' };
   if (timeFormat === '12-hour') return { hour12: true };

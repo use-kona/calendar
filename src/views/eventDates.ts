@@ -96,6 +96,29 @@ export function eventsOnDay(events: readonly KonaCalendarEvent[], day: ISODate) 
   });
 }
 
+export function plannedMinutesOnDay(events: readonly KonaCalendarEvent[], day: ISODate) {
+  const dayStart = +dateAtMinute(day);
+  const dayEnd = +dateAtMinute(day, minutesPerDay);
+  const intervals = [];
+  for (const event of events) {
+    if ('startDate' in event) continue;
+    const start = Math.max(+event.startDateTime, dayStart);
+    const end = Math.min(+event.endDateTime, dayEnd);
+    if (start < end) intervals.push({ start, end });
+  }
+  intervals.sort((a, b) => a.start - b.start);
+
+  let total = 0;
+  let coveredUntil = dayStart;
+  for (const { start, end } of intervals) {
+    if (end > coveredUntil) {
+      total += end - Math.max(start, coveredUntil);
+      coveredUntil = end;
+    }
+  }
+  return Math.round(total / millisecondsPerMinute);
+}
+
 export function moveEvent(
   event: KonaCalendarEvent,
   fromDay: ISODate,
