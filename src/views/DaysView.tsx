@@ -10,8 +10,8 @@ import { AreaBlock } from './AreaBlock.js';
 import { TimeGutter } from './TimeGutter.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
-import { EventBlock } from './EventBlock.js';
-import { dateAtMinute, eventElapsedPercent, eventsOnDay, minuteOfDay, minutesPerDay, plannedMinutesOnDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
+import { EventBlock, eventAppearance } from './EventBlock.js';
+import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay, plannedMinutesOnDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { createClockFormat, createDurationFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
@@ -326,7 +326,7 @@ export function DaysView({
                 <div
                   key={`preview:${event.id}`}
                   className="kona-scheduler__event"
-                  style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
+                  style={{ ...style, ...eventAppearance(event, resizePreview?.dates ?? event, now) } as CSSProperties}
                   data-kona-response={event.responseStatus}
                   data-kona-all-day-resize-preview=""
                   aria-hidden="true"

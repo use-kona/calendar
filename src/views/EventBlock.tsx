@@ -54,6 +54,14 @@ type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsCh
   revealResizeDay?: (day: ISODate) => void;
 };
 
+export function eventAppearance(event: KonaCalendarEvent, dates: KonaCalendarEventDates, now: Date | undefined) {
+  return {
+    '--kona-event-elapsed': eventElapsedPercent(dates, now),
+    '--kona-event-accent': event.color,
+    '--kona-event-fill': event.color && 'color-mix(in srgb, var(--kona-event-accent) 20%, Canvas)',
+  };
+}
+
 export function EventBlock({
   event,
   day,
@@ -104,7 +112,7 @@ export function EventBlock({
   const compact = !!span && span.end - span.start < eventTimeStep * 2;
   const eventStyle = {
     ...style,
-    '--kona-event-elapsed': eventElapsedPercent(resizeDraft ?? event, now),
+    ...eventAppearance(event, resizeDraft ?? event, now),
     ...(span && {
       '--kona-event-top': `${timePosition(span.start, timeHours) * 100}%`,
       '--kona-event-height': `${(timePosition(span.end, timeHours) - timePosition(span.start, timeHours)) * 100}%`,

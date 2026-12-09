@@ -37,6 +37,8 @@ export type KonaCalendarEvent = KonaCalendarEventDates & {
   /** Original series slot, used to order occurrences even after rescheduling. */
   originalStart?: ISODate | Date;
   title: string;
+  /** CSS accent color for the event. */
+  color?: string;
   /** The current attendee's RSVP, when supplied by the calendar provider. */
   responseStatus?: KonaCalendarResponseStatus;
 };

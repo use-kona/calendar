@@ -12,9 +12,9 @@ export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
 
 export function withEventDates(event: KonaCalendarEvent, dates: KonaCalendarEventDates): KonaCalendarEvent {
-  const { id, title, responseStatus, recurringEventId } = event;
+  const { id, title, color, responseStatus, recurringEventId } = event;
   const originalStart = event.originalStart ?? (recurringEventId ? ('startDate' in event ? event.startDate : event.startDateTime) : undefined);
-  return { id, title, responseStatus, recurringEventId, originalStart, ...dates };
+  return { id, title, color, responseStatus, recurringEventId, originalStart, ...dates };
 }
 
 export function snapEventMinute(minute: number) {

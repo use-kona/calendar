@@ -72,10 +72,19 @@ function inputMinute(value: FormDataEntryValue | null) {
   return hour * 60 + minute;
 }
 
+const eventColors = {
+  blue: '#548af4',
+  teal: '#159487',
+  violet: '#9164cb',
+  amber: '#ca8523',
+  rose: '#cb5982',
+  green: '#569341',
+} as const;
+
 // The demo supplies occurrences in the same shape as a calendar provider.
-function createOccurrences(recurringEventId: string, title: string, dates: KonaCalendarEventDates, intervalDays: number, count: number): KonaCalendarEvent[] {
+function createOccurrences(recurringEventId: string, title: string, dates: KonaCalendarEventDates, intervalDays: number, count: number, color: string): KonaCalendarEvent[] {
   return Array.from({ length: count }, (_, index) => {
-    const event = { id: `${recurringEventId}-${index + 1}`, recurringEventId, title };
+    const event = { id: `${recurringEventId}-${index + 1}`, recurringEventId, title, color };
     const offset = index * intervalDays;
     if ('startDate' in dates) {
       return { ...event, startDate: addDays(dates.startDate, offset), endDate: addDays(dates.endDate, offset) };
@@ -91,20 +100,43 @@ function createDemoEvents(date: string): KonaCalendarEvent[] {
   const monday = startOfWeek(date, weekStartsOn);
   const tuesday = addDays(monday, 1);
   const wednesday = addDays(monday, 2);
+  const thursday = addDays(monday, 3);
   const friday = addDays(monday, 4);
+  const saturday = addDays(monday, 5);
+  const sunday = addDays(monday, 6);
+  const { blue, teal, violet, amber, rose, green } = eventColors;
+
+  function timed(id: string, title: string, day: string, start: number, end: number, color: string, responseStatus?: KonaCalendarEvent['responseStatus']): KonaCalendarEvent {
+    return { id, title, startDateTime: dateAtMinute(day, start), endDateTime: dateAtMinute(day, end), color, responseStatus };
+  }
 
   return [
-    { id: 'early-walk', title: 'Morning walk', startDateTime: dateAtMinute(monday, 420), endDateTime: dateAtMinute(monday, 465) },
-    { id: 'kickoff', responseStatus: 'accepted', title: 'Project kickoff', startDateTime: dateAtMinute(monday, 540), endDateTime: dateAtMinute(monday, 600) },
     ...createOccurrences('check-in', 'Team check-in', {
       startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615),
-    }, 1, 5),
-    { id: 'review', responseStatus: 'needsAction', title: 'Design review', startDateTime: dateAtMinute(tuesday, 630), endDateTime: dateAtMinute(tuesday, 690) },
-    { id: 'planning', responseStatus: 'tentative', title: 'Sprint planning', startDateTime: dateAtMinute(wednesday, 720), endDateTime: dateAtMinute(wednesday, 810) },
-    { id: 'dinner', title: 'Dinner', startDateTime: dateAtMinute(tuesday, 1170), endDateTime: dateAtMinute(tuesday, 1230) },
-    { id: 'reading', title: 'Reading', startDateTime: dateAtMinute(wednesday, 1260), endDateTime: dateAtMinute(wednesday, 1305) },
-    { id: 'launch', title: 'Launch window', startDate: tuesday, endDate: addDays(wednesday, 1) },
-    { id: 'offsite', responseStatus: 'declined', title: 'Team offsite', startDate: friday, endDate: addDays(friday, 1) },
+    }, 1, 5, teal),
+    timed('early-walk', 'Morning walk', monday, 420, 465, green),
+    timed('kickoff', 'Project kickoff', monday, 540, 600, blue, 'accepted'),
+    timed('lunch', 'Lunch with Sam', monday, 735, 795, amber),
+    timed('wireframes', 'Sketch onboarding screens', monday, 840, 930, violet),
+    timed('review', 'Design review', tuesday, 630, 690, violet, 'needsAction'),
+    timed('interview', 'Customer interview', tuesday, 810, 855, rose),
+    timed('dinner', 'Dinner', tuesday, 1170, 1230, amber),
+    timed('copy', 'Write release notes', wednesday, 630, 705, blue),
+    timed('planning', 'Sprint planning', wednesday, 720, 810, teal, 'tentative'),
+    timed('swim', 'Lap swim', wednesday, 945, 990, green),
+    timed('reading', 'Reading', wednesday, 1260, 1305, violet),
+    timed('prototype', 'Prototype review', thursday, 645, 705, violet),
+    timed('feedback', 'Customer feedback', thursday, 780, 840, rose),
+    timed('handoff', 'Engineering handoff', thursday, 885, 930, blue),
+    timed('retro', 'Team retrospective', friday, 675, 720, teal),
+    timed('coffee', 'Coffee with Jo', friday, 840, 885, amber),
+    timed('market', 'Farmers market', saturday, 600, 675, green),
+    timed('matinee', 'Cinema matinee', saturday, 840, 945, rose),
+    timed('trail', 'Trail walk', sunday, 555, 645, green),
+    timed('brunch', 'Sunday brunch', sunday, 705, 795, amber),
+    { id: 'launch', title: 'Launch window', startDate: tuesday, endDate: addDays(wednesday, 1), color: blue },
+    { id: 'offsite', title: 'Team offsite', startDate: friday, endDate: saturday, color: teal, responseStatus: 'declined' },
+    { id: 'arts-weekend', title: 'Open studios', startDate: saturday, endDate: addDays(sunday, 1), color: violet },
   ];
 }
 
@@ -262,9 +294,11 @@ function App() {
     if (draft.kind === 'area') {
       setAreas((current) => [...current, { id, title, ...draft.dates }]);
     } else {
+      const palette = Object.values(eventColors);
+      const color = palette[events.length % palette.length];
       const additions = repeat === 'once'
-        ? [{ id, title, ...draft.dates }]
-        : createOccurrences(id, title, draft.dates, repeat === 'weekly' ? 7 : 1, Number(fields.get('count')));
+        ? [{ id, title, color, ...draft.dates }]
+        : createOccurrences(id, title, draft.dates, repeat === 'weekly' ? 7 : 1, Number(fields.get('count')), color);
       setEvents((current) => [...current, ...additions]);
     }
     setStatus(`Added ${title}`);

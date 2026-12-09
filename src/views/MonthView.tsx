@@ -9,8 +9,7 @@ import { EventTitle } from './EventTitle.js';
 import { ResponseIcon } from './ResponseIcon.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
-import { eventElapsedPercent } from './eventDates.js';
-import { EventBlock } from './EventBlock.js';
+import { EventBlock, eventAppearance } from './EventBlock.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
 import { createClockFormat } from './timeDisplay.js';
@@ -214,7 +213,7 @@ export function MonthView({
                             <div
                               className="kona-scheduler__event"
                               key={`preview:${id}`}
-                              style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
+                              style={{ ...style, ...eventAppearance(event, resizePreview?.dates ?? event, now) } as CSSProperties}
                               data-kona-month-span=""
                               data-kona-response={event.responseStatus}
                               data-kona-all-day-resize-preview=""
