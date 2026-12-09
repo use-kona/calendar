@@ -572,6 +572,31 @@
   user-select: none;
 }
 
+.kona-scheduler__event:is([data-drag-preview], [data-kona-move-preview]) {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 6%),
+    0 8px 24px -8px rgb(0 0 0 / 16%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-scheduler__event[data-kona-event] {
+    transition:
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      inset-inline-start 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      inline-size 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .kona-scheduler__event[data-kona-event]:active:not(:focus-visible):not([data-kona-drag-source]):not(:has(.kona-scheduler__resize-handle:active)) {
+    scale: 0.98;
+  }
+
+  .kona-scheduler__event:is([data-drag-preview], [data-kona-move-preview], [data-kona-drag-source='resize'], [data-kona-all-day-resize-preview]) {
+    transition-property: translate, inset-block-start, inset-inline-start, inline-size, block-size, left, width, height, scale;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
 .kona-scheduler__event[data-kona-response='needsAction'] {
   border: 1px dashed var(--kona-event-accent, #548af4);
   background-color: Canvas;

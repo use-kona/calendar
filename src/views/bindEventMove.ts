@@ -143,7 +143,8 @@ export function bindEventMove({
       const view = viewport.getBoundingClientRect();
       const contentTop = targetSurface === 'all-day' ? view.top : header?.getBoundingClientRect().bottom ?? view.top;
       const clip = [contentTop - top, left + width - view.right, top + (height ?? preview.el.offsetHeight) - view.bottom, view.left + gutter - left];
-      preview.el.style.clipPath = `inset(${clip.map((edge) => `${Math.max(0, edge)}px`).join(' ')})`;
+      // Leave room for the shadow while still clipping at the viewport edges.
+      preview.el.style.clipPath = `inset(${clip.map((edge) => `${Math.max(-24, edge)}px`).join(' ')})`;
     }
 
     let time = preview.el.querySelector('small');
