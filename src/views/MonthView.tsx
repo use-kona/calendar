@@ -12,7 +12,7 @@ import { useCurrentMinute } from './useCurrentMinute.js';
 import { EventBlock, eventAppearance } from './EventBlock.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
-import { createClockFormat } from './timeDisplay.js';
+import { createClockFormat, createDurationFormat, createEventTimeFormat } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventMovePreview } from './useEventMovePreview.js';
 import { useRangeCreation } from './useRangeCreation.js';
@@ -38,7 +38,7 @@ export function MonthView({
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarViewProps) {
-  const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
+  const formatEventTime = useMemo(() => createEventTimeFormat(createClockFormat(locale, timeFormat), createDurationFormat(locale)), [locale, timeFormat]);
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = createDatePeriods('week', firstWeekday);
   const anchorFor = (day: ISODate) => periods.indexOf(startOfMonth(day));
@@ -230,7 +230,7 @@ export function MonthView({
                               day={day}
                               surface="month"
                               locale={locale}
-                              clock={clock}
+                              formatEventTime={formatEventTime}
                               style={style}
                               allDayResizeStart={event.startDate === day ? day : undefined}
                               allDayResizeEnd={days[end - 1] === addDays(event.endDate, -1) ? days[end - 1] : undefined}
@@ -255,7 +255,7 @@ export function MonthView({
                             day={day}
                             surface="month"
                             locale={locale}
-                            clock={clock}
+                            formatEventTime={formatEventTime}
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventChange={onEventChange}
                             onEventsChange={onEventsChange}
@@ -285,7 +285,7 @@ export function MonthView({
                                 day={day}
                                 surface="month"
                                 locale={locale}
-                                clock={clock}
+                                formatEventTime={formatEventTime}
                                 onEventChange={onEventChange}
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}

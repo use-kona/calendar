@@ -41,7 +41,7 @@ type CalendarSettings = {
 const defaultCalendarSettings: CalendarSettings = {
   enabled: true,
   hours: { startMinute: 8 * 60, endMinute: 20 * 60 },
-  timeFormat: '12-hour',
+  timeFormat: '24-hour',
   timeZones: [],
 };
 
@@ -51,7 +51,7 @@ function readCalendarSettings(): CalendarSettings {
     if (saved) return {
       enabled: typeof saved.enabled === 'boolean' ? saved.enabled : defaultCalendarSettings.enabled,
       hours: saved.hours && validVisibleHours(saved.hours) ? saved.hours : defaultCalendarSettings.hours,
-      timeFormat: saved.timeFormat === '24-hour' ? '24-hour' : defaultCalendarSettings.timeFormat,
+      timeFormat: saved.timeFormat === '12-hour' ? '12-hour' : defaultCalendarSettings.timeFormat,
       timeZones: Array.isArray(saved.timeZones)
         ? createTimeZoneClocks(undefined, undefined, saved.timeZones.filter((zone) => typeof zone === 'string')).map(({ name }) => name)
         : defaultCalendarSettings.timeZones,

@@ -13,7 +13,7 @@ import { useCurrentMinute } from './useCurrentMinute.js';
 import { EventBlock, eventAppearance } from './EventBlock.js';
 import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay, plannedMinutesOnDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
-import { createClockFormat, createDurationFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
+import { createClockFormat, createDurationFormat, createEventTimeFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventMovePreview } from './useEventMovePreview.js';
@@ -136,6 +136,7 @@ export function DaysView({
     ? `${timePosition(nowMinute, timeHours) * 100}%` : undefined;
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const formatDuration = useMemo(() => createDurationFormat(locale), [locale]);
+  const formatEventTime = createEventTimeFormat(clock, formatDuration);
   const englishWeekdays = clock.resolvedOptions().locale.split('-')[0] === 'en';
   const hourFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC', !!timeFormat), [locale, timeFormat]);
   const clockFormat = useMemo(() => createClockFormat(locale, timeFormat, 'UTC'), [locale, timeFormat]);
@@ -146,7 +147,7 @@ export function DaysView({
   const draft = selection?.dates ?? (creationMode === 'area' ? areaDraft : eventDraft);
   const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
   const timedDraft = draft && 'startDateTime' in draft ? draft : undefined;
-  const draftLabel = timedDraft && clock.formatRange(timedDraft.startDateTime, timedDraft.endDateTime);
+  const draftLabel = timedDraft && formatEventTime(timedDraft);
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
@@ -344,7 +345,7 @@ export function DaysView({
                   allDayIndex={periods.indexAtOrAfter}
                   surface="all-day"
                   locale={locale}
-                  clock={clock}
+                  formatEventTime={formatEventTime}
                   onEventChange={onEventChange}
                   onEventsChange={onEventsChange}
                   selectedEvents={selectedEvents}
@@ -497,7 +498,7 @@ export function DaysView({
                           timeHours={timeHours}
                           style={style}
                           locale={locale}
-                          clock={clock}
+                          formatEventTime={formatEventTime}
                           onEventChange={onEventChange}
                           onEventsChange={onEventsChange}
                           selectedEvents={selectedEvents}

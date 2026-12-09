@@ -4,6 +4,7 @@ import type { ISODate } from '@ui-sdk/core/date';
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
 import { dateAtMinute, eventProgressStyle, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
+import type { TimedEventDates } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
 
@@ -16,7 +17,7 @@ export function bindEventMove({
   day,
   surface,
   allDayIndex,
-  timeFormat,
+  formatEventTime,
   onGroupPreview,
   onMovingChange,
   onFinish,
@@ -27,7 +28,7 @@ export function bindEventMove({
   day: ISODate;
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
-  timeFormat?: Intl.DateTimeFormat;
+  formatEventTime: (dates: TimedEventDates) => string;
   onGroupPreview?: (dates?: KonaCalendarEventDates) => void;
   onMovingChange: (moving: boolean) => void;
   onFinish: (dates?: KonaCalendarEventDates) => void;
@@ -163,8 +164,8 @@ export function bindEventMove({
     if (!time && surface === 'all-day' && targetSurface === 'time') {
       time = preview.el.appendChild(element.ownerDocument.createElement('small'));
     }
-    if (time && timeFormat && 'startDateTime' in drop.placed) {
-      time.textContent = timeFormat.format(drop.placed.startDateTime);
+    if (time && 'startDateTime' in drop.placed) {
+      time.textContent = formatEventTime(drop.placed);
     }
   }
 

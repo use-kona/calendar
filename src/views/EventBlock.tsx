@@ -37,7 +37,7 @@ type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsCh
   event: KonaCalendarEvent;
   day: ISODate;
   surface: EventSurface;
-  clock: Intl.DateTimeFormat;
+  formatEventTime: (dates: TimedEventDates) => string;
   now: Date | undefined;
   timeHours?: KonaCalendarVisibleHours;
   period?: number;
@@ -66,7 +66,7 @@ export function EventBlock({
   event,
   day,
   surface,
-  clock,
+  formatEventTime,
   now,
   timeHours = fullDayHours,
   period,
@@ -103,10 +103,7 @@ export function EventBlock({
   const endMinute = timedEvent && timedEvent.endDateTime < dayEnd ? minuteOfDay(timedEvent.endDateTime) : minutesPerDay;
   const resizeStart = (canResizeTime && showTime && startMinute >= timeHours.startMinute) || (canResizeAllDay && !!allDayResizeStart);
   const resizeEnd = (canResizeTime && timedEvent.endDateTime <= dayEnd && endMinute <= timeHours.endMinute) || (canResizeAllDay && !!allDayResizeEnd);
-  const time = showTime ? clock.format(timedEvent.startDateTime) : undefined;
-  const displayTime = surface !== 'month' && (resizeDraft
-    ? clock.formatRange(resizeDraft.startDateTime, resizeDraft.endDateTime)
-    : time);
+  const time = timedEvent && formatEventTime(resizeDraft ?? timedEvent);
   const span = timedEvent && surface === 'time'
     ? clipTimeSpan(timedEventSpan(resizeDraft ?? timedEvent, dayStart, dayEnd), timeHours) : undefined;
   const compact = !!span && span.end - span.start < eventTimeStep * 2;
@@ -202,7 +199,7 @@ export function EventBlock({
       day,
       surface,
       allDayIndex,
-      timeFormat: clock,
+      formatEventTime,
       onGroupPreview: group.length > 1 ? (dates) => move.previewGroup(event, group, dates) : undefined,
       onMovingChange: (active) => move.setMovingIds(active
         ? new Set(group.length ? group.map((member) => member.id) : [event.id]) : undefined),
@@ -325,6 +322,7 @@ export function EventBlock({
       data-kona-all-day-resize-source={allDayResizeSource ? '' : undefined}
       data-compact={compact ? '' : undefined}
       aria-label={[event.title, dateLabel, time, event.recurringEventId && 'Recurring event', event.responseStatus && responseLabels[event.responseStatus]].filter(Boolean).join(', ')}
+      title={time}
       aria-description={instructions}
       aria-pressed={selected}
       aria-keyshortcuts="Alt+Enter"
@@ -337,7 +335,7 @@ export function EventBlock({
       }}
     >
       <EventTitle event={event} />
-      {displayTime && !compact && <small>{displayTime}</small>}
+      {surface === 'time' && !compact && time && <small>{time}</small>}
       <ResponseIcon status={event.responseStatus} />
       {resizeStart && (
         <span className="kona-scheduler__resize-handle" data-kona-resize-edge="start" aria-hidden="true" onPointerDown={(press) => startResize(press, 'start')} />
