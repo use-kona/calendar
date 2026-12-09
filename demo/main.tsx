@@ -1,11 +1,12 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
+import { Menu, MenuContent, MenuContextTrigger, MenuItem } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
-import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
+import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
@@ -198,6 +199,10 @@ function positionCreationDialog(dialog: HTMLDialogElement) {
   }
 }
 
+type DemoMenuTarget =
+  | { kind: 'event'; actions: KonaCalendarEventMenuActions }
+  | { kind: 'area'; area: KonaCalendarArea };
+
 type CreationDraft =
   | { kind: 'event'; dates: KonaCalendarEventDates }
   | { kind: 'area'; dates: KonaCalendarAreaDates };
@@ -388,32 +393,58 @@ function App() {
           ))}
         </SegmentedControl>
       </div>
-      <KonaCalendar
-        key={calendarKey}
-        view={view}
-        date={date}
-        locale={locale}
-        weekStartsOn={weekStartsOn}
-        events={events}
-        creationMode={creationMode}
-        eventDraft={draft?.kind === 'event' ? draft.dates : undefined}
-        areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
-        areas={areas}
-        visibleHours={settings.enabled ? settings.hours : undefined}
-        timeFormat={timeFormat}
-        timeZones={calendarTimeZones}
-        onDateChange={setDate}
-        onVisibleRangeChange={updateVisibleRange}
-        onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
-        onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
-        onEventsChange={changeEvents}
-        onEventDelete={(event, _scope, occurrences) => {
-          const ids = new Set(occurrences.map(item => item.id));
-          setEvents(current => current.filter(item => !ids.has(item.id)));
-          setStatus(ids.size === 1 ? `Deleted ${event.title}` : `${ids.size} events deleted`);
-        }}
-        onEventSelect={(event) => setStatus(event.title)}
-      />
+      <Menu>
+        <KonaCalendar
+          key={calendarKey}
+          view={view}
+          date={date}
+          locale={locale}
+          weekStartsOn={weekStartsOn}
+          events={events}
+          creationMode={creationMode}
+          eventDraft={draft?.kind === 'event' ? draft.dates : undefined}
+          areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
+          areas={areas}
+          visibleHours={settings.enabled ? settings.hours : undefined}
+          timeFormat={timeFormat}
+          timeZones={calendarTimeZones}
+          onDateChange={setDate}
+          onVisibleRangeChange={updateVisibleRange}
+          onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
+          onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
+          onEventsChange={changeEvents}
+          onEventDelete={(event, _scope, occurrences) => {
+            const ids = new Set(occurrences.map(item => item.id));
+            setEvents(current => current.filter(item => !ids.has(item.id)));
+            setStatus(ids.size === 1 ? `Deleted ${event.title}` : `${ids.size} events deleted`);
+          }}
+          renderEventContextMenu={(_event, trigger, actions) => (
+            <MenuContextTrigger payload={{ kind: 'event', actions } satisfies DemoMenuTarget} render={trigger} />
+          )}
+          renderAreaContextMenu={(area, trigger) => (
+            <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
+          )}
+          onEventSelect={(event) => setStatus(event.title)}
+        />
+        <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
+          {({ payload }) => {
+            if (!payload) return null;
+            if (payload.kind === 'area') {
+              const { area } = payload;
+              return (
+                <MenuItem value="delete-area" destructive onSelect={() => {
+                  setAreas(current => current.filter(item => item.id !== area.id));
+                  setStatus(`Deleted ${area.title}`);
+                }}>Delete area</MenuItem>
+              );
+            }
+            const { deleteEvent } = payload.actions;
+            return deleteEvent && (
+              <MenuItem value="delete" destructive onSelect={deleteEvent}>Delete event</MenuItem>
+            );
+          }}
+        </MenuContent>
+      </Menu>
       <output>
         {typeof status === 'string' ? status : (
           status.end

@@ -9,6 +9,7 @@ export type {
   KonaCalendarEvent,
   KonaCalendarEventChange,
   KonaCalendarEventDates,
+  KonaCalendarEventMenuActions,
   KonaCalendarProps,
   KonaCalendarRecurrenceScope,
   KonaCalendarResponseStatus,

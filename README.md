@@ -16,7 +16,31 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. The calendar sends the changes for matching supplied instances through the usual change callbacks. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. To update a server-backed series, supply `onRecurringEventChange(dates, event, scope)` alongside your usual edit handlers. It receives the original occurrence and a scope of `this`, `following`, or `all` so the provider can update unloaded instances too. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
-Pass `onEventDelete(event, scope, occurrences)` to enable the **Delete event** context-menu action. Right-click an event or focus it and press Shift+F10. A single event is deleted immediately. Recurring events open the same scope picker used for edits. Escape or an outside click cancels. Remove the supplied `occurrences` from your controlled events array, or use the anchor `event` and `scope` to persist the deletion on a provider that also owns unloaded occurrences.
+### Event and area context menus
+
+Supply `renderEventContextMenu(event, trigger, actions)` and/or `renderAreaContextMenu(area, trigger)` on `KonaCalendar`. Each renderer receives the calendar element for that occurrence or area segment. Compose your menu trigger onto that element to preserve its layout, ref, and existing interactions. The calendar forwards Shift+F10 and the Context Menu key as a `contextmenu` event on the focused trigger. Omitting a renderer leaves the browser’s native context menu available.
+
+For example, with a menu component that accepts a trigger element and payload:
+
+```tsx
+<Menu>
+  <KonaCalendar
+    {...calendarProps}
+    renderEventContextMenu={(event, trigger) => (
+      <MenuContextTrigger render={trigger} payload={event} />
+    )}
+  />
+  <MenuContent<KonaCalendarEvent> aria-label="Event actions">
+    {({ payload }) => payload && (
+      <MenuItem value="edit" onSelect={() => openEditor(payload)}>Edit event</MenuItem>
+    )}
+  </MenuContent>
+</Menu>
+```
+
+The example uses menu components from `@ui-sdk/react/menu`. [The demo](./demo/main.tsx) shows both renderers sharing one menu with different items for events and areas.
+
+Pass `onEventDelete(event, scope, occurrences)` to make `actions.deleteEvent` available to your event menu. Right-click an event or focus it and press Shift+F10. A single event is deleted immediately. Recurring events open the same scope picker used for edits. Escape or an outside click cancels. Remove the supplied `occurrences` from your controlled events array, or use the anchor `event` and `scope` to persist the deletion on a provider that also owns unloaded occurrences.
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 

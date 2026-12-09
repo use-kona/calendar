@@ -35,6 +35,7 @@ export function DaysView({
   eventDraft,
   areas = emptyAreas,
   areaDraft,
+  renderAreaContextMenu,
   onAreaCreate,
   visibleHours,
   timeFormat,
@@ -45,7 +46,7 @@ export function DaysView({
   onEventChange,
   onEventsChange,
   onEventSelect,
-  onEventDelete,
+  renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarDaysViewProps) {
@@ -350,7 +351,7 @@ export function DaysView({
                   onEventChange={onEventChange}
                   onEventsChange={onEventsChange}
                   selectedEvents={selectedEvents}
-                  onEventDelete={onEventDelete}
+                  renderEventContextMenu={renderEventContextMenu}
                   onEventSelect={onEventSelect}
                   selectedEventIds={selectedEventIds}
                   onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -462,7 +463,8 @@ export function DaysView({
                     return (
                       <AreaBlock
                         key={id}
-                        title={area.title}
+                        area={area}
+                        renderAreaContextMenu={renderAreaContextMenu}
                         description={`${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`}
                         style={style}
                         tabbable={tabbable}
@@ -504,7 +506,7 @@ export function DaysView({
                           onEventChange={onEventChange}
                           onEventsChange={onEventsChange}
                           selectedEvents={selectedEvents}
-                          onEventDelete={onEventDelete}
+                          renderEventContextMenu={renderEventContextMenu}
                           onEventSelect={onEventSelect}
                           selectedEventIds={selectedEventIds}
                           onSelectedEventIdsChange={onSelectedEventIdsChange}

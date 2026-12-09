@@ -2,7 +2,7 @@ import { keepFocus } from '@ui-sdk/core';
 import { addDays, formatDate, formatDateRange } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { MenuContextTrigger } from '@ui-sdk/react/menu';
+import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarResponseStatus, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
@@ -35,7 +35,7 @@ const responseLabels = {
   accepted: 'Accepted',
 } satisfies Record<KonaCalendarResponseStatus, string>;
 
-type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventDelete' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
+type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'renderEventContextMenu' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: KonaCalendarEvent;
   day: ISODate;
   surface: EventSurface;
@@ -79,7 +79,7 @@ export function EventBlock({
   onEventsChange,
   selectedEvents,
   onEventSelect,
-  onEventDelete,
+  renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
   nextDay,
@@ -216,12 +216,7 @@ export function EventBlock({
   }
 
   function moveWithKeyboard(keyPress: KeyboardEvent<HTMLElement>) {
-    if (onEventDelete && (keyPress.key === 'ContextMenu' || (keyPress.shiftKey && keyPress.key === 'F10'))) {
-      keyPress.preventDefault();
-      keyPress.stopPropagation();
-      keyPress.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-      return;
-    }
+    if (renderEventContextMenu && openContextMenuWithKeyboard(keyPress)) return;
     if (keyPress.altKey && keyPress.key === 'Enter' && onSelectedEventIdsChange) {
       keyPress.preventDefault();
       keyPress.stopPropagation();
@@ -338,7 +333,7 @@ export function EventBlock({
       title={time}
       aria-description={instructions}
       aria-pressed={selected}
-      aria-keyshortcuts={onEventDelete ? 'Alt+Enter Shift+F10' : 'Alt+Enter'}
+      aria-keyshortcuts={renderEventContextMenu ? 'Alt+Enter Shift+F10' : 'Alt+Enter'}
       onPointerDown={startDrag}
       onKeyDown={moveWithKeyboard}
       onClick={(click) => {
@@ -363,5 +358,5 @@ export function EventBlock({
       )}
     </Button>
   );
-  return onEventDelete && !movePreview ? <MenuContextTrigger payload={event.id} render={button} /> : button;
+  return renderEventContextMenu && !movePreview ? renderEventContextMenu(event, button) : button;
 }

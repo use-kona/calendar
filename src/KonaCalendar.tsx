@@ -1,6 +1,5 @@
 import type { ISODate } from '@ui-sdk/core/date';
-import { Menu, MenuContent, MenuItem } from '@ui-sdk/react/menu';
-import type { ComponentType } from 'react';
+import type { ComponentType, HTMLAttributes, ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 import { DaysView as DefaultDaysView } from './views/DaysView.js';
 import { MonthView as DefaultMonthView } from './views/MonthView.js';
@@ -59,6 +58,13 @@ export type KonaCalendarArea = KonaCalendarAreaDates & {
   color?: string;
 };
 
+type ContextMenuTrigger = ReactElement<HTMLAttributes<HTMLElement>>;
+
+export interface KonaCalendarEventMenuActions {
+  /** Uses the recurrence scope picker when appropriate. */
+  deleteEvent?: () => void;
+}
+
 export interface KonaCalendarVisibleRange {
   start: ISODate;
   end: ISODate;
@@ -90,6 +96,7 @@ export interface KonaCalendarViewProps {
   onEventChange?: (dates: KonaCalendarEventDates, event: KonaCalendarEvent) => void;
   onEventsChange?: (changes: readonly KonaCalendarEventChange[]) => void;
   onEventDelete?: (event: KonaCalendarEvent) => void;
+  renderEventContextMenu?: (event: KonaCalendarEvent, trigger: ContextMenuTrigger) => ReactElement;
   onEventSelect?: (event: KonaCalendarEvent) => void;
   selectedEventIds?: ReadonlySet<string>;
   onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
@@ -99,6 +106,7 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   view: keyof typeof daysCountByView;
   daysCount: (typeof daysCountByView)[keyof typeof daysCountByView];
   areas?: readonly KonaCalendarArea[];
+  renderAreaContextMenu?: (area: KonaCalendarArea, trigger: ContextMenuTrigger) => ReactElement;
   areaDraft?: KonaCalendarAreaDates;
   onAreaCreate?: (dates: KonaCalendarAreaDates) => void;
   visibleHours?: KonaCalendarVisibleHours;
@@ -106,13 +114,14 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   timeZones?: readonly KonaCalendarTimeZone[];
 }
 
-export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'events' | 'view' | 'daysCount' | 'onEventDelete'> {
+export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'events' | 'view' | 'daysCount' | 'onEventDelete' | 'renderEventContextMenu'> {
   view: KonaCalendarView;
   events?: readonly KonaCalendarEvent[];
   /** Remove the matching loaded occurrences, or persist the anchor and scope on a provider. */
   onEventDelete?: (event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope, occurrences: readonly KonaCalendarEvent[]) => void;
   /** Persist a scoped edit on the provider, including occurrences outside the loaded range. */
   onRecurringEventChange?: (dates: KonaCalendarEventDates, event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope) => void;
+  renderEventContextMenu?: (event: KonaCalendarEvent, trigger: ContextMenuTrigger, actions: KonaCalendarEventMenuActions) => ReactElement;
   views?: {
     days?: ComponentType<KonaCalendarDaysViewProps>;
     month?: ComponentType<KonaCalendarViewProps>;
@@ -122,7 +131,7 @@ export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'even
 
 export function KonaCalendar({
   view, views, events = emptyEvents, areas, areaDraft, onAreaCreate, visibleHours, timeZones, className,
-  selectedEventIds, onSelectedEventIdsChange, onRecurringEventChange, onEventDelete, ...viewProps
+  selectedEventIds, onSelectedEventIdsChange, onRecurringEventChange, onEventDelete, renderEventContextMenu, renderAreaContextMenu, ...viewProps
 }: KonaCalendarProps) {
   const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
   const selection = selectedEventIds ?? localSelection;
@@ -130,7 +139,6 @@ export function KonaCalendar({
     if (selectedEventIds === undefined) setLocalSelection(ids);
     onSelectedEventIdsChange?.(ids);
   }
-  const selectionProps = { selectedEventIds: selection, onSelectedEventIdsChange: changeSelection };
   const { edits, picker, preview: editPreview } = useRecurringEdits(events, viewProps, onRecurringEventChange);
   const [deletion, setDeletion] = useState<{ id: string; scope?: KonaCalendarRecurrenceScope }>();
   const pendingDelete = deletion && events.find(event => event.id === deletion.id);
@@ -155,6 +163,10 @@ export function KonaCalendar({
     else confirmDelete(event, 'this');
   }
   const deleteEvent = onEventDelete ? requestDelete : undefined;
+  const renderEventMenu: KonaCalendarViewProps['renderEventContextMenu'] = renderEventContextMenu &&
+    ((event, trigger) => renderEventContextMenu(event, trigger, {
+      deleteEvent: deleteEvent && (() => deleteEvent(event)),
+    }));
   const scopePicker = pendingDelete && onEventDelete ? {
     event: pendingDelete,
     action: 'Delete' as const,
@@ -170,6 +182,14 @@ export function KonaCalendar({
   const viewEdits = customView && deletePreview
     ? { ...edits, events: edits.events.filter(event => !deletePreview.eventIds.has(event.id)) }
     : edits;
+  const sharedViewProps = {
+    ...viewProps,
+    ...viewEdits,
+    selectedEventIds: selection,
+    onSelectedEventIdsChange: changeSelection,
+    onEventDelete: deleteEvent,
+    renderEventContextMenu: renderEventMenu,
+  };
   return (
     <div
       className={className ? `kona-scheduler ${className}` : 'kona-scheduler'}
@@ -187,23 +207,24 @@ export function KonaCalendar({
         changeSelection(new Set());
       }}
     >
-      <Menu>
-        <RecurrencePreviewContext.Provider value={deletePreview ?? editPreview}>
-          {view === KonaCalendarView.Month ? (
-            <MonthView key={view} {...viewProps} {...selectionProps} {...viewEdits} onEventDelete={deleteEvent} />
-          ) : (
-            <DaysView key={view} {...viewProps} {...selectionProps} {...viewEdits} onEventDelete={deleteEvent} areas={areas} areaDraft={areaDraft} onAreaCreate={onAreaCreate} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
-          )}
-        </RecurrencePreviewContext.Provider>
-        <MenuContent<string> className="kona-scheduler__event-menu" aria-label="Event actions">
-          {({ payload }) => (
-            <MenuItem value="delete" destructive onSelect={() => {
-              const event = events.find(item => item.id === payload);
-              if (event) deleteEvent?.(event);
-            }}>Delete event</MenuItem>
-          )}
-        </MenuContent>
-      </Menu>
+      <RecurrencePreviewContext.Provider value={deletePreview ?? editPreview}>
+        {view === KonaCalendarView.Month ? (
+          <MonthView key={view} {...sharedViewProps} />
+        ) : (
+          <DaysView
+            key={view}
+            {...sharedViewProps}
+            view={view}
+            daysCount={daysCountByView[view]}
+            areas={areas}
+            areaDraft={areaDraft}
+            onAreaCreate={onAreaCreate}
+            renderAreaContextMenu={renderAreaContextMenu}
+            visibleHours={visibleHours}
+            timeZones={timeZones}
+          />
+        )}
+      </RecurrencePreviewContext.Provider>
       {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}
     </div>
   );

@@ -35,7 +35,7 @@ export function MonthView({
   onEventChange,
   onEventsChange,
   onEventSelect,
-  onEventDelete,
+  renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarViewProps) {
@@ -240,7 +240,7 @@ export function MonthView({
                               onEventChange={onEventChange}
                               onEventsChange={onEventsChange}
                               selectedEvents={selectedEvents}
-                              onEventDelete={onEventDelete}
+                              renderEventContextMenu={renderEventContextMenu}
                               onEventSelect={onEventSelect}
                               selectedEventIds={selectedEventIds}
                               onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -262,7 +262,7 @@ export function MonthView({
                             onEventChange={onEventChange}
                             onEventsChange={onEventsChange}
                             selectedEvents={selectedEvents}
-                            onEventDelete={onEventDelete}
+                            renderEventContextMenu={renderEventContextMenu}
                             onEventSelect={onEventSelect}
                             selectedEventIds={selectedEventIds}
                             onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -298,7 +298,7 @@ export function MonthView({
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}
                                 move={move}
-                                onEventDelete={onEventDelete}
+                                renderEventContextMenu={renderEventContextMenu}
                                 onEventSelect={onEventSelect}
                                 selectedEventIds={selectedEventIds}
                                 onSelectedEventIdsChange={onSelectedEventIdsChange}

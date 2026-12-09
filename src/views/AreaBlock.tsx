@@ -1,14 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import type { KonaCalendarArea, KonaCalendarDaysViewProps } from '../KonaCalendar.js';
+import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
 
-interface AreaBlockProps {
-  title: string;
+interface AreaBlockProps extends Pick<KonaCalendarDaysViewProps, 'renderAreaContextMenu'> {
+  area: KonaCalendarArea;
   description: string;
   style: CSSProperties;
   tabbable: boolean;
 }
 
-export function AreaBlock({ title, description, style, tabbable }: AreaBlockProps) {
+export function AreaBlock({ area, description, style, tabbable, renderAreaContextMenu }: AreaBlockProps) {
   const stripeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -73,13 +75,15 @@ export function AreaBlock({ title, description, style, tabbable }: AreaBlockProp
     };
   }, [showLabel, style]);
 
-  return (
+  const stripe = (
     <div
       className="kona-scheduler__area"
       ref={stripeRef}
       style={style}
       role="img"
       aria-label={description}
+      aria-keyshortcuts={renderAreaContextMenu ? 'Shift+F10' : undefined}
+      onKeyDown={renderAreaContextMenu && openContextMenuWithKeyboard}
       tabIndex={tabbable ? 0 : -1}
       onPointerEnter={(event) => {
         if (event.pointerType !== 'touch' && event.buttons === 0) setHovered(true);
@@ -88,7 +92,8 @@ export function AreaBlock({ title, description, style, tabbable }: AreaBlockProp
       onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
       onBlur={() => setFocused(false)}
     >
-      {showLabel && <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">{title}</span>}
+      {showLabel && <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">{area.title}</span>}
     </div>
   );
+  return renderAreaContextMenu ? renderAreaContextMenu(area, stripe) : stripe;
 }
