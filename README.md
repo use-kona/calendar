@@ -16,6 +16,19 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving an unselected occurrence or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. Handle edits in `onEventsChange(changes)`. For each entry, check `event.recurringEventId` to decide whether to update a series or a single event. For a series, use the anchor occurrence and the chosen scope (`this`, `following`, or `all`) to persist the operation once, including occurrences outside the loaded range. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
+### Event details on click
+
+Use `onEventSelect` to open your app’s own event details popup. Clicking an event or activating its button with Enter or Space passes the occurrence and the activated element, including in the Month overflow list. The element anchors the popup to the exact segment the user clicked. Custom views can supply it as the optional second argument.
+
+```tsx
+<KonaCalendar
+  {...calendarProps}
+  onEventSelect={(event, anchor) => openEventDetails({ event, anchor })}
+/>
+```
+
+Your app implements `openEventDetails` and controls what the popup shows. [The demo](./demo/main.tsx) uses a shared popover for timed and all-day events.
+
 ### Event and area context menus
 
 Supply `renderEventContextMenu(event, trigger, actions)` and/or `renderAreaContextMenu(area, trigger)` on `KonaCalendar`. Each renderer receives the calendar element for that occurrence or area segment. Compose your menu trigger onto that element to preserve its layout, ref, and existing interactions. The calendar forwards Shift+F10 and the Context Menu key as a `contextmenu` event on the focused trigger. Omitting a renderer leaves the browser’s native context menu available.

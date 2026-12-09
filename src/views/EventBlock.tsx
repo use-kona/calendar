@@ -329,7 +329,7 @@ export function EventBlock({
       onClick={(click) => {
         click.stopPropagation();
         if (click.altKey) toggleSelection();
-        else onEventSelect?.(event);
+        else onEventSelect?.(event, click.currentTarget);
       }}
     >
       <EventTitle event={event} />

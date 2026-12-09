@@ -1,6 +1,7 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { Menu, MenuContent, MenuContextTrigger, MenuItem, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@ui-sdk/react/menu';
+import { createPopoverController, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle } from '@ui-sdk/react/popover';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -206,6 +207,13 @@ const attendanceOptions = [
   ['declined', 'No'],
 ] as const;
 
+const responseLabels = {
+  accepted: 'Accepted',
+  tentative: 'Tentatively accepted',
+  declined: 'Declined',
+  needsAction: 'Awaiting your response',
+} satisfies Record<KonaCalendarResponseStatus, string>;
+
 type DemoMenuTarget =
   | { kind: 'event'; event: KonaCalendarEvent; actions: KonaCalendarEventMenuActions }
   | { kind: 'area'; area: KonaCalendarArea };
@@ -218,6 +226,7 @@ function App() {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
+  const [eventInfo] = useState(() => createPopoverController<KonaCalendarEvent>());
   const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
   const [draft, setDraft] = useState<CreationDraft>();
   const [repeat, setRepeat] = useState('once');
@@ -246,10 +255,12 @@ function App() {
   const updateVisibleRange = useCallback((range: KonaCalendarVisibleRange) => {
     setVisible({ view, range });
   }, [view]);
-  const draftRange = draftDates && ('startDate' in draftDates
-    ? formatDateRange(draftDates.startDate, addDays(draftDates.endDate, -1), locale)
-    : new Intl.DateTimeFormat(locale, { ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short' })
-      .formatRange(draftDates.startDateTime, draftDates.endDateTime));
+  function formatRange(dates: KonaCalendarEventDates) {
+    return 'startDate' in dates
+      ? formatDateRange(dates.startDate, addDays(dates.endDate, -1), locale)
+      : new Intl.DateTimeFormat(locale, { ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short' })
+        .formatRange(dates.startDateTime, dates.endDateTime);
+  }
 
   useLayoutEffect(() => {
     const dialog = creationDialog.current;
@@ -433,7 +444,7 @@ function App() {
           renderAreaContextMenu={(area, trigger) => (
             <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
           )}
-          onEventSelect={(event) => setStatus(event.title)}
+          onEventSelect={(event, anchor) => { void eventInfo.open({ payload: event, anchor }); }}
         />
         <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
           {({ payload }) => {
@@ -483,6 +494,21 @@ function App() {
           }}
         </MenuContent>
       </Menu>
+      <Popover controller={eventInfo}>
+        <PopoverContent<KonaCalendarEvent> className="demo-event-info" align="start" sideOffset={6}>
+          {({ payload: event }) => event && (
+            <>
+              <PopoverTitle>{event.title}</PopoverTitle>
+              <PopoverClose aria-label="Close event details">×</PopoverClose>
+              <PopoverDescription>
+                {formatRange(event)}{'startDate' in event && ' · All day'}
+              </PopoverDescription>
+              {event.recurringEventId && <p>Recurring event</p>}
+              {event.responseStatus && <p>{responseLabels[event.responseStatus]}</p>}
+            </>
+          )}
+        </PopoverContent>
+      </Popover>
       <output>
         {typeof status === 'string' ? status : (
           status.end
@@ -563,7 +589,7 @@ function App() {
         {draft && (
           <form onSubmit={saveDraft}>
             <h2 id="demo-event-title">New {draft.kind}</h2>
-            <p id="demo-event-range">{draftRange}</p>
+            <p id="demo-event-range">{formatRange(draft.dates)}</p>
             <label>
               {draft.kind === 'area' ? 'Area title' : 'Event title'}
               <input name="title" required pattern=".*\S.*" />

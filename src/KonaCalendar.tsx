@@ -107,7 +107,8 @@ export interface KonaCalendarViewProps {
   onEventsChange?: (changes: readonly KonaCalendarOccurrenceChange[], gesture?: 'move' | 'resize') => void;
   onEventsDelete?: (deletions: readonly KonaCalendarEventDeletion[]) => void;
   renderEventContextMenu?: (event: KonaCalendarEvent, trigger: ContextMenuTrigger) => ReactElement;
-  onEventSelect?: (event: KonaCalendarEvent) => void;
+  /** Built-in views pass the activated event element as an anchor for app-owned UI. */
+  onEventSelect?: (event: KonaCalendarEvent, anchor?: HTMLElement) => void;
   selectedEventIds?: ReadonlySet<string>;
   onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
 }
