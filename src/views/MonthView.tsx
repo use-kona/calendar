@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/r
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarViewProps } from '../KonaCalendar.js';
+import { ResponseIcon } from './ResponseIcon.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
 import { eventElapsedPercent } from './eventDates.js';
@@ -214,10 +215,12 @@ export function MonthView({
                               key={`preview:${id}`}
                               style={{ ...style, '--kona-event-elapsed': eventElapsedPercent(resizePreview?.dates ?? event, now) } as CSSProperties}
                               data-kona-month-span=""
+                              data-kona-response={event.responseStatus}
                               data-kona-all-day-resize-preview=""
                               aria-hidden="true"
                             >
                               <span>{event.title}</span>
+                              <ResponseIcon status={event.responseStatus} />
                             </div>
                           ) : (
                             <EventBlock

@@ -549,6 +549,27 @@
   user-select: none;
 }
 
+.kona-scheduler__event[data-kona-response='needsAction'] {
+  border: 1px dashed var(--kona-event-accent, #548af4);
+  background-color: Canvas;
+}
+
+.kona-scheduler__event[data-kona-response='tentative'] {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    color-mix(in srgb, Canvas 60%, transparent) 5px 10px
+  );
+}
+
+.kona-scheduler__event[data-kona-response='declined'] {
+  background-color: color-mix(in srgb, var(--kona-event-accent, #548af4) 8%, Canvas);
+}
+
+.kona-scheduler__event[data-kona-response='declined'] > span:first-child {
+  text-decoration: line-through;
+}
+
 .kona-scheduler__event::before {
   content: '';
   position: absolute;
@@ -572,6 +593,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.kona-scheduler__event[data-kona-response] > :is(span:first-child, small) {
+  margin-inline-end: 0.875rem;
+}
+
+.kona-scheduler__response-icon {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  max-height: calc(100% - 4px);
+  pointer-events: none;
 }
 
 .kona-scheduler__event[data-draggable] {

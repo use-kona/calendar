@@ -11,6 +11,10 @@ export type AllDayEventDates = Extract<KonaCalendarEventDates, { startDate: ISOD
 export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
 
+export function withEventDates({ id, title, responseStatus }: KonaCalendarEvent, dates: KonaCalendarEventDates): KonaCalendarEvent {
+  return { id, title, responseStatus, ...dates };
+}
+
 export function snapEventMinute(minute: number) {
   return Math.round(minute / eventTimeStep) * eventTimeStep;
 }

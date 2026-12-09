@@ -25,9 +25,13 @@ export type KonaCalendarEventDates =
   | { startDate: ISODate; endDate: ISODate }
   | { startDateTime: Date; endDateTime: Date };
 
+export type KonaCalendarResponseStatus = 'needsAction' | 'tentative' | 'declined' | 'accepted';
+
 export type KonaCalendarEvent = KonaCalendarEventDates & {
   id: string;
   title: string;
+  /** The current attendee's RSVP, when supplied by the calendar provider. */
+  responseStatus?: KonaCalendarResponseStatus;
 };
 
 export type KonaCalendarEventChange = { event: KonaCalendarEvent; dates: KonaCalendarEventDates };

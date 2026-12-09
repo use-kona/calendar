@@ -4,7 +4,8 @@ import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
-import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarResponseStatus, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
+import { ResponseIcon } from './ResponseIcon.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
 import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
@@ -23,6 +24,13 @@ import {
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
 import type { EventMovePreview } from './useEventMovePreview.js';
+
+const responseLabels = {
+  needsAction: 'Awaiting your response',
+  tentative: 'Tentatively accepted',
+  declined: 'Declined',
+  accepted: 'Accepted',
+} satisfies Record<KonaCalendarResponseStatus, string>;
 
 type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsChange' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: KonaCalendarEvent;
@@ -297,6 +305,7 @@ export function EventBlock({
       inert={movePreview}
       data-kona-move-preview={movePreview ? event.id : undefined}
       data-kona-event={movePreview ? undefined : event.id}
+      data-kona-response={event.responseStatus}
       data-kona-event-day={day}
       data-kona-period={period}
       data-draggable={onEventChange ? '' : undefined}
@@ -306,7 +315,7 @@ export function EventBlock({
       data-kona-all-day-resizable={canResizeAllDay ? '' : undefined}
       data-kona-all-day-resize-source={allDayResizeSource ? '' : undefined}
       data-compact={compact ? '' : undefined}
-      aria-label={[event.title, dateLabel, time].filter(Boolean).join(', ')}
+      aria-label={[event.title, dateLabel, time, event.responseStatus && responseLabels[event.responseStatus]].filter(Boolean).join(', ')}
       aria-description={instructions}
       aria-pressed={selected}
       aria-keyshortcuts="Alt+Enter"
@@ -320,6 +329,7 @@ export function EventBlock({
     >
       <span>{event.title}</span>
       {displayTime && !compact && <small>{displayTime}</small>}
+      <ResponseIcon status={event.responseStatus} />
       {resizeStart && (
         <span className="kona-scheduler__resize-handle" data-kona-resize-edge="start" aria-hidden="true" onPointerDown={(press) => startResize(press, 'start')} />
       )}

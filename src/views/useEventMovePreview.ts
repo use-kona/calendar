@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
-import { groupMoveChanges } from './eventDates.js';
+import { groupMoveChanges, withEventDates } from './eventDates.js';
 
 export function useEventMovePreview() {
   const [movingIds, setMovingIds] = useState<ReadonlySet<string>>();
@@ -15,8 +15,8 @@ export function useEventMovePreview() {
     const placements = new Map(changes.map(({ event, dates }) => [event.id, dates]));
     // Include members that stay in place, such as an all-day event during a time-only move.
     setPreview(new Map(group.map((member) => {
-      const { id, title } = member;
-      return [id, { id, title, ...(placements.get(id) ?? member) }];
+      const dates = placements.get(member.id);
+      return [member.id, dates ? withEventDates(member, dates) : { ...member }];
     })));
   }
 

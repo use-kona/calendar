@@ -6,7 +6,7 @@ import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
-import { dateAtMinute, minutesPerDay } from '../src/views/eventDates.js';
+import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
 import './demo.css';
@@ -80,14 +80,14 @@ function createDemoEvents(date: string): KonaCalendarEvent[] {
 
   return [
     { id: 'early-walk', title: 'Morning walk', startDateTime: dateAtMinute(monday, 420), endDateTime: dateAtMinute(monday, 465) },
-    { id: 'kickoff', title: 'Project kickoff', startDateTime: dateAtMinute(monday, 540), endDateTime: dateAtMinute(monday, 600) },
+    { id: 'kickoff', responseStatus: 'accepted', title: 'Project kickoff', startDateTime: dateAtMinute(monday, 540), endDateTime: dateAtMinute(monday, 600) },
     { id: 'check-in', title: 'Team check-in', startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615) },
-    { id: 'review', title: 'Design review', startDateTime: dateAtMinute(tuesday, 630), endDateTime: dateAtMinute(tuesday, 690) },
-    { id: 'planning', title: 'Sprint planning', startDateTime: dateAtMinute(wednesday, 720), endDateTime: dateAtMinute(wednesday, 810) },
+    { id: 'review', responseStatus: 'needsAction', title: 'Design review', startDateTime: dateAtMinute(tuesday, 630), endDateTime: dateAtMinute(tuesday, 690) },
+    { id: 'planning', responseStatus: 'tentative', title: 'Sprint planning', startDateTime: dateAtMinute(wednesday, 720), endDateTime: dateAtMinute(wednesday, 810) },
     { id: 'dinner', title: 'Dinner', startDateTime: dateAtMinute(tuesday, 1170), endDateTime: dateAtMinute(tuesday, 1230) },
     { id: 'reading', title: 'Reading', startDateTime: dateAtMinute(wednesday, 1260), endDateTime: dateAtMinute(wednesday, 1305) },
     { id: 'launch', title: 'Launch window', startDate: tuesday, endDate: addDays(wednesday, 1) },
-    { id: 'offsite', title: 'Team offsite', startDate: friday, endDate: addDays(friday, 1) },
+    { id: 'offsite', responseStatus: 'declined', title: 'Team offsite', startDate: friday, endDate: addDays(friday, 1) },
   ];
 }
 
@@ -212,7 +212,7 @@ function App() {
     const updated = new Map(changes.map(({ event, dates }) => [event.id, dates]));
     setEvents((current) => current.map((item) => {
       const dates = updated.get(item.id);
-      return dates ? { id: item.id, title: item.title, ...dates } : item;
+      return dates ? withEventDates(item, dates) : item;
     }));
     if (changes.length > 1) {
       setStatus(`${changes.length} events moved`);
