@@ -3,14 +3,14 @@ import type { CSSProperties } from 'react';
 import type { KonaCalendarArea, KonaCalendarDaysViewProps } from '../KonaCalendar.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
 
-interface AreaBlockProps extends Pick<KonaCalendarDaysViewProps, 'renderAreaContextMenu'> {
+interface AreaBlockProps extends Pick<KonaCalendarDaysViewProps, 'renderArea' | 'renderAreaContextMenu'> {
   area: KonaCalendarArea;
   description: string;
   style: CSSProperties;
   tabbable: boolean;
 }
 
-export function AreaBlock({ area, description, style, tabbable, renderAreaContextMenu }: AreaBlockProps) {
+export function AreaBlock({ area, description, style, tabbable, renderArea, renderAreaContextMenu }: AreaBlockProps) {
   const stripeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -95,5 +95,6 @@ export function AreaBlock({ area, description, style, tabbable, renderAreaContex
       {showLabel && <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">{area.title}</span>}
     </div>
   );
-  return renderAreaContextMenu ? renderAreaContextMenu(area, stripe) : stripe;
+  const rendered = renderArea ? renderArea(area, stripe) : stripe;
+  return renderAreaContextMenu ? renderAreaContextMenu(area, rendered) : rendered;
 }

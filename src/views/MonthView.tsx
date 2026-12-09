@@ -5,11 +5,10 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/r
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarViewProps } from '../KonaCalendar.js';
-import { EventTitle } from './EventTitle.js';
-import { ResponseIcon } from './ResponseIcon.js';
+import { EventResizePreview } from './EventResizePreview.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
-import { EventBlock, eventAppearance } from './EventBlock.js';
+import { EventBlock } from './EventBlock.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
 import { createClockFormat, createDurationFormat, createEventTimeFormat } from './timeDisplay.js';
@@ -34,6 +33,7 @@ export function MonthView({
   onEventCreate,
   onEventsChange,
   onEventSelect,
+  renderEvent,
   renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -210,18 +210,15 @@ export function MonthView({
                             '--kona-month-event-row': row,
                           } as CSSProperties;
                           return preview ? (
-                            <div
-                              className="kona-scheduler__event"
+                            <EventResizePreview
                               key={`preview:${id}`}
-                              style={{ ...style, ...eventAppearance(event, resizePreview?.dates ?? event, now) } as CSSProperties}
-                              data-kona-month-span=""
-                              data-kona-response={event.responseStatus}
-                              data-kona-all-day-resize-preview=""
-                              aria-hidden="true"
-                            >
-                              <EventTitle event={event} />
-                              <ResponseIcon status={event.responseStatus} />
-                            </div>
+                              event={event}
+                              dates={resizePreview?.dates ?? event}
+                              now={now}
+                              style={style}
+                              month
+                              renderEvent={renderEvent}
+                            />
                           ) : (
                             <EventBlock
                               now={now}
@@ -238,6 +235,7 @@ export function MonthView({
                               onAllDayResizePreview={previewResize}
                               onEventsChange={onEventsChange}
                               selectedEvents={selectedEvents}
+                              renderEvent={renderEvent}
                               renderEventContextMenu={renderEventContextMenu}
                               onEventSelect={onEventSelect}
                               selectedEventIds={selectedEventIds}
@@ -259,6 +257,7 @@ export function MonthView({
                             style={{ '--kona-month-event-row': row } as CSSProperties}
                             onEventsChange={onEventsChange}
                             selectedEvents={selectedEvents}
+                            renderEvent={renderEvent}
                             renderEventContextMenu={renderEventContextMenu}
                             onEventSelect={onEventSelect}
                             selectedEventIds={selectedEventIds}
@@ -293,6 +292,7 @@ export function MonthView({
                                 formatEventTime={formatEventTime}
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}
+                                renderEvent={renderEvent}
                                 move={move}
                                 renderEventContextMenu={renderEventContextMenu}
                                 onEventSelect={onEventSelect}

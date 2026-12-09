@@ -1,0 +1,80 @@
+import { Children, Fragment, isValidElement } from 'react';
+import type { ReactNode } from 'react';
+import type { KonaCalendarDaysViewProps, KonaCalendarProps, KonaCalendarView, KonaCalendarViewProps } from './KonaCalendar.js';
+
+export enum KonaCalendarDaysCount {
+  Day = 'day',
+  TwoDays = 'twoDays',
+  ThreeDays = 'threeDays',
+  WorkWeek = 'workWeek',
+  Week = 'week',
+}
+
+const visibleDaysByCount: Record<KonaCalendarDaysCount, number> = {
+  [KonaCalendarDaysCount.Day]: 1,
+  [KonaCalendarDaysCount.TwoDays]: 2,
+  [KonaCalendarDaysCount.ThreeDays]: 3,
+  [KonaCalendarDaysCount.WorkWeek]: 5,
+  [KonaCalendarDaysCount.Week]: 7,
+};
+
+export function dailyViewDaysCount(value: KonaCalendarDaysCount) {
+  return visibleDaysByCount[value];
+}
+
+/** Presentation overrides for one declared view. Other options inherit from KonaCalendar. */
+export type KonaCalendarViewOptions = Pick<KonaCalendarViewProps,
+  'locale' | 'weekStartsOn' | 'timeFormat' | 'renderEvent'
+> & Pick<KonaCalendarProps, 'renderEventContextMenu'>;
+
+export type KonaCalendarDaysViewOptions = KonaCalendarViewOptions & Pick<KonaCalendarDaysViewProps,
+  'renderArea' | 'renderAreaContextMenu' | 'visibleHours' | 'timeZones'
+> & {
+  /** Visible day preset. WorkWeek shows Monday through Friday. Defaults to Day. */
+  daysCount?: KonaCalendarDaysViewProps['daysCount'];
+};
+
+/** Declares a time-grid view with a configurable number of visible days. */
+export function DailyView(_props: KonaCalendarDaysViewOptions) { return null; }
+
+/** Declares the month view inside KonaCalendar. */
+export function MonthlyView(_props: KonaCalendarViewOptions) { return null; }
+
+const viewByComponent = new Map<unknown, KonaCalendarView>([
+  [DailyView, 'Day'],
+  [MonthlyView, 'Month'],
+]);
+
+export interface CalendarViewDeclaration {
+  view: KonaCalendarView;
+  props: KonaCalendarDaysViewOptions;
+}
+
+export function calendarViewDeclarations(children: ReactNode): CalendarViewDeclaration[] {
+  const declarations: CalendarViewDeclaration[] = [];
+  const seen = new Set<KonaCalendarView>();
+  function collect(nodes: ReactNode) {
+    Children.forEach(nodes, child => {
+      if (child === null) return;
+      if (!isValidElement<KonaCalendarDaysViewOptions & { children?: ReactNode }>(child)) {
+        throw new Error('KonaCalendar children must be calendar view components.');
+      }
+      if (child.type === Fragment) {
+        collect(child.props.children);
+        return;
+      }
+      const view = viewByComponent.get(child.type);
+      if (!view) throw new Error('KonaCalendar children must be DailyView or MonthlyView.');
+      if (seen.has(view)) throw new Error(`KonaCalendar declares the ${view} view more than once.`);
+      const daysCount = child.props.daysCount;
+      if (view === 'Day' && daysCount !== undefined
+        && (typeof daysCount !== 'string' || !Object.hasOwn(visibleDaysByCount, daysCount))) {
+        throw new Error('DailyView daysCount must be a KonaCalendarDaysCount enum value.');
+      }
+      seen.add(view);
+      declarations.push({ view, props: child.props });
+    });
+  }
+  collect(children);
+  return declarations;
+}

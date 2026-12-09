@@ -1,9 +1,12 @@
 export { Calendar } from './Calendar.js';
 export type { CalendarProps } from './Calendar.js';
 export { KonaCalendar, KonaCalendarView } from './KonaCalendar.js';
+export { DailyView, MonthlyView, KonaCalendarDaysCount } from './CalendarViews.js';
+export type { KonaCalendarViewOptions, KonaCalendarDaysViewOptions } from './CalendarViews.js';
 export type {
   KonaCalendarArea,
   KonaCalendarAreaDates,
+  KonaCalendarAreaRenderer,
   KonaCalendarCreationMode,
   KonaCalendarDaysViewProps,
   KonaCalendarEvent,
@@ -11,6 +14,7 @@ export type {
   KonaCalendarEventDates,
   KonaCalendarEventDeletion,
   KonaCalendarEventMenuActions,
+  KonaCalendarEventRenderer,
   KonaCalendarOccurrenceChange,
   KonaCalendarProps,
   KonaCalendarRecurrenceScope,

@@ -4,13 +4,13 @@ import { Button } from '@ui-sdk/react/button';
 import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEvent } from '../KonaCalendar.js';
-import { EventTitle } from './EventTitle.js';
-import { ResponseIcon } from './ResponseIcon.js';
+import { dailyViewDaysCount, KonaCalendarDaysCount } from '../CalendarViews.js';
+import { EventResizePreview } from './EventResizePreview.js';
 import { AreaBlock } from './AreaBlock.js';
 import { TimeGutter } from './TimeGutter.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
-import { EventBlock, eventAppearance } from './EventBlock.js';
+import { EventBlock } from './EventBlock.js';
 import { dateAtMinute, eventsOnDay, minuteOfDay, minutesPerDay, plannedMinutesOnDay, timedEventSpan, timedRangeOverlaps } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { createClockFormat, createDurationFormat, createEventTimeFormat, createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
@@ -27,7 +27,6 @@ const minDayWidth = 108;
 export function DaysView({
   date,
   daysCount,
-  view,
   locale,
   weekStartsOn,
   events,
@@ -35,6 +34,7 @@ export function DaysView({
   eventDraft,
   areas = emptyAreas,
   areaDraft,
+  renderArea,
   renderAreaContextMenu,
   onAreaCreate,
   visibleHours,
@@ -45,6 +45,7 @@ export function DaysView({
   onEventCreate,
   onEventsChange,
   onEventSelect,
+  renderEvent,
   renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -54,9 +55,11 @@ export function DaysView({
   const clockWidth = timeFormat === '12-hour' ? 66 : 60;
   const [viewportWidth, setViewportWidth] = useState(Infinity);
   const timeGutter = Math.min(clockCount * clockWidth, Math.max(clockWidth, viewportWidth - minDayWidth));
-  const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
-  const periods = useMemo(() => createDatePeriods(view === 'WorkWeek' ? 'workday' : 'day', firstWeekday), [view, firstWeekday]);
-  const startsAtWeekBoundary = view === 'WorkWeek' || view === 'Week';
+  const workWeek = daysCount === KonaCalendarDaysCount.WorkWeek;
+  const visibleDays = dailyViewDaysCount(daysCount);
+  const firstWeekday = workWeek ? 1 : weekStartsOn ?? firstDayOfWeek(locale);
+  const periods = useMemo(() => createDatePeriods(workWeek ? 'workday' : 'day', firstWeekday), [workWeek, firstWeekday]);
+  const startsAtWeekBoundary = workWeek || daysCount === KonaCalendarDaysCount.Week;
   const anchorFor = (day: string) => Math.max(
     periods.firstIndex,
     periods.indexOf(startsAtWeekBoundary ? startOfWeek(day, firstWeekday) : day),
@@ -68,7 +71,7 @@ export function DaysView({
     firstIndex: periods.firstIndex,
     lastIndex: periods.lastIndex,
     minSize: minDayWidth,
-    visibleCount: daysCount,
+    visibleCount: visibleDays,
     horizontal: true,
     inset: timeGutter,
   });
@@ -325,17 +328,14 @@ export function DaysView({
               style={{ '--kona-all-day-lanes': allDayLaneCount } as CSSProperties}
             >
               {allDayBlocks.map(({ event, labelIndex, source, preview, style, resizeStart, resizeEnd, tabbable }) => preview ? (
-                <div
+                <EventResizePreview
                   key={`preview:${event.id}`}
-                  className="kona-scheduler__event"
-                  style={{ ...style, ...eventAppearance(event, resizePreview?.dates ?? event, now) } as CSSProperties}
-                  data-kona-response={event.responseStatus}
-                  data-kona-all-day-resize-preview=""
-                  aria-hidden="true"
-                >
-                  <EventTitle event={event} />
-                  <ResponseIcon status={event.responseStatus} />
-                </div>
+                  event={event}
+                  dates={resizePreview?.dates ?? event}
+                  now={now}
+                  style={style}
+                  renderEvent={renderEvent}
+                />
               ) : (
                 <EventBlock
                   now={now}
@@ -349,6 +349,7 @@ export function DaysView({
                   formatEventTime={formatEventTime}
                   onEventsChange={onEventsChange}
                   selectedEvents={selectedEvents}
+                  renderEvent={renderEvent}
                   renderEventContextMenu={renderEventContextMenu}
                   onEventSelect={onEventSelect}
                   selectedEventIds={selectedEventIds}
@@ -462,6 +463,7 @@ export function DaysView({
                       <AreaBlock
                         key={id}
                         area={area}
+                        renderArea={renderArea}
                         renderAreaContextMenu={renderAreaContextMenu}
                         description={`${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`}
                         style={style}
@@ -503,6 +505,7 @@ export function DaysView({
                           formatEventTime={formatEventTime}
                           onEventsChange={onEventsChange}
                           selectedEvents={selectedEvents}
+                          renderEvent={renderEvent}
                           renderEventContextMenu={renderEventContextMenu}
                           onEventSelect={onEventSelect}
                           selectedEventIds={selectedEventIds}

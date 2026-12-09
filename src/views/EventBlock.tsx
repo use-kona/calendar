@@ -23,6 +23,7 @@ import {
   resizeAllDayEvent,
   resizeTimedEvent,
   timedEventSpan,
+  withEventDates,
 } from './eventDates.js';
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { clipTimeSpan, fullDayHours, timePosition } from './timeGrid.js';
@@ -35,7 +36,7 @@ const responseLabels = {
   accepted: 'Accepted',
 } satisfies Record<KonaCalendarResponseStatus, string>;
 
-type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventsChange' | 'renderEventContextMenu' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
+type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventsChange' | 'renderEvent' | 'renderEventContextMenu' | 'onEventSelect' | 'selectedEventIds' | 'onSelectedEventIdsChange' | 'locale'> & {
   event: KonaCalendarEvent;
   day: ISODate;
   surface: EventSurface;
@@ -78,6 +79,7 @@ export function EventBlock({
   onEventsChange,
   selectedEvents,
   onEventSelect,
+  renderEvent,
   renderEventContextMenu,
   selectedEventIds,
   onSelectedEventIdsChange,
@@ -195,7 +197,10 @@ export function EventBlock({
       surface,
       allDayIndex,
       formatEventTime,
-      onGroupPreview: group.length > 1 ? (dates) => move.previewGroup(event, group, dates) : undefined,
+      // Re-render custom content with proposed dates instead of editing a cloned card's DOM.
+      onGroupPreview: group.length > 1 || renderEvent
+        ? (dates) => move.previewGroup(event, group.length > 1 ? group : [event], dates)
+        : undefined,
       onMovingChange: (active) => move.setMovingIds(active
         ? new Set(group.length ? group.map((member) => member.id) : [event.id]) : undefined),
       onFinish: (dates) => {
@@ -348,5 +353,6 @@ export function EventBlock({
       )}
     </Button>
   );
-  return renderEventContextMenu && !movePreview ? renderEventContextMenu(event, button) : button;
+  const rendered = renderEvent ? renderEvent(resizeDraft ? withEventDates(event, resizeDraft) : event, button) : button;
+  return renderEventContextMenu && !movePreview ? renderEventContextMenu(event, rendered) : rendered;
 }

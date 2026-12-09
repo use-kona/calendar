@@ -12,22 +12,99 @@ pnpm build
 The ESM library, TypeScript declarations, and stylesheet are built into `dist/`.
 Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
-`KonaCalendar` hosts the Day, 3 days, Work week, Week, and Month scheduling views. The parent controls `view`, the ISO `date` (`YYYY-MM-DD`), and the `events` array. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends. Set an event’s optional `color` to a CSS color to tint its accent and background.
+`KonaCalendar` hosts a daily time grid with a configurable number of visible days and a month view. Declare the available views as children. The parent controls the ISO `date` (`YYYY-MM-DD`), the `events` array, and optionally the active `view`. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends. Set an event’s optional `color` to a CSS color to tint its accent and background.
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving an unselected occurrence or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. Handle edits in `onEventsChange(changes)`. For each entry, check `event.recurringEventId` to decide whether to update a series or a single event. For a series, use the anchor occurrence and the chosen scope (`this`, `following`, or `all`) to persist the operation once, including occurrences outside the loaded range. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
+### Available views
+
+Declare available views as children and configure their rendering independently:
+
+```tsx
+import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, MonthlyView } from '@use-kona/calendar';
+
+<KonaCalendar
+  date={date}
+  onDateChange={setDate}
+  events={events}
+  areas={areas}
+  view={view} // KonaCalendarView.Day or KonaCalendarView.Month
+  renderEvent={renderDefaultEvent}
+>
+  <DailyView
+    daysCount={KonaCalendarDaysCount.Week}
+    renderEvent={renderDailyEvent}
+    renderArea={renderDailyArea}
+    visibleHours={{ startMinute: 480, endMinute: 1200 }}
+  />
+  <MonthlyView renderEvent={renderMonthlyEvent} />
+</KonaCalendar>
+```
+
+The exported view components are `DailyView` (`KonaCalendarView.Day`) and `MonthlyView` (`KonaCalendarView.Month`). Only declared views are available. `view` selects the active one; if omitted or unavailable, the first declared view is displayed. The parent can switch views with its own controls by updating `view`.
+
+`DailyView.daysCount` defaults to `KonaCalendarDaysCount.Day` and accepts only `KonaCalendarDaysCount` enum values:
+
+| Preset | Value | Display |
+| --- | --- | --- |
+| `Day` | `'day'` | One day, starting at `date` |
+| `TwoDays` | `'twoDays'` | Two consecutive days, starting at `date` |
+| `ThreeDays` | `'threeDays'` | Three consecutive days, starting at `date` |
+| `Week` | `'week'` | Seven days, initially aligned to `weekStartsOn` or the locale's week start |
+| `WorkWeek` | `'workWeek'` | Monday through Friday, skipping weekends when scrolling |
+
+For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two consecutive calendar days. `<DailyView daysCount={KonaCalendarDaysCount.WorkWeek} />` shows five working days and always starts on Monday, including in Sunday-first locales. Raw numbers are rejected by TypeScript and runtime validation. Change `daysCount` to adjust the existing daily view. On narrow screens the grid preserves its minimum day width and scrolls to the remaining days.
+
+View children inherit the calendar's presentation options and override the props they supply. Both views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. `DailyView` also accepts `renderArea`, `renderAreaContextMenu`, `visibleHours`, and `timeZones`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Event data, selection, and editing callbacks stay on `KonaCalendar`.
+
+Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
+
+Children are the only way to enable views; without a view child, the calendar displays no view. The child option types are exported as `KonaCalendarViewOptions` and `KonaCalendarDaysViewOptions`.
+
 ### Event details on click
 
-Use `onEventSelect` to open your app’s own event details popup. Clicking an event or activating its button with Enter or Space passes the occurrence and the activated element, including in the Month overflow list. The element anchors the popup to the exact segment the user clicked. Custom views can supply it as the optional second argument.
+Use `onEventSelect` to open your app’s own event details popup. Clicking an event or activating its button with Enter or Space passes the occurrence and the activated element, including in the Month overflow list. The element anchors the popup to the exact segment the user clicked.
 
 ```tsx
 <KonaCalendar
   {...calendarProps}
   onEventSelect={(event, anchor) => openEventDetails({ event, anchor })}
-/>
+>
+  <DailyView />
+  <MonthlyView />
+</KonaCalendar>
 ```
 
 Your app implements `openEventDetails` and controls what the popup shows. [The demo](./demo/main.tsx) uses a shared popover for timed and all-day events.
+
+### Custom events and areas
+
+Supply `renderEvent(event, element)` and/or `renderArea(area, element)` to customize the built-in views. Both are optional: omitting them keeps the current event cards and striped areas with hover labels. Each callback receives the item and its default React element, so you can return it unchanged, clone it, or pass it to your own component.
+
+```tsx
+import { cloneElement } from 'react';
+
+<KonaCalendar
+  {...calendarProps}
+  renderEvent={(event, element) => cloneElement(element, {
+    className: `${element.props.className} my-event`,
+    children: <>{element.props.children}<span className="my-event-badge">{event.id}</span></>,
+  })}
+  renderArea={(area, element) => cloneElement(element, {
+    className: `${element.props.className} my-area`,
+    title: area.title,
+  })}
+>
+  <DailyView />
+  <MonthlyView />
+</KonaCalendar>
+```
+
+Preserve the supplied element's props and ref on the same DOM root, including its positioning style, data attributes, accessibility attributes, and event handlers. Retain its interaction children (event resize handles and selection border) when replacing the content. The default event element is a button; all-day resize previews use a noninteractive div. Avoid adding a wrapper that changes the positioned root or nesting interactive controls inside the event button. Custom area content should retain `element.props.children` to keep the default hover label.
+
+`renderEvent` runs for timed and all-day segments in every built-in view, including Month overflow, move previews, and resize previews. Preview callbacks receive the proposed dates. `renderArea` runs for each saved area's day segment. Creation drafts keep their built-in appearance because they do not have a saved event or area yet. Render callbacks run during React rendering and should be pure; use a component inside the callback if your custom UI needs hooks.
+
+Context menu renderers receive the customized element, so both APIs can be used together. The exported `KonaCalendarEventRenderer` and `KonaCalendarAreaRenderer` types describe these callbacks.
 
 ### Event and area context menus
 
@@ -42,7 +119,10 @@ For example, with a menu component that accepts a trigger element and payload:
     renderEventContextMenu={(event, trigger) => (
       <MenuContextTrigger render={trigger} payload={event} />
     )}
-  />
+  >
+    <DailyView />
+    <MonthlyView />
+  </KonaCalendar>
   <MenuContent<KonaCalendarEvent> aria-label="Event actions">
     {({ payload }) => payload && (
       <MenuItem value="edit" onSelect={() => openEditor(payload)}>Edit event</MenuItem>
@@ -57,9 +137,9 @@ Pass `onEventsDelete(deletions)` to make `actions.deleteEvent` available to your
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 
-Pass `areas` to show named time ranges, such as work projects, in Day, 3 days, Work week, and Week. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
+Pass `areas` to show named time ranges, such as work projects, in `DailyView`. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
 
-Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to initially show 8:00 AM through 8:00 PM in Day, 3 days, Work week, and Week. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
+Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to initially show 8:00 AM through 8:00 PM in `DailyView`. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
 
 Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 
@@ -69,7 +149,7 @@ Set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create are
 
 Event creation is the default (`creationMode="event"`). Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event. Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
 
-Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. The `views` prop can supply either a custom day-based renderer or a custom month renderer. See [the demo](./demo/main.tsx) for controlled state and navigation.
+Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
 In day-based views, drop a timed event in the all-day row to keep its span in calendar days, with the grabbed day aligned to the drop date. Drop an all-day event in the time grid to schedule it for one hour at the nearest 15-minute slot. In both cases, the change entry contains the destination section’s date fields and the original event.
 

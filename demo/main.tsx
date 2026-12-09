@@ -6,8 +6,9 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
+import { DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarResponseStatus, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
+import { dailyViewDaysCount } from '../src/CalendarViews.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
@@ -16,14 +17,18 @@ import './demo.css';
 
 const weekStartsOn = 1;
 const viewLabels = {
-  Day: 'Day',
-  Days3: '3 days',
-  WorkWeek: 'Work week',
-  Week: 'Week',
+  Day: 'Days',
   Month: 'Month',
 } satisfies Record<KonaCalendarView, string>;
 
-const daysToNavigate = { Day: 1, Days3: 3, WorkWeek: 7, Week: 7 };
+const daysCountLabels = {
+  [KonaCalendarDaysCount.Day]: '1 day',
+  [KonaCalendarDaysCount.TwoDays]: '2 days',
+  [KonaCalendarDaysCount.ThreeDays]: '3 days',
+  [KonaCalendarDaysCount.WorkWeek]: 'Work week',
+  [KonaCalendarDaysCount.Week]: '7 days',
+} satisfies Record<KonaCalendarDaysCount, string>;
+
 const calendarSettingsKey = 'kona-calendar-demo-hours';
 const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const timeZoneColumnLabels: Readonly<Record<string, string>> = { 'Europe/Moscow': 'MSK' };
@@ -154,19 +159,13 @@ function createDemoAreas(date: string): KonaCalendarArea[] {
   ];
 }
 
-function headingFor(view: KonaCalendarView, date: string, locale: string) {
-  switch (view) {
-    case KonaCalendarView.Month:
-      return formatDate(date, locale, { month: 'long', year: 'numeric' });
-    case KonaCalendarView.Day:
-      return formatDate(date, locale);
-    case KonaCalendarView.Days3:
-      return formatDateRange(date, addDays(date, 2), locale);
-    default: {
-      const start = startOfWeek(date, weekStartsOn);
-      return formatDateRange(start, addDays(start, view === KonaCalendarView.WorkWeek ? 4 : 6), locale);
-    }
-  }
+function headingFor(view: KonaCalendarView, date: string, locale: string, daysCount: KonaCalendarDaysCount) {
+  if (view === KonaCalendarView.Month) return formatDate(date, locale, { month: 'long', year: 'numeric' });
+  if (daysCount === KonaCalendarDaysCount.Day) return formatDate(date, locale);
+  const workWeek = daysCount === KonaCalendarDaysCount.WorkWeek;
+  const count = dailyViewDaysCount(daysCount);
+  const start = workWeek || daysCount === KonaCalendarDaysCount.Week ? startOfWeek(date, weekStartsOn) : date;
+  return formatDateRange(start, addDays(start, count - 1), locale);
 }
 
 function positionCreationDialog(dialog: HTMLDialogElement) {
@@ -224,7 +223,8 @@ type CreationDraft =
 
 function App() {
   const [date, setDate] = useState(() => todayDate());
-  const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Week);
+  const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Day);
+  const [daysCount, setDaysCount] = useState<KonaCalendarDaysCount>(KonaCalendarDaysCount.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
   const [eventInfo] = useState(() => createPopoverController<KonaCalendarEvent>());
   const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
@@ -240,21 +240,21 @@ function App() {
   const [areas, setAreas] = useState(() => createDemoAreas(date));
   const [status, setStatus] = useState<string | { title: string; start: Date; end?: Date }>('');
   const [calendarKey, setCalendarKey] = useState(0);
-  const [visible, setVisible] = useState<{ view: KonaCalendarView; range: KonaCalendarVisibleRange }>();
+  const [visible, setVisible] = useState<{ view: KonaCalendarView; daysCount: typeof daysCount; range: KonaCalendarVisibleRange }>();
   const locale = document.documentElement.lang;
   const { timeFormat, timeZones } = settings;
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const calendarTimeZones = useMemo(() => timeZones.map((name) => ({ name, label: timeZoneColumnLabels[name] })), [timeZones]);
-  const currentRange = visible?.view === view ? visible.range : undefined;
+  const currentRange = visible?.view === view && visible.daysCount === daysCount ? visible.range : undefined;
   const visibleDate = view === KonaCalendarView.Month && currentRange
     ? addDays(currentRange.start, 6)
     : currentRange?.start ?? date;
   const heading = currentRange && view !== KonaCalendarView.Month
     ? formatDateRange(currentRange.start, currentRange.end, locale)
-    : headingFor(view, visibleDate, locale);
+    : headingFor(view, visibleDate, locale, daysCount);
   const updateVisibleRange = useCallback((range: KonaCalendarVisibleRange) => {
-    setVisible({ view, range });
-  }, [view]);
+    setVisible({ view, daysCount, range });
+  }, [view, daysCount]);
   function formatRange(dates: KonaCalendarEventDates) {
     return 'startDate' in dates
       ? formatDateRange(dates.startDate, addDays(dates.endDate, -1), locale)
@@ -278,7 +278,7 @@ function App() {
   function navigate(direction: -1 | 1) {
     jumpToDate(view === KonaCalendarView.Month
       ? addMonths(visibleDate, direction)
-      : addDays(visibleDate, direction * daysToNavigate[view]));
+      : addDays(visibleDate, direction * (daysCount === KonaCalendarDaysCount.WorkWeek ? 7 : dailyViewDaysCount(daysCount))));
   }
 
   function changeEvents(edits: readonly KonaCalendarEventChange[]) {
@@ -395,6 +395,24 @@ function App() {
           <SegmentedControlItem value="area" disabled={view === KonaCalendarView.Month}>Area</SegmentedControlItem>
         </SegmentedControl>
         <Button onClick={openSettings}>Settings</Button>
+        {view === KonaCalendarView.Day && (
+          <label>
+            Visible days{' '}
+            <select
+              value={daysCount}
+              onChange={(event) => {
+                const next = Object.values(KonaCalendarDaysCount).find(value => value === event.target.value);
+                if (!next) return;
+                setDaysCount(next);
+                setDraft(undefined);
+              }}
+            >
+              {Object.values(KonaCalendarDaysCount).map(count => (
+                <option key={count} value={count}>{daysCountLabels[count]}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <SegmentedControl<KonaCalendarView>
           className="demo-view-switcher"
           aria-label="Calendar view"
@@ -445,7 +463,10 @@ function App() {
             <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
           )}
           onEventSelect={(event, anchor) => { void eventInfo.open({ payload: event, anchor }); }}
-        />
+        >
+          <DailyView daysCount={daysCount} />
+          <MonthlyView />
+        </KonaCalendar>
         <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
           {({ payload }) => {
             if (!payload) return null;
