@@ -32,7 +32,10 @@ export type KonaCalendarEvent = KonaCalendarEventDates & {
 
 export type KonaCalendarEventChange = { event: KonaCalendarEvent; dates: KonaCalendarEventDates };
 
-export type KonaCalendarArea = Extract<KonaCalendarEventDates, { startDateTime: Date }> & {
+export type KonaCalendarCreationMode = 'event' | 'area';
+export type KonaCalendarAreaDates = Extract<KonaCalendarEventDates, { startDateTime: Date }>;
+
+export type KonaCalendarArea = KonaCalendarAreaDates & {
   id: string;
   title: string;
   color?: string;
@@ -60,6 +63,7 @@ export interface KonaCalendarViewProps {
   locale?: string;
   weekStartsOn?: number;
   events: readonly KonaCalendarEvent[];
+  creationMode?: KonaCalendarCreationMode;
   eventDraft?: KonaCalendarEventDates;
   timeFormat?: KonaCalendarTimeFormat;
   onDateChange: (date: ISODate) => void;
@@ -76,17 +80,16 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   view: keyof typeof daysCountByView;
   daysCount: (typeof daysCountByView)[keyof typeof daysCountByView];
   areas?: readonly KonaCalendarArea[];
+  areaDraft?: KonaCalendarAreaDates;
+  onAreaCreate?: (dates: KonaCalendarAreaDates) => void;
   visibleHours?: KonaCalendarVisibleHours;
   /** Additional IANA time zones to display alongside local time. */
   timeZones?: readonly KonaCalendarTimeZone[];
 }
 
-export interface KonaCalendarProps extends Omit<KonaCalendarViewProps, 'events'> {
+export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'events' | 'view' | 'daysCount'> {
   view: KonaCalendarView;
   events?: readonly KonaCalendarEvent[];
-  areas?: readonly KonaCalendarArea[];
-  visibleHours?: KonaCalendarVisibleHours;
-  timeZones?: readonly KonaCalendarTimeZone[];
   views?: {
     days?: ComponentType<KonaCalendarDaysViewProps>;
     month?: ComponentType<KonaCalendarViewProps>;
@@ -95,7 +98,7 @@ export interface KonaCalendarProps extends Omit<KonaCalendarViewProps, 'events'>
 }
 
 export function KonaCalendar({
-  view, views, events = emptyEvents, areas, visibleHours, timeZones, className,
+  view, views, events = emptyEvents, areas, areaDraft, onAreaCreate, visibleHours, timeZones, className,
   selectedEventIds, onSelectedEventIdsChange, ...viewProps
 }: KonaCalendarProps) {
   const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
@@ -128,7 +131,7 @@ export function KonaCalendar({
       {view === KonaCalendarView.Month ? (
         <MonthView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} />
       ) : (
-        <DaysView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} areas={areas} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
+        <DaysView key={view} {...viewProps} {...selectionProps} onEventChange={onEventChange} events={events} areas={areas} areaDraft={areaDraft} onAreaCreate={onAreaCreate} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
       )}
     </div>
   );

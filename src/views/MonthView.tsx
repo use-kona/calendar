@@ -14,7 +14,7 @@ import { monthEventRows, monthWeekEvents } from './monthWeekEvents.js';
 import { createClockFormat } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventMovePreview } from './useEventMovePreview.js';
-import { useEventCreation } from './useEventCreation.js';
+import { useRangeCreation } from './useRangeCreation.js';
 
 const headerHeight = 32;
 const weekHeight = 96;
@@ -25,6 +25,7 @@ export function MonthView({
   locale,
   weekStartsOn,
   events,
+  creationMode = 'event',
   eventDraft,
   timeFormat,
   onDateChange,
@@ -52,9 +53,9 @@ export function MonthView({
   const visibleStart = periods.dayAt(visible?.first ?? anchor);
   const visibleEnd = periods.dayAt(visible?.last ?? anchor, 6);
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
-  const { selection, onPointerDown } = useEventCreation(onEventCreate);
+  const { selection, onPointerDown } = useRangeCreation({ creationMode, onEventCreate });
   const selectedDates = selection?.dates ?? eventDraft;
-  const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
+  const draft = creationMode === 'event' && selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
   const move = useEventMovePreview();
   const { preview: movePreview } = move;

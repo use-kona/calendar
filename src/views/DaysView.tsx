@@ -15,7 +15,7 @@ import { createClockFormat, createDurationFormat, createTimeZoneClocks, timeForm
 import { clipTimeSpan, fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventMovePreview } from './useEventMovePreview.js';
-import { useEventCreation } from './useEventCreation.js';
+import { useRangeCreation } from './useRangeCreation.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
@@ -29,8 +29,11 @@ export function DaysView({
   locale,
   weekStartsOn,
   events,
+  creationMode = 'event',
   eventDraft,
   areas = emptyAreas,
+  areaDraft,
+  onAreaCreate,
   visibleHours,
   timeFormat,
   timeZones,
@@ -137,8 +140,8 @@ export function DaysView({
   const areaFormat = useMemo(() => new Intl.DateTimeFormat(locale, {
     ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short',
   }), [locale, timeFormat]);
-  const { selection, onPointerDown } = useEventCreation(onEventCreate);
-  const draft = selection?.dates ?? eventDraft;
+  const { selection, onPointerDown } = useRangeCreation({ creationMode, onEventCreate, onAreaCreate });
+  const draft = selection?.dates ?? (creationMode === 'area' ? areaDraft : eventDraft);
   const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
   const timedDraft = draft && 'startDateTime' in draft ? draft : undefined;
   const draftLabel = timedDraft && clock.formatRange(timedDraft.startDateTime, timedDraft.endDateTime);
@@ -412,12 +415,16 @@ export function DaysView({
               });
               const lanes = stackSpans(movePreview ? spans.filter(({ event }) =>
                 !movePreview.has(event.id) || movePreview.get(event.id) === event) : spans);
-              const areaSpans = areas.filter((area) => timedRangeOverlaps(area, visibleStart, visibleEnd)).map((area) => {
+              const areaSpans = areas.flatMap((area) => {
+                if (!timedRangeOverlaps(area, visibleStart, visibleEnd)) return [];
                 const { start, end } = clipTimeSpan(timedEventSpan(area, dayStart, dayEnd), timeHours);
-                return { id: area.id, track: day, start, end, area };
-              }).filter(({ start, end }) => start < end);
-              const areaLanes = stackSpans(areaSpans);
-              const areaLaneCount = areaSpans.reduce((count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0), 0);
+                return start < end ? [{ id: `area:${area.id}`, track: day, start, end, area }] : [];
+              });
+              const draftAreaSpan = creationMode === 'area' && draftSpan && draftSpan.start < draftSpan.end
+                ? { id: 'draft', track: day, ...draftSpan, area: undefined } : undefined;
+              const visibleAreas = draftAreaSpan ? [...areaSpans, draftAreaSpan] : areaSpans;
+              const areaLanes = stackSpans(visibleAreas);
+              const areaLaneCount = visibleAreas.reduce((count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0), 0);
 
               return (
                 <div
@@ -435,26 +442,28 @@ export function DaysView({
                   data-kona-end-minute={timeHours.endMinute}
                 >
                   {day === today && markerTop && <div className="kona-scheduler__now-line" style={{ top: markerTop }} aria-hidden="true" />}
-                  {areaSpans.map(({ start, end, area }) => {
-                    const label = `${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`;
+                  {visibleAreas.map(({ id, start, end, area }) => {
                     const style = {
                       '--kona-area-top': `${timePosition(start, timeHours) * 100}%`,
                       '--kona-area-height': `${(timePosition(end, timeHours) - timePosition(start, timeHours)) * 100}%`,
-                      '--kona-area-lane': areaLanes.get(area.id)?.lane ?? 0,
-                      '--kona-area-color': area.color,
+                      '--kona-area-lane': areaLanes.get(id)?.lane ?? 0,
+                      '--kona-area-color': area?.color,
                     } as CSSProperties;
+                    if (!area) return (
+                      <div key={id} className="kona-scheduler__area" data-kona-create-preview="area" aria-hidden="true" style={style} />
+                    );
                     return (
                       <AreaBlock
-                        key={area.id}
+                        key={id}
                         title={area.title}
-                        description={label}
+                        description={`${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`}
                         style={style}
                         tabbable={tabbable}
                       />
                     );
                   })}
                   <div className="kona-scheduler__timed-events">
-                    {draftSpan && draftSpan.start < draftSpan.end && (
+                    {creationMode === 'event' && draftSpan && draftSpan.start < draftSpan.end && (
                       <div
                         className="kona-scheduler__timed-create-preview"
                         data-kona-create-preview=""

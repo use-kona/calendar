@@ -1,9 +1,8 @@
 import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import { addDays } from '@ui-sdk/core/date';
-import type { ISODate } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import type { KonaCalendarViewProps } from '../KonaCalendar.js';
+import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
 import type { EventSurface } from './bindEventMove.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
 import { dateAtMinute, eventTimeStep, snapEventMinute } from './eventDates.js';
@@ -44,20 +43,22 @@ function cellAtPoint(viewport: HTMLElement, surface: EventSurface, x: number, y:
   if (cell?.dataset.konaDropSurface === surface) return cell;
 }
 
-export function useEventCreation(onEventCreate: KonaCalendarViewProps['onEventCreate']) {
+type CreationOptions = Pick<KonaCalendarDaysViewProps, 'creationMode' | 'onEventCreate' | 'onAreaCreate'>;
+
+export function useRangeCreation({ creationMode = 'event', onEventCreate, onAreaCreate }: CreationOptions) {
   const [selection, setSelection] = useState<EventSelection>();
   const stopDrag = useRef<() => void>(undefined);
-  const createEvent = useRef(onEventCreate);
-  const enabled = !!onEventCreate;
+  const callbacks = useRef({ onEventCreate, onAreaCreate });
+  const enabled = creationMode === 'area' ? !!onAreaCreate : !!onEventCreate;
 
   useLayoutEffect(() => {
-    createEvent.current = onEventCreate;
-  }, [onEventCreate]);
+    callbacks.current = { onEventCreate, onAreaCreate };
+  }, [onEventCreate, onAreaCreate]);
 
   useLayoutEffect(() => {
-    if (!enabled) setSelection(undefined);
+    setSelection(undefined);
     return () => stopDrag.current?.();
-  }, [enabled]);
+  }, [enabled, creationMode]);
 
   function startSelection(press: PointerEvent<HTMLDivElement>) {
     if (press.defaultPrevented || press.button !== 0 || !press.isPrimary || press.pointerType === 'touch') return;
@@ -69,6 +70,7 @@ export function useEventCreation(onEventCreate: KonaCalendarViewProps['onEventCr
     if (!source || !day || !viewport.contains(source)) return;
     const surface = source.dataset.konaDropSurface;
     if (surface !== 'time' && surface !== 'all-day' && surface !== 'month') return;
+    if (creationMode === 'area' && surface !== 'time') return;
     let anchor = 0;
     if (surface === 'time') {
       const { first, last } = timeSlots(timeColumnHours(source));
@@ -138,7 +140,9 @@ export function useEventCreation(onEventCreate: KonaCalendarViewProps['onEventCr
         const result = started && !canceled ? resolve({ x: clientX, y: clientY }) : undefined;
         cleanup();
         setSelection(undefined);
-        if (result) createEvent.current?.(result.dates);
+        if (!result) return;
+        if (creationMode === 'event') callbacks.current.onEventCreate?.(result.dates);
+        else if (result.surface === 'time') callbacks.current.onAreaCreate?.(result.dates);
       },
     });
 

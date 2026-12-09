@@ -486,6 +486,11 @@
   );
 }
 
+.kona-scheduler__area[data-kona-create-preview] {
+  outline: 1px dashed var(--kona-area-stripe);
+  pointer-events: none;
+}
+
 .kona-scheduler__area:focus-visible {
   outline: 1px solid var(--kona-area-stripe);
   outline-offset: 1px;

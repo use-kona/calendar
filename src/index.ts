@@ -3,6 +3,8 @@ export type { CalendarProps } from './Calendar.js';
 export { KonaCalendar, KonaCalendarView } from './KonaCalendar.js';
 export type {
   KonaCalendarArea,
+  KonaCalendarAreaDates,
+  KonaCalendarCreationMode,
   KonaCalendarDaysViewProps,
   KonaCalendarEvent,
   KonaCalendarEventChange,

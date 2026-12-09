@@ -5,7 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
-import type { KonaCalendarArea, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
+import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute, minutesPerDay } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
@@ -117,7 +117,7 @@ function headingFor(view: KonaCalendarView, date: string, locale: string) {
   }
 }
 
-function positionEventDialog(dialog: HTMLDialogElement) {
+function positionCreationDialog(dialog: HTMLDialogElement) {
   const previews = dialog.parentElement?.querySelectorAll('[data-kona-create-preview]') ?? [];
   const ranges = Array.from(previews, (preview) => preview.getBoundingClientRect());
   const { left, top, width, height } = dialog.getBoundingClientRect();
@@ -149,18 +149,24 @@ function positionEventDialog(dialog: HTMLDialogElement) {
   }
 }
 
+type CreationDraft =
+  | { kind: 'event'; dates: KonaCalendarEventDates }
+  | { kind: 'area'; dates: KonaCalendarAreaDates };
+
 function App() {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
-  const [eventDraft, setEventDraft] = useState<KonaCalendarEventDates>();
-  const eventDialog = useRef<HTMLDialogElement>(null);
+  const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
+  const [draft, setDraft] = useState<CreationDraft>();
+  const draftDates = draft?.dates;
+  const creationDialog = useRef<HTMLDialogElement>(null);
   const settingsDialog = useRef<HTMLDialogElement>(null);
   const [settings, setSettings] = useState(readCalendarSettings);
   const [draftTimeZones, setDraftTimeZones] = useState<string[]>([]);
   const [pendingTimeZone, setPendingTimeZone] = useState('');
   const [hoursError, setHoursError] = useState('');
-  const [areas] = useState(() => createDemoAreas(date));
+  const [areas, setAreas] = useState(() => createDemoAreas(date));
   const [status, setStatus] = useState<string | { title: string; start: Date; end?: Date }>('');
   const [calendarKey, setCalendarKey] = useState(0);
   const [visible, setVisible] = useState<{ view: KonaCalendarView; range: KonaCalendarVisibleRange }>();
@@ -178,18 +184,18 @@ function App() {
   const updateVisibleRange = useCallback((range: KonaCalendarVisibleRange) => {
     setVisible({ view, range });
   }, [view]);
-  const draftRange = eventDraft && ('startDate' in eventDraft
-    ? formatDateRange(eventDraft.startDate, addDays(eventDraft.endDate, -1), locale)
+  const draftRange = draftDates && ('startDate' in draftDates
+    ? formatDateRange(draftDates.startDate, addDays(draftDates.endDate, -1), locale)
     : new Intl.DateTimeFormat(locale, { ...timeFormatOptions(timeFormat), dateStyle: 'medium', timeStyle: 'short' })
-      .formatRange(eventDraft.startDateTime, eventDraft.endDateTime));
+      .formatRange(draftDates.startDateTime, draftDates.endDateTime));
 
   useLayoutEffect(() => {
-    const dialog = eventDialog.current;
-    if (!eventDraft || !dialog) return;
+    const dialog = creationDialog.current;
+    if (!draftDates || !dialog) return;
     dialog.style.margin = '';
     dialog.showModal();
-    positionEventDialog(dialog);
-  }, [eventDraft]);
+    positionCreationDialog(dialog);
+  }, [draftDates]);
 
   function jumpToDate(next: string) {
     if (next === date) setCalendarKey((key) => key + 1);
@@ -228,21 +234,25 @@ function App() {
       : { title: event.title, start: dates.startDateTime });
   }
 
-  function addEvent(submission: FormEvent<HTMLFormElement>) {
+  function saveDraft(submission: FormEvent<HTMLFormElement>) {
     submission.preventDefault();
     const input = submission.currentTarget.elements.namedItem('title') as HTMLInputElement;
     const title = input.value.trim();
-    if (!title || !eventDraft) return;
+    if (!title || !draft) return;
 
-    const event = { id: crypto.randomUUID(), title, ...eventDraft };
-    setEvents((current) => [...current, event]);
+    const id = crypto.randomUUID();
+    if (draft.kind === 'area') {
+      setAreas((current) => [...current, { id, title, ...draft.dates }]);
+    } else {
+      setEvents((current) => [...current, { id, title, ...draft.dates }]);
+    }
     setStatus(`Added ${title}`);
-    closeEventDialog();
+    closeCreationDialog();
   }
 
-  function closeEventDialog() {
-    eventDialog.current?.close();
-    setEventDraft(undefined);
+  function closeCreationDialog() {
+    creationDialog.current?.close();
+    setDraft(undefined);
   }
 
   function openSettings() {
@@ -293,13 +303,26 @@ function App() {
           <Button aria-label="Next period" onClick={() => navigate(1)}>›</Button>
           <h2>{heading}</h2>
         </div>
+        <SegmentedControl<KonaCalendarCreationMode>
+          className="demo-view-switcher"
+          aria-label="Creation mode"
+          value={creationMode}
+          onValueChange={(next) => {
+            if (next) setCreationMode(next);
+          }}
+        >
+          <SegmentedControlItem value="event">Event</SegmentedControlItem>
+          <SegmentedControlItem value="area" disabled={view === KonaCalendarView.Month}>Area</SegmentedControlItem>
+        </SegmentedControl>
         <Button onClick={openSettings}>Settings</Button>
         <SegmentedControl<KonaCalendarView>
           className="demo-view-switcher"
           aria-label="Calendar view"
           value={view}
           onValueChange={(next) => {
-            if (next) setView(next);
+            if (!next) return;
+            if (next === KonaCalendarView.Month) setCreationMode('event');
+            setView(next);
           }}
         >
           {Object.values(KonaCalendarView).map((option) => (
@@ -316,14 +339,17 @@ function App() {
         locale={locale}
         weekStartsOn={weekStartsOn}
         events={events}
-        eventDraft={eventDraft}
+        creationMode={creationMode}
+        eventDraft={draft?.kind === 'event' ? draft.dates : undefined}
+        areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
         areas={areas}
         visibleHours={settings.enabled ? settings.hours : undefined}
         timeFormat={timeFormat}
         timeZones={calendarTimeZones}
         onDateChange={setDate}
         onVisibleRangeChange={updateVisibleRange}
-        onEventCreate={setEventDraft}
+        onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
+        onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
         onEventsChange={changeEvents}
         onEventSelect={(event) => setStatus(event.title)}
       />
@@ -396,25 +422,25 @@ function App() {
       </dialog>
       <dialog
         className="demo-dialog"
-        ref={eventDialog}
+        ref={creationDialog}
         aria-labelledby="demo-event-title"
         aria-describedby="demo-event-range"
         onCancel={(event) => {
           event.preventDefault();
-          closeEventDialog();
+          closeCreationDialog();
         }}
       >
-        {eventDraft && (
-          <form onSubmit={addEvent}>
-            <h2 id="demo-event-title">New event</h2>
+        {draft && (
+          <form onSubmit={saveDraft}>
+            <h2 id="demo-event-title">New {draft.kind}</h2>
             <p id="demo-event-range">{draftRange}</p>
             <label>
-              Event title
+              {draft.kind === 'area' ? 'Area title' : 'Event title'}
               <input name="title" required pattern=".*\S.*" />
             </label>
             <div className="demo-event-actions">
-              <Button type="button" onClick={closeEventDialog}>Cancel</Button>
-              <Button type="submit">Save event</Button>
+              <Button type="button" onClick={closeCreationDialog}>Cancel</Button>
+              <Button type="submit">Save {draft.kind}</Button>
             </div>
           </form>
         )}
