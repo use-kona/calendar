@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEvent } from '../KonaCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
+import { TimeGutter } from './TimeGutter.js';
 import { createDatePeriods } from './datePeriods.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
 import { EventBlock } from './EventBlock.js';
@@ -372,7 +373,7 @@ export function DaysView({
           >
             {highlights}
             {markerTop && <div className="kona-scheduler__now-guide" style={{ top: markerTop }} aria-hidden="true" />}
-            <div className="kona-scheduler__hours" aria-hidden="true">
+            <TimeGutter day={timeLabelDay} hours={timeHours} localClock={clock} zoneClocks={zoneClocks}>
               {highlights}
               {visibleTicks.map((minute) => {
                 const instant = dateAtMinute(timeLabelDay, minute);
@@ -396,7 +397,7 @@ export function DaysView({
                   {zoneClocks.map(({ name, clock: zoneClock }) => <span key={name} data-kona-zone={name}>{zoneClock.format(now)}</span>)}
                 </div>
               )}
-            </div>
+            </TimeGutter>
             {dayEvents.map(({ day, item, events, tabbable, nextDay }) => {
               const dayStart = dateAtMinute(day);
               const dayEnd = dateAtMinute(day, minutesPerDay);

@@ -327,6 +327,56 @@
   grid-template-columns: repeat(var(--kona-clock-count), minmax(0, 1fr));
 }
 
+.kona-scheduler__hours[data-kona-time-cursor]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
+  top: var(--kona-time-cursor-y);
+  inline-size: 100cqi;
+  border-block-start: 1px solid var(--kona-event-accent);
+  pointer-events: none;
+}
+
+.kona-scheduler__time-hint {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  top: calc(var(--kona-time-cursor-y) + 1px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1875rem 0.875rem;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: 100%;
+  max-inline-size: min(22rem, 100cqi);
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--kona-line);
+  border-radius: 0.375rem;
+  background: Canvas;
+  box-shadow: 0 2px 8px #0002;
+  color: CanvasText;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.kona-scheduler__time-hint[data-above] {
+  top: var(--kona-time-cursor-y);
+  transform: translateY(-100%);
+}
+
+.kona-scheduler__utc-offset {
+  color: var(--kona-muted);
+  white-space: nowrap;
+}
+
+.kona-scheduler__time-hint strong {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
 .kona-scheduler__clock-row > span {
   overflow: hidden;
   text-overflow: ellipsis;
