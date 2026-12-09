@@ -1,12 +1,12 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { Menu, MenuContent, MenuContextTrigger, MenuItem } from '@ui-sdk/react/menu';
+import { Menu, MenuContent, MenuContextTrigger, MenuItem, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@ui-sdk/react/menu';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
-import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
+import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarResponseStatus, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
@@ -200,8 +200,14 @@ function positionCreationDialog(dialog: HTMLDialogElement) {
   }
 }
 
+const attendanceOptions = [
+  ['accepted', 'Yes'],
+  ['tentative', 'Maybe'],
+  ['declined', 'No'],
+] as const;
+
 type DemoMenuTarget =
-  | { kind: 'event'; actions: KonaCalendarEventMenuActions }
+  | { kind: 'event'; event: KonaCalendarEvent; actions: KonaCalendarEventMenuActions }
   | { kind: 'area'; area: KonaCalendarArea };
 
 type CreationDraft =
@@ -421,8 +427,8 @@ function App() {
             setEvents(current => current.filter(item => !matches(item)));
             setStatus(count === 1 ? `Deleted ${deletions[0].event.title}` : `${count} events deleted`);
           }}
-          renderEventContextMenu={(_event, trigger, actions) => (
-            <MenuContextTrigger payload={{ kind: 'event', actions } satisfies DemoMenuTarget} render={trigger} />
+          renderEventContextMenu={(event, trigger, actions) => (
+            <MenuContextTrigger payload={{ kind: 'event', event, actions } satisfies DemoMenuTarget} render={trigger} />
           )}
           renderAreaContextMenu={(area, trigger) => (
             <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
@@ -442,8 +448,28 @@ function App() {
               );
             }
             const { deleteEvent, deleteSelectedEvents } = payload.actions;
+            const { event } = payload;
             return (
               <>
+                {event.responseStatus && (
+                  <>
+                    <MenuRadioGroup<KonaCalendarResponseStatus>
+                      aria-label="Going?"
+                      value={event.responseStatus}
+                      onValueChange={responseStatus => {
+                        setEvents(current => current.map(item => item.id === event.id ? { ...item, responseStatus } : item));
+                      }}
+                    >
+                      <div className="demo-menu-label" aria-hidden="true">Going?</div>
+                      {attendanceOptions.map(([value, label]) => (
+                        <MenuRadioItem key={value} value={value} closeOnSelect>
+                          {label}<MenuItemIndicator aria-hidden="true">✓</MenuItemIndicator>
+                        </MenuRadioItem>
+                      ))}
+                    </MenuRadioGroup>
+                    <MenuSeparator />
+                  </>
+                )}
                 {deleteSelectedEvents && (
                   <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete selected events</MenuItem>
                 )}

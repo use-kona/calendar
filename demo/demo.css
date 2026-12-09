@@ -171,8 +171,10 @@ output {
   box-shadow: 0 3px 14px rgb(0 0 0 / 16%);
 }
 
-.demo-context-menu [role="menuitem"] {
-  display: block;
+.demo-context-menu :is([role="menuitem"], [role="menuitemradio"]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   box-sizing: border-box;
   width: 100%;
   min-inline-size: 8rem;
@@ -180,11 +182,26 @@ output {
   border: 0;
   border-radius: 0.25rem;
   background: transparent;
-  color: light-dark(#ae2924, #ff9993);
+  color: inherit;
   cursor: default;
   font: inherit;
   font-size: 0.8125rem;
   text-align: start;
+}
+
+.demo-context-menu [data-destructive] {
+  color: light-dark(#ae2924, #ff9993);
+}
+
+.demo-menu-label {
+  padding: 0.4rem 0.6rem 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.demo-context-menu [role="separator"] {
+  margin: 0.25rem 0;
+  border-block-start: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
 }
 
 .demo-context-menu [data-highlighted] {
