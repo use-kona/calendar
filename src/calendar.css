@@ -644,6 +644,35 @@
   to { stroke-dashoffset: -7; }
 }
 
+.kona-scheduler__event[data-kona-recurrence-preview='delete'] {
+  visibility: hidden;
+}
+
+.kona-scheduler__event[data-kona-recurrence-preview='edit'] {
+  outline: 1px solid var(--kona-event-accent, #548af4);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-scheduler__event[data-kona-recurrence-preview='edit']:not([data-kona-edit-source]) {
+    animation: kona-edit-wiggle 400ms ease-in-out infinite;
+  }
+
+  .kona-scheduler__event[data-kona-recurrence-preview='delete'] {
+    animation: kona-delete-exit 250ms ease-out forwards;
+  }
+}
+
+@keyframes kona-edit-wiggle {
+  from, to { translate: -2px; }
+  50% { translate: 2px; }
+}
+
+@keyframes kona-delete-exit {
+  from { transform: scale(1); opacity: 1; visibility: visible; }
+  to { transform: scale(0.5); opacity: 0; visibility: hidden; }
+}
+
 [data-kona-preview-surface='all-day'] small {
   display: none;
 }

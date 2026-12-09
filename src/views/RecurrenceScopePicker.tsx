@@ -7,12 +7,20 @@ interface Props {
   event: KonaCalendarEvent;
   dates?: KonaCalendarEventDates;
   action?: 'Change' | 'Delete';
+  onPreview?: (scope?: KonaCalendarRecurrenceScope) => void;
   onChoose: (scope: KonaCalendarRecurrenceScope) => void;
   onCancel: () => void;
 }
 
-export function RecurrenceScopePicker({ event, dates = event, action = 'Change', onChoose, onCancel }: Props) {
+const options = [
+  ['this', 'This event only'],
+  ['following', 'This and following events'],
+  ['all', 'All events in this series'],
+] as const;
+
+export function RecurrenceScopePicker({ event, dates = event, action = 'Change', onPreview, onChoose, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const hoveredScope = useRef<KonaCalendarRecurrenceScope | undefined>(undefined);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     const calendar = dialog.closest<HTMLElement>('.kona-scheduler')!;
@@ -33,13 +41,16 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
         ?? calendar.querySelector<HTMLElement>(cell) ?? calendar;
     }
     dialog.showModal();
-    const stop = position(anchor, dialog, { side: 'bottom', align: 'start', sideOffset: 4 });
+    // A custom view can unmount its anchor during a delete preview.
+    const bounds = anchor().getBoundingClientRect();
+    const target = action === 'Delete' ? { getBoundingClientRect: () => bounds } : anchor;
+    const stop = position(target, dialog, { side: 'bottom', align: 'start', sideOffset: 4 });
     return () => {
       stop();
       dialog.close();
       if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body) anchor().focus({ preventScroll: true });
     };
-  }, [event, dates]);
+  }, [event, dates, action]);
 
   return (
     <dialog
@@ -53,10 +64,26 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
         if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onCancel();
       }}
     >
-      {action === 'Delete' && <strong>Delete recurring event?</strong>}
-      <button type="button" onClick={() => onChoose('this')}>This event only</button>
-      <button type="button" onClick={() => onChoose('following')}>This and following events</button>
-      <button type="button" onClick={() => onChoose('all')}>All events in this series</button>
+      {action === 'Delete' && <strong tabIndex={-1} autoFocus>Delete recurring event?</strong>}
+      {options.map(([scope, label]) => (
+        <button
+          key={scope}
+          type="button"
+          onPointerEnter={() => {
+            hoveredScope.current = scope;
+            onPreview?.(scope);
+          }}
+          onPointerLeave={() => {
+            hoveredScope.current = undefined;
+            onPreview?.();
+          }}
+          onFocus={() => onPreview?.(scope)}
+          onBlur={() => onPreview?.(hoveredScope.current)}
+          onClick={() => onChoose(scope)}
+        >
+          {label}
+        </button>
+      ))}
     </dialog>
   );
 }

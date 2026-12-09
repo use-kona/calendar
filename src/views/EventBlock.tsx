@@ -3,10 +3,11 @@ import { addDays, formatDate, formatDateRange } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { MenuContextTrigger } from '@ui-sdk/react/menu';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarResponseStatus, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
 import { EventTitle } from './EventTitle.js';
+import { RecurrencePreviewContext } from './RecurrencePreviewContext.js';
 import { ResponseIcon } from './ResponseIcon.js';
 import { bindEventMove } from './bindEventMove.js';
 import type { EventSurface } from './bindEventMove.js';
@@ -119,6 +120,8 @@ export function EventBlock({
   } as CSSProperties;
   const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
   const movePreview = move.isPreview(event);
+  const preview = useContext(RecurrencePreviewContext);
+  const recurrenceAction = preview?.eventIds.has(event.id) ? preview.action : undefined;
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
   function commitMove(dates: KonaCalendarEventDates) {
@@ -316,7 +319,9 @@ export function EventBlock({
       className="kona-scheduler__event"
       style={eventStyle}
       tabIndex={tabbable ? undefined : -1}
-      inert={movePreview}
+      inert={movePreview || recurrenceAction === 'delete'}
+      data-kona-recurrence-preview={recurrenceAction}
+      data-kona-edit-source={preview?.editSourceId === event.id ? '' : undefined}
       data-kona-move-preview={movePreview ? event.id : undefined}
       data-kona-event={movePreview ? undefined : event.id}
       data-kona-response={event.responseStatus}
