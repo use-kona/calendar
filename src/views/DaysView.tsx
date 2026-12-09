@@ -43,7 +43,6 @@ export function DaysView({
   onDateChange,
   onVisibleRangeChange,
   onEventCreate,
-  onEventChange,
   onEventsChange,
   onEventSelect,
   renderEventContextMenu,
@@ -348,7 +347,6 @@ export function DaysView({
                   surface="all-day"
                   locale={locale}
                   formatEventTime={formatEventTime}
-                  onEventChange={onEventChange}
                   onEventsChange={onEventsChange}
                   selectedEvents={selectedEvents}
                   renderEventContextMenu={renderEventContextMenu}
@@ -503,7 +501,6 @@ export function DaysView({
                           style={style}
                           locale={locale}
                           formatEventTime={formatEventTime}
-                          onEventChange={onEventChange}
                           onEventsChange={onEventsChange}
                           selectedEvents={selectedEvents}
                           renderEventContextMenu={renderEventContextMenu}

@@ -32,7 +32,6 @@ export function MonthView({
   onDateChange,
   onVisibleRangeChange,
   onEventCreate,
-  onEventChange,
   onEventsChange,
   onEventSelect,
   renderEventContextMenu,
@@ -237,7 +236,6 @@ export function MonthView({
                               allDayResizeEnd={days[end - 1] === addDays(event.endDate, -1) ? days[end - 1] : undefined}
                               allDayResizeSource={source}
                               onAllDayResizePreview={previewResize}
-                              onEventChange={onEventChange}
                               onEventsChange={onEventsChange}
                               selectedEvents={selectedEvents}
                               renderEventContextMenu={renderEventContextMenu}
@@ -259,7 +257,6 @@ export function MonthView({
                             locale={locale}
                             formatEventTime={formatEventTime}
                             style={{ '--kona-month-event-row': row } as CSSProperties}
-                            onEventChange={onEventChange}
                             onEventsChange={onEventsChange}
                             selectedEvents={selectedEvents}
                             renderEventContextMenu={renderEventContextMenu}
@@ -294,7 +291,6 @@ export function MonthView({
                                 surface="month"
                                 locale={locale}
                                 formatEventTime={formatEventTime}
-                                onEventChange={onEventChange}
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}
                                 move={move}

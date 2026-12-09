@@ -1,5 +1,5 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
-import type { KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarRecurrenceScope } from '../KonaCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarOccurrenceChange, KonaCalendarRecurrenceScope } from '../KonaCalendar.js';
 import { dateAtMinute, eventTimeStep, groupMoveChanges } from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
 
@@ -9,7 +9,7 @@ function occurrenceStart(event: KonaCalendarEvent) {
 }
 
 export function scopeIncludes(anchor: KonaCalendarEvent, event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope) {
-  return event.id === anchor.id || (scope !== 'this' && event.recurringEventId === anchor.recurringEventId
+  return event.id === anchor.id || (scope !== 'this' && !!anchor.recurringEventId && event.recurringEventId === anchor.recurringEventId
     && (scope === 'all' || occurrenceStart(event) >= occurrenceStart(anchor)));
 }
 
@@ -34,7 +34,7 @@ function retimeOccurrence(original: TimedEventDates, edited: TimedEventDates, oc
   return { startDateTime, endDateTime: new Date(+startDateTime + duration) };
 }
 
-export function scopedChanges(change: KonaCalendarEventChange, scope: KonaCalendarRecurrenceScope, events: readonly KonaCalendarEvent[]) {
+export function scopedChanges(change: KonaCalendarOccurrenceChange, scope: KonaCalendarRecurrenceScope, events: readonly KonaCalendarEvent[]) {
   const { event, dates } = change;
   if (scope === 'this') return [change];
   const siblings = events.filter((other) => other.id !== event.id && scopeIncludes(event, other, scope));

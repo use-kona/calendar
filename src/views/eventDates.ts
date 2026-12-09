@@ -1,6 +1,6 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
-import type { KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates } from '../KonaCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarOccurrenceChange, KonaCalendarEventDates } from '../KonaCalendar.js';
 
 export const minutesPerDay = 24 * 60;
 export const eventTimeStep = 15;
@@ -12,9 +12,12 @@ export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
 
 export function withEventDates(event: KonaCalendarEvent, dates: KonaCalendarEventDates): KonaCalendarEvent {
-  const { id, title, color, responseStatus, recurringEventId } = event;
-  const originalStart = event.originalStart ?? (recurringEventId ? ('startDate' in event ? event.startDate : event.startDateTime) : undefined);
-  return { id, title, color, responseStatus, recurringEventId, originalStart, ...dates };
+  if ('startDate' in event) {
+    const { startDate, endDate, ...details } = event;
+    return { ...details, originalStart: details.originalStart ?? (details.recurringEventId ? startDate : undefined), ...dates };
+  }
+  const { startDateTime, endDateTime, ...details } = event;
+  return { ...details, originalStart: details.originalStart ?? (details.recurringEventId ? startDateTime : undefined), ...dates };
 }
 
 export function snapEventMinute(minute: number) {
@@ -188,7 +191,7 @@ export function groupMoveChanges(anchor: KonaCalendarEvent, dates: KonaCalendarE
   const anchorAfterDayMove = moveEvent(anchor, from, to) ?? anchor;
   const timeOffset = 'startDateTime' in dates && 'startDateTime' in anchorAfterDayMove
     ? +dates.startDateTime - +anchorAfterDayMove.startDateTime : 0;
-  const changes: KonaCalendarEventChange[] = [{ event: anchor, dates }];
+  const changes: KonaCalendarOccurrenceChange[] = [{ event: anchor, dates }];
   for (const event of group) {
     if (event.id === anchor.id) continue;
     const day = startDay(event);

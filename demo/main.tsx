@@ -9,6 +9,7 @@ import { KonaCalendar, KonaCalendarView } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
 import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLabel } from '../src/views/timeDisplay.js';
+import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
 import './demo.css';
 
@@ -263,7 +264,8 @@ function App() {
       : addDays(visibleDate, direction * daysToNavigate[view]));
   }
 
-  function changeEvents(changes: readonly KonaCalendarEventChange[]) {
+  function changeEvents(edits: readonly KonaCalendarEventChange[]) {
+    const changes = edits.flatMap(edit => scopedChanges(edit, edit.scope, events));
     const updated = new Map(changes.map(({ event, dates }) => [event.id, dates]));
     setEvents((current) => current.map((item) => {
       const dates = updated.get(item.id);
@@ -413,10 +415,11 @@ function App() {
           onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
           onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
           onEventsChange={changeEvents}
-          onEventDelete={(event, _scope, occurrences) => {
-            const ids = new Set(occurrences.map(item => item.id));
-            setEvents(current => current.filter(item => !ids.has(item.id)));
-            setStatus(ids.size === 1 ? `Deleted ${event.title}` : `${ids.size} events deleted`);
+          onEventsDelete={deletions => {
+            const matches = (item: KonaCalendarEvent) => deletions.some(({ event, scope }) => scopeIncludes(event, item, scope));
+            const count = events.filter(matches).length;
+            setEvents(current => current.filter(item => !matches(item)));
+            setStatus(count === 1 ? `Deleted ${deletions[0].event.title}` : `${count} events deleted`);
           }}
           renderEventContextMenu={(_event, trigger, actions) => (
             <MenuContextTrigger payload={{ kind: 'event', actions } satisfies DemoMenuTarget} render={trigger} />
@@ -438,9 +441,18 @@ function App() {
                 }}>Delete area</MenuItem>
               );
             }
-            const { deleteEvent } = payload.actions;
-            return deleteEvent && (
-              <MenuItem value="delete" destructive onSelect={deleteEvent}>Delete event</MenuItem>
+            const { deleteEvent, deleteSelectedEvents } = payload.actions;
+            return (
+              <>
+                {deleteSelectedEvents && (
+                  <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete selected events</MenuItem>
+                )}
+                {deleteEvent && (
+                  <MenuItem value="delete" destructive onSelect={deleteEvent}>
+                    {deleteSelectedEvents ? 'Delete this event' : 'Delete event'}
+                  </MenuItem>
+                )}
+              </>
             );
           }}
         </MenuContent>

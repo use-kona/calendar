@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates } from '../KonaCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarOccurrenceChange, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { withEventDates } from './eventDates.js';
 
 interface ConfirmedMove {
@@ -41,7 +41,7 @@ export function useConfirmedMoves(events: readonly KonaCalendarEvent[]) {
     }
   }, [moves, remaining]);
 
-  function keepPositions(changes: ReadonlyMap<string, KonaCalendarEventChange>) {
+  function keepPositions(changes: ReadonlyMap<string, KonaCalendarOccurrenceChange>) {
     const next = new Map(remaining);
     for (const source of events) {
       const change = changes.get(source.id);
