@@ -1,9 +1,11 @@
 import type { ISODate } from '@ui-sdk/core/date';
+import { Menu, MenuContent, MenuItem } from '@ui-sdk/react/menu';
 import type { ComponentType } from 'react';
 import { useState } from 'react';
 import { DaysView as DefaultDaysView } from './views/DaysView.js';
 import { MonthView as DefaultMonthView } from './views/MonthView.js';
 import { RecurrenceScopePicker } from './views/RecurrenceScopePicker.js';
+import { scopeIncludes } from './views/recurringChanges.js';
 import { useRecurringEdits } from './views/useRecurringEdits.js';
 
 export const KonaCalendarView = {
@@ -86,6 +88,7 @@ export interface KonaCalendarViewProps {
   onEventCreate?: (dates: KonaCalendarEventDates) => void;
   onEventChange?: (dates: KonaCalendarEventDates, event: KonaCalendarEvent) => void;
   onEventsChange?: (changes: readonly KonaCalendarEventChange[]) => void;
+  onEventDelete?: (event: KonaCalendarEvent) => void;
   onEventSelect?: (event: KonaCalendarEvent) => void;
   selectedEventIds?: ReadonlySet<string>;
   onSelectedEventIdsChange?: (ids: ReadonlySet<string>) => void;
@@ -102,9 +105,11 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   timeZones?: readonly KonaCalendarTimeZone[];
 }
 
-export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'events' | 'view' | 'daysCount'> {
+export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'events' | 'view' | 'daysCount' | 'onEventDelete'> {
   view: KonaCalendarView;
   events?: readonly KonaCalendarEvent[];
+  /** Remove the matching loaded occurrences, or persist the anchor and scope on a provider. */
+  onEventDelete?: (event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope, occurrences: readonly KonaCalendarEvent[]) => void;
   /** Persist a scoped edit on the provider, including occurrences outside the loaded range. */
   onRecurringEventChange?: (dates: KonaCalendarEventDates, event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope) => void;
   views?: {
@@ -116,7 +121,7 @@ export interface KonaCalendarProps extends Omit<KonaCalendarDaysViewProps, 'even
 
 export function KonaCalendar({
   view, views, events = emptyEvents, areas, areaDraft, onAreaCreate, visibleHours, timeZones, className,
-  selectedEventIds, onSelectedEventIdsChange, onRecurringEventChange, ...viewProps
+  selectedEventIds, onSelectedEventIdsChange, onRecurringEventChange, onEventDelete, ...viewProps
 }: KonaCalendarProps) {
   const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
   const selection = selectedEventIds ?? localSelection;
@@ -126,6 +131,29 @@ export function KonaCalendar({
   }
   const selectionProps = { selectedEventIds: selection, onSelectedEventIdsChange: changeSelection };
   const { edits, picker } = useRecurringEdits(events, viewProps, onRecurringEventChange);
+  const [deleteId, setDeleteId] = useState<string>();
+  const pendingDelete = deleteId === undefined ? undefined : events.find(event => event.id === deleteId);
+  function confirmDelete(event: KonaCalendarEvent, scope: KonaCalendarRecurrenceScope) {
+    setDeleteId(undefined);
+    const occurrences = scope === 'this' ? [event] : events.filter(other => scopeIncludes(event, other, scope));
+    onEventDelete?.(event, scope, occurrences);
+    if (occurrences.some(other => selection.has(other.id))) {
+      const remaining = new Set(selection);
+      for (const other of occurrences) remaining.delete(other.id);
+      changeSelection(remaining);
+    }
+  }
+  function requestDelete(event: KonaCalendarEvent) {
+    if (event.recurringEventId) setDeleteId(event.id);
+    else confirmDelete(event, 'this');
+  }
+  const deleteEvent = onEventDelete ? requestDelete : undefined;
+  const scopePicker = pendingDelete && onEventDelete ? {
+    event: pendingDelete,
+    action: 'Delete' as const,
+    onChoose: (scope: KonaCalendarRecurrenceScope) => confirmDelete(pendingDelete, scope),
+    onCancel: () => setDeleteId(undefined),
+  } : picker;
   const DaysView = views?.days ?? DefaultDaysView;
   const MonthView = views?.month ?? DefaultMonthView;
   return (
@@ -140,15 +168,27 @@ export function KonaCalendar({
         }
       }}
       onKeyDownCapture={(key) => {
-        if (key.key === 'Escape' && !picker && selection.size) changeSelection(new Set());
+        if (key.key !== 'Escape' || scopePicker || !selection.size) return;
+        if (key.target instanceof Element && key.target.closest('[role="menu"]')) return;
+        changeSelection(new Set());
       }}
     >
-      {view === KonaCalendarView.Month ? (
-        <MonthView key={view} {...viewProps} {...selectionProps} {...edits} />
-      ) : (
-        <DaysView key={view} {...viewProps} {...selectionProps} {...edits} areas={areas} areaDraft={areaDraft} onAreaCreate={onAreaCreate} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
-      )}
-      {picker && <RecurrenceScopePicker key={picker.change.event.id} {...picker} />}
+      <Menu>
+        {view === KonaCalendarView.Month ? (
+          <MonthView key={view} {...viewProps} {...selectionProps} {...edits} onEventDelete={deleteEvent} />
+        ) : (
+          <DaysView key={view} {...viewProps} {...selectionProps} {...edits} onEventDelete={deleteEvent} areas={areas} areaDraft={areaDraft} onAreaCreate={onAreaCreate} visibleHours={visibleHours} timeZones={timeZones} view={view} daysCount={daysCountByView[view]} />
+        )}
+        <MenuContent<string> className="kona-scheduler__event-menu" aria-label="Event actions">
+          {({ payload }) => (
+            <MenuItem value="delete" destructive onSelect={() => {
+              const event = events.find(item => item.id === payload);
+              if (event) deleteEvent?.(event);
+            }}>Delete event</MenuItem>
+          )}
+        </MenuContent>
+      </Menu>
+      {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}
     </div>
   );
 }

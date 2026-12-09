@@ -35,6 +35,7 @@ export function MonthView({
   onEventChange,
   onEventsChange,
   onEventSelect,
+  onEventDelete,
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarViewProps) {
@@ -239,6 +240,7 @@ export function MonthView({
                               onEventChange={onEventChange}
                               onEventsChange={onEventsChange}
                               selectedEvents={selectedEvents}
+                              onEventDelete={onEventDelete}
                               onEventSelect={onEventSelect}
                               selectedEventIds={selectedEventIds}
                               onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -260,6 +262,7 @@ export function MonthView({
                             onEventChange={onEventChange}
                             onEventsChange={onEventsChange}
                             selectedEvents={selectedEvents}
+                            onEventDelete={onEventDelete}
                             onEventSelect={onEventSelect}
                             selectedEventIds={selectedEventIds}
                             onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -269,7 +272,12 @@ export function MonthView({
                         ))}
                       </div>
                       {(hiddenCount > 0 || (movePreview && originalCell.hiddenCount > 0)) && (
-                        <Popover modal="trap-focus" onOpenChange={(open) => { if (open) reveal(index); }}>
+                        <Popover modal="trap-focus" onOpenChange={(open, details) => {
+                          if (open) reveal(index);
+                          // Keep the list under the scope picker until the user finishes choosing.
+                          const target = details.event?.target;
+                          if (!open && target instanceof Element && target.closest('.kona-scheduler__recurrence-picker')) details.cancel();
+                        }}>
                           <PopoverTrigger hidden={!hiddenCount} className="kona-scheduler__month-more" tabIndex={tabbable ? undefined : -1}>
                             Show {dateNumber.format(hiddenCount)} more
                           </PopoverTrigger>
@@ -290,6 +298,7 @@ export function MonthView({
                                 onEventsChange={onEventsChange}
                                 selectedEvents={selectedEvents}
                                 move={move}
+                                onEventDelete={onEventDelete}
                                 onEventSelect={onEventSelect}
                                 selectedEventIds={selectedEventIds}
                                 onSelectedEventIdsChange={onSelectedEventIdsChange}

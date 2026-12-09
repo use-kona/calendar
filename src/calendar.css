@@ -1010,6 +1010,7 @@
   color: HighlightText;
 }
 
+.kona-scheduler__event-menu,
 .kona-scheduler__recurrence-picker {
   position: fixed;
   inset: auto;
@@ -1027,6 +1028,7 @@
   background: transparent;
 }
 
+.kona-scheduler__event-menu [role="menuitem"],
 .kona-scheduler__recurrence-picker button {
   display: block;
   width: 100%;
@@ -1040,6 +1042,20 @@
   text-align: start;
 }
 
+.kona-scheduler__event-menu [data-highlighted],
 .kona-scheduler__recurrence-picker button:is(:hover, :focus-visible) {
   background: color-mix(in srgb, CanvasText 8%, Canvas);
+}
+
+.kona-scheduler__event-menu [role="menuitem"] {
+  box-sizing: border-box;
+  min-inline-size: 8rem;
+  color: light-dark(#ae2924, #ff9993);
+  cursor: default;
+}
+
+.kona-scheduler__recurrence-picker strong {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
 }

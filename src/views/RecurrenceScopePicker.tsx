@@ -1,20 +1,21 @@
 import { position } from '@ui-sdk/core';
 import { toISODate } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef } from 'react';
-import type { KonaCalendarEventChange, KonaCalendarRecurrenceScope } from '../KonaCalendar.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarRecurrenceScope } from '../KonaCalendar.js';
 
 interface Props {
-  change: KonaCalendarEventChange;
+  event: KonaCalendarEvent;
+  dates?: KonaCalendarEventDates;
+  action?: 'Change' | 'Delete';
   onChoose: (scope: KonaCalendarRecurrenceScope) => void;
   onCancel: () => void;
 }
 
-export function RecurrenceScopePicker({ change, onChoose, onCancel }: Props) {
+export function RecurrenceScopePicker({ event, dates = event, action = 'Change', onChoose, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current!;
     const calendar = dialog.closest<HTMLElement>('.kona-scheduler')!;
-    const { event, dates } = change;
     const day = 'startDate' in dates ? dates.startDate : toISODate(dates.startDateTime)!;
     const selector = `[data-kona-event="${CSS.escape(event.id)}"]`;
     const cell = `[data-kona-drop-day="${CSS.escape(day)}"]`;
@@ -38,13 +39,13 @@ export function RecurrenceScopePicker({ change, onChoose, onCancel }: Props) {
       dialog.close();
       if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body) anchor().focus({ preventScroll: true });
     };
-  }, [change]);
+  }, [event, dates]);
 
   return (
     <dialog
       className="kona-scheduler__recurrence-picker"
       ref={ref}
-      aria-label={`Change recurring event: ${change.event.title}`}
+      aria-label={`${action} recurring event: ${event.title}`}
       onCancel={event => { event.preventDefault(); onCancel(); }}
       onClick={event => {
         if (event.target !== event.currentTarget) return;
@@ -52,6 +53,7 @@ export function RecurrenceScopePicker({ change, onChoose, onCancel }: Props) {
         if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onCancel();
       }}
     >
+      {action === 'Delete' && <strong>Delete recurring event?</strong>}
       <button type="button" onClick={() => onChoose('this')}>This event only</button>
       <button type="button" onClick={() => onChoose('following')}>This and following events</button>
       <button type="button" onClick={() => onChoose('all')}>All events in this series</button>

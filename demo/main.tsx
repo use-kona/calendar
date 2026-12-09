@@ -407,6 +407,11 @@ function App() {
         onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
         onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
         onEventsChange={changeEvents}
+        onEventDelete={(event, _scope, occurrences) => {
+          const ids = new Set(occurrences.map(item => item.id));
+          setEvents(current => current.filter(item => !ids.has(item.id)));
+          setStatus(ids.size === 1 ? `Deleted ${event.title}` : `${ids.size} events deleted`);
+        }}
         onEventSelect={(event) => setStatus(event.title)}
       />
       <output>

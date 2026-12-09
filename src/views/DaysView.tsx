@@ -45,6 +45,7 @@ export function DaysView({
   onEventChange,
   onEventsChange,
   onEventSelect,
+  onEventDelete,
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarDaysViewProps) {
@@ -349,6 +350,7 @@ export function DaysView({
                   onEventChange={onEventChange}
                   onEventsChange={onEventsChange}
                   selectedEvents={selectedEvents}
+                  onEventDelete={onEventDelete}
                   onEventSelect={onEventSelect}
                   selectedEventIds={selectedEventIds}
                   onSelectedEventIdsChange={onSelectedEventIdsChange}
@@ -502,6 +504,7 @@ export function DaysView({
                           onEventChange={onEventChange}
                           onEventsChange={onEventsChange}
                           selectedEvents={selectedEvents}
+                          onEventDelete={onEventDelete}
                           onEventSelect={onEventSelect}
                           selectedEventIds={selectedEventIds}
                           onSelectedEventIdsChange={onSelectedEventIdsChange}

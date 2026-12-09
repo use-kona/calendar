@@ -75,6 +75,6 @@ export function useRecurringEdits(
       onEventChange: editable ? (dates: KonaCalendarEventDates, event: KonaCalendarEvent) => requestEdit([{ event, dates }], false) : undefined,
       onEventsChange: editable ? (changes: readonly KonaCalendarEventChange[]) => requestEdit(changes, true) : undefined,
     },
-    picker: prompt && { change: prompt, onChoose: choose, onCancel: () => setPending(undefined) },
+    picker: prompt && { ...prompt, onChoose: choose, onCancel: () => setPending(undefined) },
   };
 }
