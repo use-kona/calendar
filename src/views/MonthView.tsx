@@ -2,7 +2,8 @@ import { addDays, addMonths, firstDayOfWeek, formatDate, startOfMonth, todayDate
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ExternalDropPreviewContext } from '../CalendarDrag.js';
 import type { CSSProperties, KeyboardEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarViewProps } from '../KonaCalendar.js';
 import { EventResizePreview } from './EventResizePreview.js';
@@ -25,7 +26,6 @@ export function MonthView({
   locale,
   weekStartsOn,
   events,
-  creationMode = 'event',
   eventDraft,
   timeFormat,
   onDateChange,
@@ -38,6 +38,7 @@ export function MonthView({
   selectedEventIds,
   onSelectedEventIdsChange,
 }: KonaCalendarViewProps) {
+  const externalPreviewId = useContext(ExternalDropPreviewContext);
   const formatEventTime = useMemo(() => createEventTimeFormat(createClockFormat(locale, timeFormat), createDurationFormat(locale)), [locale, timeFormat]);
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = createDatePeriods('week', firstWeekday);
@@ -54,9 +55,9 @@ export function MonthView({
   const visibleStart = periods.dayAt(visible?.first ?? anchor);
   const visibleEnd = periods.dayAt(visible?.last ?? anchor, 6);
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
-  const { selection, onPointerDown } = useRangeCreation({ creationMode, onEventCreate });
+  const { selection, onPointerDown } = useRangeCreation({ onEventCreate });
   const selectedDates = selection?.dates ?? eventDraft;
-  const draft = creationMode === 'event' && selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
+  const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
   const [focusedDate, setFocusedDate] = useState<ISODate>();
   const move = useEventMovePreview();
   const { preview: movePreview } = move;
@@ -145,7 +146,7 @@ export function MonthView({
           {items.map((item) => {
             const index = Number(item.key);
             const days = weekdays.map((column) => periods.hasDay(index, column) ? periods.dayAt(index, column) : undefined);
-            const cells = monthWeekEvents(days, original.allDay, original.timed, resizePreview);
+            const cells = monthWeekEvents(days, original.allDay, original.timed, resizePreview, externalPreviewId);
             const previewCells = projected && monthWeekEvents(days, projected.allDay, projected.timed);
             return (
               <div

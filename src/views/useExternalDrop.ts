@@ -1,0 +1,112 @@
+import { addDays } from '@ui-sdk/core/date';
+import { useContext, useId, useLayoutEffect, useRef, useState } from 'react';
+import { CalendarDragContext } from '../CalendarDrag.js';
+import type { ExternalPlacement, KonaCalendarExternalDrop, KonaCalendarExternalItem } from '../CalendarDrag.js';
+import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
+import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
+import type { CalendarDropSlot } from './calendarDropTarget.js';
+import { dateAtMinute, eventTimeStep } from './eventDates.js';
+import { timeColumnHours, timePosition } from './timeGrid.js';
+
+export function externalDropDates(slot: CalendarDropSlot, item: KonaCalendarExternalItem): KonaCalendarEventDates {
+  if (slot.minute === undefined) return { startDate: slot.destination, endDate: addDays(slot.destination, 1) };
+  const duration = item.durationMinutes !== undefined && Number.isFinite(item.durationMinutes) && item.durationMinutes > 0
+    ? item.durationMinutes : 30;
+  const startDateTime = dateAtMinute(slot.destination, slot.minute);
+  return { startDateTime, endDateTime: new Date(+startDateTime + duration * 60_000) };
+}
+
+function placementAt(cell: HTMLElement, y: number, item: KonaCalendarExternalItem): ExternalPlacement | undefined {
+  const slot = calendarDropSlot(cell, y);
+  return slot && { ...slot, dates: externalDropDates(slot, item) };
+}
+
+function visibleCell(viewport: HTMLElement, surface: string) {
+  const view = viewport.getBoundingClientRect();
+  const contentTop = viewport.querySelector('.kona-scheduler__month-weekdays')?.getBoundingClientRect().bottom ?? view.top;
+  const gutter = Number.parseFloat(getComputedStyle(viewport).getPropertyValue('--kona-time-gutter')) || 0;
+  return Array.from(viewport.querySelectorAll<HTMLElement>(`[data-kona-drop-surface="${surface}"]`)).find(cell => {
+    const bounds = cell.getBoundingClientRect();
+    return bounds.right > view.left + gutter + 1 && bounds.left < view.right - 1 && bounds.bottom > contentTop + 1 && bounds.top < view.bottom;
+  });
+}
+
+function keyboardPlacement(viewport: HTMLElement, item: KonaCalendarExternalItem, current?: ExternalPlacement, key?: string) {
+  const month = viewport.classList.contains('kona-scheduler__month');
+  let surface = current?.targetSurface ?? (month ? 'month' : 'time');
+  if (!month && key?.toLowerCase() === 'a') surface = surface === 'time' ? 'all-day' : 'time';
+  let cell = current
+    ? viewport.querySelector<HTMLElement>(`[data-kona-drop-surface="${surface}"][data-kona-drop-day="${current.destination}"]`)
+    : visibleCell(viewport, surface!);
+  if (!cell) return;
+  let minute = current?.minute ?? 9 * 60;
+  if (key === 'ArrowLeft' || key === 'ArrowRight' || (month && (key === 'ArrowUp' || key === 'ArrowDown'))) {
+    const cells = Array.from(viewport.querySelectorAll<HTMLElement>(`[data-kona-drop-surface="${surface}"]`));
+    const rtl = month && getComputedStyle(viewport).direction === 'rtl';
+    const delta = key === 'ArrowUp' ? -7 : key === 'ArrowDown' ? 7 : (key === 'ArrowLeft' ? -1 : 1) * (rtl ? -1 : 1);
+    cell = cells[cells.indexOf(cell) + delta];
+    if (!cell) return;
+  } else if (surface === 'time' && (key === 'ArrowUp' || key === 'ArrowDown')) {
+    minute += key === 'ArrowUp' ? -eventTimeStep : eventTimeStep;
+  }
+  const bounds = cell.getBoundingClientRect();
+  let y = bounds.top + bounds.height / 2;
+  if (surface === 'time') {
+    const hours = timeColumnHours(cell);
+    y = bounds.top + timePosition(minute, hours) * bounds.height;
+  }
+  const placement = placementAt(cell, y, item);
+  if (!placement) return;
+  const view = viewport.getBoundingClientRect();
+  const gutter = Number.parseFloat(getComputedStyle(viewport).getPropertyValue('--kona-time-gutter')) || 0;
+  if (bounds.left < view.left + gutter) viewport.scrollLeft += bounds.left - view.left - gutter;
+  else if (bounds.right > view.right) viewport.scrollLeft += bounds.right - view.right;
+  if (surface === 'time') {
+    const header = viewport.querySelector('.kona-scheduler__day-header')?.getBoundingClientRect().bottom ?? view.top;
+    if (y < header + 16) viewport.scrollTop -= header + 16 - y;
+    else if (y > view.bottom - 32) viewport.scrollTop += y - view.bottom + 32;
+  } else if (month) {
+    const header = viewport.querySelector('.kona-scheduler__month-weekdays')?.getBoundingClientRect().bottom ?? view.top;
+    if (bounds.top < header) viewport.scrollTop -= header - bounds.top;
+    else if (bounds.bottom > view.bottom) viewport.scrollTop += bounds.bottom - view.bottom;
+  }
+  return placement;
+}
+
+export function useExternalDrop(onExternalDrop: ((drop: KonaCalendarExternalDrop) => void) | undefined, view: string | undefined) {
+  const drag = useContext(CalendarDragContext);
+  if (onExternalDrop && !drag) throw new Error('onExternalDrop requires CalendarDragProvider.');
+  const root = useRef<HTMLDivElement>(null);
+  const callback = useRef(onExternalDrop);
+  const id = useId();
+  const [preview, setPreview] = useState<KonaCalendarEvent>();
+  useLayoutEffect(() => { callback.current = onExternalDrop; });
+  const enabled = !!onExternalDrop;
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!drag || !enabled || !element) return;
+    const viewport = () => element.querySelector<HTMLElement>('.kona-scheduler__days, .kona-scheduler__month');
+    return drag.register({
+      element,
+      atPoint(x, y, item) {
+        const view = viewport();
+        const cell = view && calendarCellAtPoint(view, x, y);
+        return cell ? placementAt(cell, y, item) : undefined;
+      },
+      initial(item) {
+        const view = viewport();
+        return view ? keyboardPlacement(view, item) : undefined;
+      },
+      step(current, key, item) {
+        const view = viewport();
+        return view ? keyboardPlacement(view, item, current, key) : undefined;
+      },
+      preview(placement, item) {
+        setPreview(placement && item ? { id, title: item.title, color: item.color, ...placement.dates } : undefined);
+        element.toggleAttribute('data-kona-external-over', !!placement);
+      },
+      drop(drop) { callback.current?.(drop); },
+    });
+  }, [drag, enabled, id, view]);
+  return { root, preview };
+}

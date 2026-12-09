@@ -14,11 +14,12 @@ export function monthWeekEvents(
   allDayEvents: readonly AllDayEvent[],
   timedEvents: readonly KonaCalendarEvent[],
   resizePreview?: AllDayResizePreview,
+  priorityId?: string,
 ) {
   const committed = allDayEvents.flatMap((event) => monthSpan(days, event, event))
-    .sort((a, b) => a.start - b.start || b.end - a.end);
+    .sort((a, b) => Number(b.id === priorityId) - Number(a.id === priorityId) || a.start - b.start || b.end - a.end);
   const timedByDay = days.map((day) => day ? eventsOnDay(timedEvents, day) : []);
-  const original = placeEvents(committed, timedByDay);
+  const original = placeEvents(committed, timedByDay, committed.find(span => span.id === priorityId));
   const resizing = allDayEvents.find((event) => event.id === resizePreview?.id);
   if (!resizing || !resizePreview) return original;
 

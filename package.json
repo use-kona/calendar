@@ -18,6 +18,7 @@
     "dev": "vite",
     "build": "vite build && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "build:demo": "vite build --mode demo"
   },
   "dependencies": {

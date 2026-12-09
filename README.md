@@ -27,12 +27,12 @@ import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, Month
   date={date}
   onDateChange={setDate}
   events={events}
-  areas={areas}
   view={view} // KonaCalendarView.Day or KonaCalendarView.Month
   renderEvent={renderDefaultEvent}
 >
   <DailyView
     daysCount={KonaCalendarDaysCount.Week}
+    areas={areas}
     renderEvent={renderDailyEvent}
     renderArea={renderDailyArea}
     visibleHours={{ startMinute: 480, endMinute: 1200 }}
@@ -55,7 +55,7 @@ The exported view components are `DailyView` (`KonaCalendarView.Day`) and `Month
 
 For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two consecutive calendar days. `<DailyView daysCount={KonaCalendarDaysCount.WorkWeek} />` shows five working days and always starts on Monday, including in Sunday-first locales. Raw numbers are rejected by TypeScript and runtime validation. Change `daysCount` to adjust the existing daily view. On narrow screens the grid preserves its minimum day width and scrolls to the remaining days.
 
-View children inherit the calendar's presentation options and override the props they supply. Both views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. `DailyView` also accepts `renderArea`, `renderAreaContextMenu`, `visibleHours`, and `timeZones`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Event data, selection, and editing callbacks stay on `KonaCalendar`.
+View children inherit the calendar's shared presentation options and override the props they supply. Both views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `renderArea`, and `renderAreaContextMenu`. These props are not accepted by `KonaCalendar` or `MonthlyView`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
 Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
 
@@ -79,7 +79,7 @@ Your app implements `openEventDetails` and controls what the popup shows. [The d
 
 ### Custom events and areas
 
-Supply `renderEvent(event, element)` and/or `renderArea(area, element)` to customize the built-in views. Both are optional: omitting them keeps the current event cards and striped areas with hover labels. Each callback receives the item and its default React element, so you can return it unchanged, clone it, or pass it to your own component.
+Supply `renderEvent(event, element)` on `KonaCalendar` or a view, and `renderArea(area, element)` on `DailyView`, to customize the built-in views. Both are optional: omitting them keeps the current event cards and striped areas with hover labels. Each callback receives the item and its default React element, so you can return it unchanged, clone it, or pass it to your own component.
 
 ```tsx
 import { cloneElement } from 'react';
@@ -90,12 +90,13 @@ import { cloneElement } from 'react';
     className: `${element.props.className} my-event`,
     children: <>{element.props.children}<span className="my-event-badge">{event.id}</span></>,
   })}
-  renderArea={(area, element) => cloneElement(element, {
-    className: `${element.props.className} my-area`,
-    title: area.title,
-  })}
 >
-  <DailyView />
+  <DailyView
+    renderArea={(area, element) => cloneElement(element, {
+      className: `${element.props.className} my-area`,
+      title: area.title,
+    })}
+  />
   <MonthlyView />
 </KonaCalendar>
 ```
@@ -108,7 +109,7 @@ Context menu renderers receive the customized element, so both APIs can be used 
 
 ### Event and area context menus
 
-Supply `renderEventContextMenu(event, trigger, actions)` and/or `renderAreaContextMenu(area, trigger)` on `KonaCalendar`. Each renderer receives the calendar element for that occurrence or area segment. Compose your menu trigger onto that element to preserve its layout, ref, and existing interactions. The calendar forwards Shift+F10 and the Context Menu key as a `contextmenu` event on the focused trigger. Omitting a renderer leaves the browser’s native context menu available.
+Supply `renderEventContextMenu(event, trigger, actions)` on `KonaCalendar` or a view, and `renderAreaContextMenu(area, trigger)` on `DailyView`. Each renderer receives the calendar element for that occurrence or area segment. Compose your menu trigger onto that element to preserve its layout, ref, and existing interactions. The calendar forwards Shift+F10 and the Context Menu key as a `contextmenu` event on the focused trigger. Omitting a renderer leaves the browser’s native context menu available.
 
 For example, with a menu component that accepts a trigger element and payload:
 
@@ -137,17 +138,17 @@ Pass `onEventsDelete(deletions)` to make `actions.deleteEvent` available to your
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 
-Pass `areas` to show named time ranges, such as work projects, in `DailyView`. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
+Pass `areas` to `DailyView` to show named time ranges, such as work projects. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
 
-Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to initially show 8:00 AM through 8:00 PM in `DailyView`. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
+Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to `DailyView` to initially show 8:00 AM through 8:00 PM. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
 
-Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
+Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to `DailyView` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Month scrolls vertically through weeks. Both use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
-Set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
+On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
 
-Event creation is the default (`creationMode="event"`). Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event. Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
+Daily views default to `creationMode="event"`; Month always creates events. Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event. Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
 
 Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. See [the demo](./demo/main.tsx) for controlled state and navigation.
 
@@ -162,6 +163,48 @@ When the menu target belongs to a multi-event selection and deletion is enabled,
 Moving an explicit selection sends one change per moved event, each with scope `this`, even when only one occurrence is selected. Drag any selected event to move the group. Each selected event appears in its proposed position as you drag. Timed events keep their spacing and duration, and all-day events move by whole dates. Dropping across sections converts selected events of the same kind as the grabbed event using the single-event conversion rules. Escape cancels the entire move.
 
 A move or resize calls `onEventsChange(changes)` once. A single edit produces a one-item array, and a group move delivers its edits together. Each entry has the original `event`, proposed `dates`, and chosen `scope`. A series edit produces one entry for the chosen scope.
+
+### Drag tasks onto the calendar
+
+Wrap sources and calendars in `CalendarDragProvider`. Apply `useCalendarDraggable(item).dragProps` to a focusable task button (or a dedicated drag handle). It uses UI SDK pointer dragging, previews, autoscroll, and announcements; React DnD is not required.
+
+```tsx
+import { CalendarDragProvider, DailyView, KonaCalendar, useCalendarDraggable } from '@use-kona/calendar';
+import '@use-kona/calendar/style.css';
+
+function Task({ task }) {
+  const { dragProps, isDragging } = useCalendarDraggable({
+    id: task.id,
+    title: task.title,
+    color: task.color,
+    durationMinutes: task.durationMinutes,
+    payload: task,
+  });
+  return <button {...dragProps} data-dragging={isDragging || undefined}>{task.title}</button>;
+}
+
+<CalendarDragProvider>
+  <Task task={task} />
+  <KonaCalendar
+    date={date}
+    onDateChange={setDate}
+    events={events}
+    onExternalDrop={({ item, dates }) => {
+      scheduleTask(item.id, dates);
+    }}
+  >
+    <DailyView />
+  </KonaCalendar>
+</CalendarDragProvider>
+```
+
+`KonaCalendarExternalItem` requires `id` and `title`, and accepts optional `color`, `durationMinutes`, and an application-owned `payload` of type `unknown`. The callback receives the original item and `KonaCalendarEventDates`. The parent persists the result and supplies it through `events`; dragging does not remove the source task. A calendar accepts external drops only when it has `onExternalDrop`.
+
+The time grid snaps the start to 15-minute slots and preserves a positive finite duration (30 minutes by default). All-day and Month drops create a one-day range with an exclusive end. The preview uses `renderEvent` when supplied and remains visible in crowded Month cells. Leaving valid calendar cells hides it. Escape, losing window focus, unmounting the source or target, and dropping outside the grid cancel without creating an event. Multiple calendars can share a provider; separate providers isolate their drag sessions.
+
+For keyboard scheduling, focus a source and press Space or Enter. The first enabled calendar starts at its first visible day, at 09:00 clamped to visible hours (Month starts on its first visible date). Left/Right moves between days, Up/Down changes the time by 15 minutes or moves a week in Month, and A switches between timed and all-day in daily views. Enter or Space schedules; Escape or Tab cancels. Focus stays on the task. Pass `{ disabled: true }` as the hook's second argument to disable dragging. The hook supplies descriptions and interaction handlers; the consumer supplies a focusable control and its accessible name.
+
+This API handles sources within the same page. Operating-system file drops and dragging between browser windows use separate browser APIs.
 
 `Calendar` provides the standalone date picker.
 

@@ -53,8 +53,31 @@
   scrollbar-width: none;
 }
 
-.kona-scheduler__days:is([data-kona-creating], :has([data-kona-drag-source])) {
+.kona-scheduler__days:is([data-kona-creating], :has([data-kona-drag-source])),
+.kona-scheduler[data-kona-external-over] .kona-scheduler__days {
   scroll-snap-type: none;
+}
+
+[data-kona-external-draggable] {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+
+[data-kona-external-dragging] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.kona-scheduler [data-kona-external-preview] {
+  pointer-events: none;
+  outline: 1px dashed var(--kona-event-accent);
+  outline-offset: -1px;
+}
+
+.kona-scheduler [data-kona-external-preview] .kona-scheduler__resize-handle {
+  display: none;
 }
 
 .kona-scheduler [data-kona-create-enabled] [data-kona-drop-surface] {

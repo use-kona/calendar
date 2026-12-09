@@ -22,13 +22,13 @@ export function dailyViewDaysCount(value: KonaCalendarDaysCount) {
   return visibleDaysByCount[value];
 }
 
-/** Presentation overrides for one declared view. Other options inherit from KonaCalendar. */
+/** Shared presentation overrides for one declared view. */
 export type KonaCalendarViewOptions = Pick<KonaCalendarViewProps,
   'locale' | 'weekStartsOn' | 'timeFormat' | 'renderEvent'
 > & Pick<KonaCalendarProps, 'renderEventContextMenu'>;
 
 export type KonaCalendarDaysViewOptions = KonaCalendarViewOptions & Pick<KonaCalendarDaysViewProps,
-  'renderArea' | 'renderAreaContextMenu' | 'visibleHours' | 'timeZones'
+  'creationMode' | 'areas' | 'areaDraft' | 'onAreaCreate' | 'renderArea' | 'renderAreaContextMenu' | 'visibleHours' | 'timeZones'
 > & {
   /** Visible day preset. WorkWeek shows Monday through Friday. Defaults to Day. */
   daysCount?: KonaCalendarDaysViewProps['daysCount'];

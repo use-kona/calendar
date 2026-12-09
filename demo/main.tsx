@@ -6,7 +6,7 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView } from '../src/bundle.js';
+import { CalendarDragProvider, DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, useCalendarDraggable } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarResponseStatus, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dailyViewDaysCount } from '../src/CalendarViews.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
@@ -221,6 +221,23 @@ type CreationDraft =
   | { kind: 'event'; dates: KonaCalendarEventDates }
   | { kind: 'area'; dates: KonaCalendarAreaDates };
 
+const demoTasks = [
+  { id: 'task-design', title: 'Review the new designs', durationMinutes: 30, color: eventColors.violet },
+  { id: 'task-write', title: 'Write the release notes', durationMinutes: 45, color: eventColors.blue },
+  { id: 'task-plan', title: 'Plan next week', durationMinutes: 60, color: eventColors.teal },
+];
+
+function DraggableTask({ task }: { task: typeof demoTasks[number] }) {
+  const { dragProps, isDragging } = useCalendarDraggable(task);
+  return (
+    <Button {...dragProps} className="demo-task" data-dragging={isDragging ? '' : undefined}>
+      <span className="demo-task-dot" style={{ background: task.color }} aria-hidden="true" />
+      <span>{task.title}<small>{task.durationMinutes} min</small></span>
+      <span aria-hidden="true">⠿</span>
+    </Button>
+  );
+}
+
 function App() {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Day);
@@ -430,91 +447,105 @@ function App() {
           ))}
         </SegmentedControl>
       </div>
-      <Menu>
-        <KonaCalendar
-          key={calendarKey}
-          view={view}
-          date={date}
-          locale={locale}
-          weekStartsOn={weekStartsOn}
-          events={events}
-          creationMode={creationMode}
-          eventDraft={draft?.kind === 'event' ? draft.dates : undefined}
-          areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
-          areas={areas}
-          visibleHours={settings.enabled ? settings.hours : undefined}
-          timeFormat={timeFormat}
-          timeZones={calendarTimeZones}
-          onDateChange={setDate}
-          onVisibleRangeChange={updateVisibleRange}
-          onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
-          onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
-          onEventsChange={changeEvents}
-          onEventsDelete={deletions => {
-            const matches = (item: KonaCalendarEvent) => deletions.some(({ event, scope }) => scopeIncludes(event, item, scope));
-            const count = events.filter(matches).length;
-            setEvents(current => current.filter(item => !matches(item)));
-            setStatus(count === 1 ? `Deleted ${deletions[0].event.title}` : `${count} events deleted`);
-          }}
-          renderEventContextMenu={(event, trigger, actions) => (
-            <MenuContextTrigger payload={{ kind: 'event', event, actions } satisfies DemoMenuTarget} render={trigger} />
-          )}
-          renderAreaContextMenu={(area, trigger) => (
-            <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
-          )}
-          onEventSelect={(event, anchor) => { void eventInfo.open({ payload: event, anchor }); }}
-        >
-          <DailyView daysCount={daysCount} />
-          <MonthlyView />
-        </KonaCalendar>
-        <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
-          {({ payload }) => {
-            if (!payload) return null;
-            if (payload.kind === 'area') {
-              const { area } = payload;
+      <div className="demo-workspace">
+        <aside className="demo-tasks" aria-labelledby="demo-tasks-heading">
+          <h2 id="demo-tasks-heading">Tasks</h2>
+          <p>Drag a task onto the calendar to schedule it.</p>
+          {demoTasks.map(task => <DraggableTask key={task.id} task={task} />)}
+          <p className="demo-task-help">With the keyboard: focus a task and press Space. Use arrows to choose a slot, A for all day, Enter to schedule, or Escape to cancel.</p>
+        </aside>
+        <Menu>
+          <KonaCalendar
+            key={calendarKey}
+            view={view}
+            date={date}
+            locale={locale}
+            weekStartsOn={weekStartsOn}
+            events={events}
+            eventDraft={draft?.kind === 'event' ? draft.dates : undefined}
+            timeFormat={timeFormat}
+            onDateChange={setDate}
+            onVisibleRangeChange={updateVisibleRange}
+            onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
+            onExternalDrop={({ item, dates }) => {
+              setEvents(current => [...current, { id: crypto.randomUUID(), title: item.title, color: item.color, ...dates }]);
+              setStatus(`Scheduled ${item.title}: ${formatRange(dates)}`);
+            }}
+            onEventsChange={changeEvents}
+            onEventsDelete={deletions => {
+              const matches = (item: KonaCalendarEvent) => deletions.some(({ event, scope }) => scopeIncludes(event, item, scope));
+              const count = events.filter(matches).length;
+              setEvents(current => current.filter(item => !matches(item)));
+              setStatus(count === 1 ? `Deleted ${deletions[0].event.title}` : `${count} events deleted`);
+            }}
+            renderEventContextMenu={(event, trigger, actions) => (
+              <MenuContextTrigger payload={{ kind: 'event', event, actions } satisfies DemoMenuTarget} render={trigger} />
+            )}
+            onEventSelect={(event, anchor) => { void eventInfo.open({ payload: event, anchor }); }}
+          >
+            <DailyView
+              daysCount={daysCount}
+              creationMode={creationMode}
+              areas={areas}
+              areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
+              onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
+              visibleHours={settings.enabled ? settings.hours : undefined}
+              timeZones={calendarTimeZones}
+              renderAreaContextMenu={(area, trigger) => (
+                <MenuContextTrigger payload={{ kind: 'area', area } satisfies DemoMenuTarget} render={trigger} />
+              )}
+            />
+            <MonthlyView />
+          </KonaCalendar>
+          <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
+            {({ payload }) => {
+              if (!payload) return null;
+              if (payload.kind === 'area') {
+                const { area } = payload;
+                return (
+                  <MenuItem value="delete-area" destructive onSelect={() => {
+                    setAreas(current => current.filter(item => item.id !== area.id));
+                    setStatus(`Deleted ${area.title}`);
+                  }}>Delete area</MenuItem>
+                );
+              }
+              const { deleteEvent, deleteSelectedEvents } = payload.actions;
+              const { event } = payload;
               return (
-                <MenuItem value="delete-area" destructive onSelect={() => {
-                  setAreas(current => current.filter(item => item.id !== area.id));
-                  setStatus(`Deleted ${area.title}`);
-                }}>Delete area</MenuItem>
+                <>
+                  {event.responseStatus && (
+                    <>
+                      <MenuRadioGroup<KonaCalendarResponseStatus>
+                        aria-label="Going?"
+                        value={event.responseStatus}
+                        onValueChange={responseStatus => {
+                          setEvents(current => current.map(item => item.id === event.id ? { ...item, responseStatus } : item));
+                        }}
+                      >
+                        <div className="demo-menu-label" aria-hidden="true">Going?</div>
+                        {attendanceOptions.map(([value, label]) => (
+                          <MenuRadioItem key={value} value={value} closeOnSelect>
+                            {label}<MenuItemIndicator aria-hidden="true">✓</MenuItemIndicator>
+                          </MenuRadioItem>
+                        ))}
+                      </MenuRadioGroup>
+                      <MenuSeparator />
+                    </>
+                  )}
+                  {deleteSelectedEvents && (
+                    <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete selected events</MenuItem>
+                  )}
+                  {deleteEvent && (
+                    <MenuItem value="delete" destructive onSelect={deleteEvent}>
+                      {deleteSelectedEvents ? 'Delete this event' : 'Delete event'}
+                    </MenuItem>
+                  )}
+                </>
               );
-            }
-            const { deleteEvent, deleteSelectedEvents } = payload.actions;
-            const { event } = payload;
-            return (
-              <>
-                {event.responseStatus && (
-                  <>
-                    <MenuRadioGroup<KonaCalendarResponseStatus>
-                      aria-label="Going?"
-                      value={event.responseStatus}
-                      onValueChange={responseStatus => {
-                        setEvents(current => current.map(item => item.id === event.id ? { ...item, responseStatus } : item));
-                      }}
-                    >
-                      <div className="demo-menu-label" aria-hidden="true">Going?</div>
-                      {attendanceOptions.map(([value, label]) => (
-                        <MenuRadioItem key={value} value={value} closeOnSelect>
-                          {label}<MenuItemIndicator aria-hidden="true">✓</MenuItemIndicator>
-                        </MenuRadioItem>
-                      ))}
-                    </MenuRadioGroup>
-                    <MenuSeparator />
-                  </>
-                )}
-                {deleteSelectedEvents && (
-                  <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete selected events</MenuItem>
-                )}
-                {deleteEvent && (
-                  <MenuItem value="delete" destructive onSelect={deleteEvent}>
-                    {deleteSelectedEvents ? 'Delete this event' : 'Delete event'}
-                  </MenuItem>
-                )}
-              </>
-            );
-          }}
-        </MenuContent>
-      </Menu>
+            }}
+          </MenuContent>
+        </Menu>
+      </div>
       <Popover controller={eventInfo}>
         <PopoverContent<KonaCalendarEvent> className="demo-event-info" align="start" sideOffset={6}>
           {({ payload: event }) => event && (
@@ -642,4 +673,4 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<CalendarDragProvider><App /></CalendarDragProvider>);

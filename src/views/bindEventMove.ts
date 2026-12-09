@@ -2,11 +2,10 @@ import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-
 import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
-import { dayCellAtPoint } from './dayCellAtPoint.js';
-import { dateAtMinute, eventProgressStyle, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
+import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
+import { dateAtMinute, eventProgressStyle, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, timedEventSpan } from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
-import { monthDayAtPoint } from './monthDayAtPoint.js';
-import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
+import { clipTimeSpan, timeColumnHours, timePosition } from './timeGrid.js';
 
 export type EventSurface = 'month' | 'all-day' | 'time';
 
@@ -50,7 +49,7 @@ export function bindEventMove({
 
   function targetAt(x: number, y: number) {
     if (!viewport) return;
-    return surface === 'month' ? monthDayAtPoint(viewport, x, y) : dayCellAtPoint(viewport, x, y);
+    return calendarCellAtPoint(viewport, x, y);
   }
 
   const sourceCell = targetAt(from.x, from.y);
@@ -69,26 +68,13 @@ export function bindEventMove({
 
   function resolveDrop(x: number, y: number) {
     const target = targetAt(x, y);
-    const destination = target?.dataset.konaDropDay;
-    if (!target || !destination) return;
-
-    const bounds = target.getBoundingClientRect();
-    const targetSurface = target.dataset.konaDropSurface;
-    const hours = targetSurface === 'time' ? timeColumnHours(target) : undefined;
-    let minute: number | undefined;
-    if (hours) {
-      const { first, last } = timeSlots({
-        startMinute: Math.max(0, hours.startMinute - hiddenStart),
-        endMinute: Math.min(minutesPerDay - eventTimeStep, Math.ceil(hours.endMinute - hiddenStart) - 1),
-      });
-      if (first > last) return;
-      const proposed = snapEventMinute(minuteAtPoint(y - gripOffset, bounds, hours) - hiddenStart);
-      minute = Math.min(last, Math.max(first, proposed));
-    }
+    const slot = target && calendarDropSlot(target, y, gripOffset, hiddenStart);
+    if (!slot) return;
+    const { destination, targetSurface, minute } = slot;
     const dates = targetSurface === 'all-day' && 'startDateTime' in event
       ? moveTimedEventToAllDay(event, grabbedDay, destination)
       : moveEvent(event, grabbedDay, destination, minute);
-    return { target, targetSurface, dates, placed: dates ?? event, bounds, hours, destination };
+    return { ...slot, dates, placed: dates ?? event };
   }
 
   function positionSinglePreview(drop: NonNullable<ReturnType<typeof resolveDrop>>) {
