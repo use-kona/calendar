@@ -31,13 +31,21 @@ export function minuteOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
-export function eventElapsedPercent(dates: KonaCalendarEventDates, now: Date | undefined) {
+function eventElapsedPercent(dates: KonaCalendarEventDates, now: Date | undefined) {
   if (!now) return '0%';
   const start = 'startDate' in dates ? dateAtMinute(dates.startDate) : dates.startDateTime;
   const end = 'endDate' in dates ? dateAtMinute(dates.endDate) : dates.endDateTime;
   if (now >= end) return '100%';
   if (now <= start) return '0%';
   return `${100 * (+now - +start) / (+end - +start)}%`;
+}
+
+export function eventProgressStyle(dates: KonaCalendarEventDates, now: Date | undefined) {
+  const elapsed = eventElapsedPercent(dates, now);
+  return {
+    '--kona-event-elapsed': elapsed,
+    '--kona-event-text-opacity': elapsed === '100%' ? '0.76' : '1',
+  };
 }
 
 export function timedRangeOverlaps(dates: TimedEventDates, start: Date, end: Date) {

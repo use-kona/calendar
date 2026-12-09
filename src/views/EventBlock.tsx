@@ -12,7 +12,7 @@ import type { EventSurface } from './bindEventMove.js';
 import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
 import {
   dateAtMinute,
-  eventElapsedPercent,
+  eventProgressStyle,
   eventTimeStep,
   groupMoveChanges,
   minuteOfDay,
@@ -56,7 +56,7 @@ type EventBlockProps = Pick<KonaCalendarViewProps, 'onEventChange' | 'onEventsCh
 
 export function eventAppearance(event: KonaCalendarEvent, dates: KonaCalendarEventDates, now: Date | undefined) {
   return {
-    '--kona-event-elapsed': eventElapsedPercent(dates, now),
+    ...eventProgressStyle(dates, now),
     '--kona-event-accent': event.color,
     '--kona-event-fill': event.color && 'color-mix(in srgb, var(--kona-event-accent) 20%, Canvas)',
   };

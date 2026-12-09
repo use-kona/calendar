@@ -585,6 +585,7 @@
 .kona-scheduler__event > span:first-child,
 .kona-scheduler__event > small {
   margin-inline-start: 3px;
+  opacity: var(--kona-event-text-opacity, 1);
 }
 
 .kona-scheduler__event span,

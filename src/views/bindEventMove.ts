@@ -3,7 +3,7 @@ import { daysBetween } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { dayCellAtPoint } from './dayCellAtPoint.js';
-import { dateAtMinute, eventElapsedPercent, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
+import { dateAtMinute, eventProgressStyle, eventTimeStep, minutesPerDay, moveEvent, moveTimedEventToAllDay, snapEventMinute, timedEventSpan } from './eventDates.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { clipTimeSpan, minuteAtPoint, timeColumnHours, timePosition, timeSlots } from './timeGrid.js';
 
@@ -143,7 +143,9 @@ export function bindEventMove({
     if (!preview) return;
     preview.move(from.x + left - source.left, from.y + top - source.top);
     preview.el.dataset.konaPreviewSurface = targetSurface;
-    preview.el.style.setProperty('--kona-event-elapsed', eventElapsedPercent(drop.placed, new Date()));
+    for (const [property, value] of Object.entries(eventProgressStyle(drop.placed, new Date()))) {
+      preview.el.style.setProperty(property, value);
+    }
     preview.el.style.width = `${width}px`;
     preview.el.style.height = height === undefined ? '' : `${height}px`;
     if (surface === 'all-day') {
