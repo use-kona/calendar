@@ -1,12 +1,12 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { Menu, MenuContent, MenuContextTrigger, MenuItem, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuSeparator } from '@ui-sdk/react/menu';
-import { createPopoverController, Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle } from '@ui-sdk/react/popover';
+import { createPopoverController, Popover, PopoverContent } from '@ui-sdk/react/popover';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CalendarDragProvider, DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, useCalendarDraggable } from '../src/bundle.js';
+import { CalendarDragProvider, DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, googleCalendarEventPermissions, useCalendarDraggable } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarResponseStatus, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dailyViewDaysCount } from '../src/CalendarViews.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
@@ -14,8 +14,16 @@ import { createClockFormat, createTimeZoneClocks, timeFormatOptions, timeZoneLab
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
 import { validVisibleHours } from '../src/views/timeGrid.js';
 import './demo.css';
+import { EventDetails } from './EventDetails.js';
 
 const weekStartsOn = 1;
+const compactEventInfo = window.matchMedia('(max-width: 480px)');
+const subscribeToCompactEventInfo = (onChange: () => void) => {
+  compactEventInfo.addEventListener('change', onChange);
+  return () => compactEventInfo.removeEventListener('change', onChange);
+};
+const isCompactEventInfo = () => compactEventInfo.matches;
+
 const viewLabels = {
   Day: 'Days',
   Month: 'Month',
@@ -118,7 +126,7 @@ function createDemoEvents(date: string): KonaCalendarEvent[] {
     return { id, title, startDateTime: dateAtMinute(day, start), endDateTime: dateAtMinute(day, end), color, responseStatus };
   }
 
-  return [
+  return ([
     ...createOccurrences('check-in', 'Team check-in', {
       startDateTime: dateAtMinute(monday, 570), endDateTime: dateAtMinute(monday, 615),
     }, 1, 5, teal),
@@ -145,7 +153,24 @@ function createDemoEvents(date: string): KonaCalendarEvent[] {
     { id: 'launch', title: 'Launch window', startDate: tuesday, endDate: addDays(wednesday, 1), color: blue },
     { id: 'offsite', title: 'Team offsite', startDate: friday, endDate: saturday, color: teal, responseStatus: 'declined' },
     { id: 'arts-weekend', title: 'Open studios', startDate: saturday, endDate: addDays(sunday, 1), color: violet },
-  ];
+  ] satisfies KonaCalendarEvent[]).map(event => {
+    // Sample Google calendar copies: invitations, a shared writable calendar,
+    // a locked copy, and a read-only subscription alongside personal events.
+    const guest = event.id.startsWith('check-in-') || ['kickoff', 'review', 'offsite'].includes(event.id);
+    const readOnly = event.id === 'arts-weekend';
+    return {
+      ...event,
+      permissions: googleCalendarEventPermissions({
+        accessRole: readOnly ? 'reader' : event.id === 'planning' ? 'writer' : 'owner',
+        event: {
+          organizer: { self: !guest },
+          attendees: guest ? [{ self: true }] : undefined,
+          guestsCanModify: event.id === 'review',
+          locked: event.id === 'launch',
+        },
+      }),
+    };
+  });
 }
 
 function createDemoAreas(date: string): KonaCalendarArea[] {
@@ -206,13 +231,6 @@ const attendanceOptions = [
   ['declined', 'No'],
 ] as const;
 
-const responseLabels = {
-  accepted: 'Accepted',
-  tentative: 'Tentatively accepted',
-  declined: 'Declined',
-  needsAction: 'Awaiting your response',
-} satisfies Record<KonaCalendarResponseStatus, string>;
-
 type DemoMenuTarget =
   | { kind: 'event'; event: KonaCalendarEvent; actions: KonaCalendarEventMenuActions }
   | { kind: 'area'; area: KonaCalendarArea };
@@ -244,6 +262,7 @@ function App() {
   const [daysCount, setDaysCount] = useState<KonaCalendarDaysCount>(KonaCalendarDaysCount.Week);
   const [events, setEvents] = useState(() => createDemoEvents(date));
   const [eventInfo] = useState(() => createPopoverController<KonaCalendarEvent>());
+  const compactInfo = useSyncExternalStore(subscribeToCompactEventInfo, isCompactEventInfo);
   const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
   const [draft, setDraft] = useState<CreationDraft>();
   const [repeat, setRepeat] = useState('once');
@@ -476,7 +495,12 @@ function App() {
               const matches = (item: KonaCalendarEvent) => deletions.some(({ event, scope }) => scopeIncludes(event, item, scope));
               const count = events.filter(matches).length;
               setEvents(current => current.filter(item => !matches(item)));
-              setStatus(count === 1 ? `Deleted ${deletions[0].event.title}` : `${count} events deleted`);
+              // A real provider removes/declines the attendee copy for action='remove'
+              // and cancels the organizer's event for action='delete'. Both remove local rows.
+              const removed = deletions.every(deletion => deletion.action === 'remove');
+              setStatus(count === 1
+                ? `${removed ? 'Removed from this calendar:' : 'Deleted'} ${deletions[0].event.title}`
+                : `${count} events ${removed ? 'removed from this calendar' : 'deleted or removed'}`);
             }}
             renderEventContextMenu={(event, trigger, actions) => (
               <MenuContextTrigger payload={{ kind: 'event', event, actions } satisfies DemoMenuTarget} render={trigger} />
@@ -509,11 +533,11 @@ function App() {
                   }}>Delete area</MenuItem>
                 );
               }
-              const { deleteEvent, deleteSelectedEvents } = payload.actions;
+              const { deleteEvent, deleteSelectedEvents, deletionAction } = payload.actions;
               const { event } = payload;
               return (
                 <>
-                  {event.responseStatus && (
+                  {event.responseStatus && (!event.permissions || event.permissions.canRespond) && (
                     <>
                       <MenuRadioGroup<KonaCalendarResponseStatus>
                         aria-label="Going?"
@@ -533,13 +557,14 @@ function App() {
                     </>
                   )}
                   {deleteSelectedEvents && (
-                    <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete selected events</MenuItem>
+                    <MenuItem value="delete-selected" destructive onSelect={deleteSelectedEvents}>Delete or remove selected events</MenuItem>
                   )}
                   {deleteEvent && (
                     <MenuItem value="delete" destructive onSelect={deleteEvent}>
-                      {deleteSelectedEvents ? 'Delete this event' : 'Delete event'}
+                      {deletionAction === 'remove' ? 'Remove from this calendar' : deleteSelectedEvents ? 'Delete this event' : 'Delete event'}
                     </MenuItem>
                   )}
+                  {!deleteEvent && !event.permissions?.canModify && <MenuItem value="read-only" disabled>Read-only event</MenuItem>}
                 </>
               );
             }}
@@ -547,17 +572,9 @@ function App() {
         </Menu>
       </div>
       <Popover controller={eventInfo}>
-        <PopoverContent<KonaCalendarEvent> className="demo-event-info" align="start" sideOffset={6}>
+        <PopoverContent<KonaCalendarEvent> className="demo-event-info" side={compactInfo ? 'bottom' : 'left'} align="center" sideOffset={12} collisionPadding={12}>
           {({ payload: event }) => event && (
-            <>
-              <PopoverTitle>{event.title}</PopoverTitle>
-              <PopoverClose aria-label="Close event details">×</PopoverClose>
-              <PopoverDescription>
-                {formatRange(event)}{'startDate' in event && ' · All day'}
-              </PopoverDescription>
-              {event.recurringEventId && <p>Recurring event</p>}
-              {event.responseStatus && <p>{responseLabels[event.responseStatus]}</p>}
-            </>
+            <EventDetails key={event.id} event={event} locale={locale} timeFormat={timeFormat} />
           )}
         </PopoverContent>
       </Popover>

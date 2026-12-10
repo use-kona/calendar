@@ -10,6 +10,7 @@ interface Props {
   onPreview?: (scope?: KonaCalendarRecurrenceScope) => void;
   onChoose: (scope: KonaCalendarRecurrenceScope) => void;
   onCancel: () => void;
+  scopes?: readonly KonaCalendarRecurrenceScope[];
 }
 
 const options = [
@@ -18,7 +19,7 @@ const options = [
   ['all', 'All events in this series'],
 ] as const;
 
-export function RecurrenceScopePicker({ event, dates = event, action = 'Change', onPreview, onChoose, onCancel }: Props) {
+export function RecurrenceScopePicker({ event, dates = event, action = 'Change', scopes, onPreview, onChoose, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const hoveredScope = useRef<KonaCalendarRecurrenceScope | undefined>(undefined);
   useLayoutEffect(() => {
@@ -43,7 +44,17 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
     dialog.showModal();
     // A custom view can unmount its anchor during a delete preview.
     const bounds = anchor().getBoundingClientRect();
-    const target = action === 'Delete' ? { getBoundingClientRect: () => bounds } : anchor;
+    const target = action === 'Delete' ? { getBoundingClientRect: () => {
+      // App-owned menus can invoke deletion after the event has scrolled offscreen.
+      const { clientWidth, clientHeight } = dialog.ownerDocument.documentElement;
+      const x = Math.max(8, Math.min(bounds.left, clientWidth - 8));
+      const y = Math.max(8, Math.min(bounds.top, clientHeight - 8));
+      return {
+        x, y,
+        width: Math.max(0, Math.min(bounds.right, clientWidth - 8) - x),
+        height: Math.max(0, Math.min(bounds.bottom, clientHeight - 8) - y),
+      };
+    } } : anchor;
     const stop = position(target, dialog, { side: 'bottom', align: 'start', sideOffset: 4 });
     return () => {
       stop();
@@ -65,7 +76,7 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
       }}
     >
       {action === 'Delete' && <strong tabIndex={-1} autoFocus>Delete recurring event?</strong>}
-      {options.map(([scope, label]) => (
+      {options.filter(([scope]) => !scopes || scopes.includes(scope)).map(([scope, label]) => (
         <button
           key={scope}
           type="button"

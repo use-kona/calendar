@@ -3,7 +3,8 @@ import { addDays, formatDate, formatDateRange } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { canModifyEvent } from '../eventPermissions.js';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarResponseStatus, KonaCalendarViewProps, KonaCalendarVisibleHours } from '../KonaCalendar.js';
 import { EventTitle } from './EventTitle.js';
@@ -101,8 +102,9 @@ export function EventBlock({
   const timedEvent = 'startDateTime' in event ? event : undefined;
   const allDayEvent = 'startDate' in event ? event : undefined;
   const showTime = timedEvent && timedEvent.startDateTime >= dayStart;
-  const canResizeTime = surface === 'time' && !!onEventsChange && !!timedEvent;
-  const canResizeAllDay = !!onEventsChange && !!onAllDayResizePreview && !!allDayEvent;
+  const canModify = !!onEventsChange && canModifyEvent(event);
+  const canResizeTime = surface === 'time' && canModify && !!timedEvent;
+  const canResizeAllDay = canModify && !!onAllDayResizePreview && !!allDayEvent;
   const startMinute = showTime ? minuteOfDay(timedEvent.startDateTime) : 0;
   const endMinute = timedEvent && timedEvent.endDateTime < dayEnd ? minuteOfDay(timedEvent.endDateTime) : minutesPerDay;
   const resizeStart = (canResizeTime && showTime && startMinute >= timeHours.startMinute) || (canResizeAllDay && !!allDayResizeStart);
@@ -125,7 +127,16 @@ export function EventBlock({
   const recurrenceAction = preview?.eventIds.has(event.id) ? preview.action : undefined;
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
+  // Keep a mixed selection together rather than silently moving only its editable members.
+  const canMove = canModify && group.every(canModifyEvent);
+  useLayoutEffect(() => {
+    if (canModify && canMove) return;
+    stopDrag.current?.();
+    stopDrag.current = undefined;
+    setResizeDraft(undefined);
+  }, [canModify, canMove]);
   function commitMove(dates: KonaCalendarEventDates) {
+    if (!canMove) return;
     onEventsChange?.(group.length > 1 ? groupMoveChanges(event, dates, group) : [{ event, dates }]);
   }
   function toggleSelection() {
@@ -134,18 +145,20 @@ export function EventBlock({
     else next.add(event.id);
     onSelectedEventIdsChange?.(next);
   }
-  const instructions = onEventsChange ? [
-    surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.',
+  const instructions = [
+    !canModifyEvent(event) && 'You cannot change this event.',
+    canModify && !canMove && 'Selection includes events you cannot move.',
+    canMove && (surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.'),
     resizeStart && `Resize start with Alt and Shift and ${resizeKeys}.`,
     resizeEnd && `Resize end with Shift and ${resizeKeys}.`,
-  ].filter(Boolean).join(' ') : undefined;
+  ].filter(Boolean).join(' ') || undefined;
   const dateLabel = allDayEvent
     ? formatDateRange(allDayEvent.startDate, addDays(allDayEvent.endDate, -1), locale)
     : formatDate(day, locale);
 
   function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
     press.stopPropagation();
-    if (press.altKey || !onEventsChange || press.button !== 0 || !press.isPrimary) return;
+    if (press.altKey || !canModify || !onEventsChange || press.button !== 0 || !press.isPrimary) return;
     const element = press.currentTarget.closest<HTMLElement>('[data-kona-event]');
     if (!element) return;
 
@@ -186,7 +199,7 @@ export function EventBlock({
   }
 
   function startDrag(press: PointerEvent<HTMLElement>) {
-    if ((press.altKey && !selected) || !onEventsChange || press.button !== 0 || !press.isPrimary) return;
+    if ((press.altKey && !selected) || !canMove || press.button !== 0 || !press.isPrimary) return;
     stopDrag.current?.();
     setResizeDraft(undefined);
     stopDrag.current = bindEventMove({
@@ -218,7 +231,7 @@ export function EventBlock({
       if (!keyPress.repeat) toggleSelection();
       return;
     }
-    if (!onEventsChange) return;
+    if (!canModify || !onEventsChange) return;
     keyPress.stopPropagation();
 
     const vertical = keyPress.key === 'ArrowUp' || keyPress.key === 'ArrowDown';
@@ -252,7 +265,7 @@ export function EventBlock({
       }
       return;
     }
-    if (!keyPress.altKey || keyPress.shiftKey) return;
+    if (!canMove || !keyPress.altKey || keyPress.shiftKey) return;
 
     let destination = day;
     let minute: number | undefined;
@@ -317,7 +330,8 @@ export function EventBlock({
       data-kona-response={event.responseStatus}
       data-kona-event-day={day}
       data-kona-period={period}
-      data-draggable={onEventsChange ? '' : undefined}
+      data-draggable={canMove ? '' : undefined}
+      data-kona-readonly={!canModifyEvent(event) ? '' : undefined}
       data-kona-moving={move.isMoving(event) ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
       data-kona-month-span={surface === 'month' && allDayEvent ? '' : undefined}

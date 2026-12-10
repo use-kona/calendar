@@ -134,7 +134,50 @@ For example, with a menu component that accepts a trigger element and payload:
 
 The example uses menu components from `@ui-sdk/react/menu`. [The demo](./demo/main.tsx) shows both renderers sharing one menu with different items for events and areas.
 
-Pass `onEventsDelete(deletions)` to make `actions.deleteEvent` available to your event menu. It deletes a one-off or explicitly selected occurrence immediately and opens the scope picker for an unselected recurring occurrence. Escape or an outside click cancels the picker. The callback receives an array of `{ event, scope }` entries. Use `event.id` for one-off deletions and `event.recurringEventId` with the chosen scope to persist series deletions.
+Pass `onEventsDelete(deletions)` to make `actions.deleteEvent` available to your event menu. It deletes a one-off or explicitly selected occurrence immediately and opens the scope picker for an unselected recurring occurrence. Escape or an outside click cancels the picker. The callback receives an array of `{ event, scope, action }` entries. Use `event.id` for one-off deletions and `event.recurringEventId` with the chosen scope to persist series deletions.
+
+### Event permissions
+
+Set each event's `permissions` to the current viewer's capabilities:
+
+```tsx
+const permissions = {
+  canModify: false, // Move, resize, or change shared event details.
+  canDelete: false, // Cancel the organizer's event for everyone.
+  canRemove: true,  // Remove only this calendar's copy.
+  canRespond: true, // RSVP on behalf of this calendar's attendee (app-owned UI).
+};
+```
+
+Omitting `permissions` retains the existing editable behavior, subject to the supplied callbacks. Permissions never enable a callback that was omitted. A protected event still opens details, supports selection and context menus, and retains its normal appearance; move instructions, drag behavior and resize handles are removed. A selection containing a protected event cannot move as a group. Individual editable events in that selection can still be resized. Bulk deletion/removal is offered only when every selected event permits it; the operation never silently skips protected events.
+
+For Google Calendar, use the exported `googleCalendarEventPermissions` helper with the containing calendar's `accessRole` and its Event resource:
+
+```tsx
+import { googleCalendarEventPermissions } from '@use-kona/calendar';
+
+const event = {
+  id: googleEvent.id,
+  title: googleEvent.summary ?? 'Untitled event',
+  // Map Google start/end dates as usual.
+  startDateTime: new Date(googleEvent.start.dateTime),
+  endDateTime: new Date(googleEvent.end.dateTime),
+  permissions: googleCalendarEventPermissions({
+    accessRole: googleCalendar.accessRole,
+    event: googleEvent,
+  }),
+};
+```
+
+The helper uses `organizer.self` and `attendees[].self`, which refer to the calendar containing this event copy, rather than comparing the signed-in user's email. Organizer copies on writable calendars allow modification and deletion. An attendee copy allows modification only with `guestsCanModify: true`; it can be removed from that calendar and its attendee can respond independently. `locked` prevents modification of the shared event details. Read-only calendar roles deny mutations, and `writerWithoutPrivateAccess` denies mutations of private events. The helper does not grant guest rights to unrelated viewers. Source details and guest-list visibility must still be filtered by the application/provider before being supplied to the calendar.
+
+See Google's [event fields](https://developers.google.com/workspace/calendar/api/v3/reference/events), [calendar access roles](https://developers.google.com/workspace/calendar/api/concepts/sharing), and [deletion versus removal](https://support.google.com/calendar/answer/37113?hl=en).
+
+`onEventsDelete` entries now include `{ event, scope, action }`. Handle `action: 'delete'` as organizer cancellation and `action: 'remove'` as removing/declining this calendar's attendee copy. Removal uses scope `this` and does not open the organizer's series-deletion picker. In a custom menu, use `actions.deletionAction` to label `actions.deleteEvent` as **Delete event** or **Remove from this calendar**. RSVP and event-editor UI should consult `canRespond` and `canModify` respectively; the calendar does not own those forms.
+
+Move, resize and deletion callbacks recheck the latest supplied event permissions. Revoking permissions cancels active pointer edits and closes an invalid recurrence picker. Series scopes that would affect a protected loaded occurrence are unavailable. The application must enforce rights for the entire series, including unloaded occurrences, when persisting a series operation. These capabilities control UI behavior; provider authorization remains authoritative.
+
+The demo includes ordinary guest invitations (Project kickoff and Team check-in), an editable guest invitation (Design review), a shared writable calendar event (Sprint planning), a locked event (Launch window), and a read-only subscription event (Open studios).
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 
