@@ -177,7 +177,7 @@ See Google's [event fields](https://developers.google.com/workspace/calendar/api
 
 Move, resize and deletion callbacks recheck the latest supplied event permissions. Revoking permissions cancels active pointer edits and closes an invalid recurrence picker. Series scopes that would affect a protected loaded occurrence are unavailable. The application must enforce rights for the entire series, including unloaded occurrences, when persisting a series operation. These capabilities control UI behavior; provider authorization remains authoritative.
 
-The demo includes ordinary guest invitations (Project kickoff and Team check-in), an editable guest invitation (Design review), a shared writable calendar event (Sprint planning), a locked event (Launch window), and a read-only subscription event (Open studios).
+The demo includes an editable recurring series you organize (Team check-in), ordinary guest invitations (Project kickoff and Team offsite), an editable guest invitation (Design review), a shared writable calendar event (Sprint planning), a locked event (Launch window), and a read-only subscription event (Open studios).
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 

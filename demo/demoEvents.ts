@@ -132,7 +132,7 @@ export function createDemoEvents(date: string): KonaCalendarEvent[] {
   ).map((event) => {
     // Sample Google calendar copies: invitations, a shared writable calendar,
     // a locked copy, and a read-only subscription alongside personal events.
-    const guest = event.id.startsWith('check-in-') || ['kickoff', 'review', 'offsite'].includes(event.id);
+    const guest = ['kickoff', 'review', 'offsite'].includes(event.id);
     const readOnly = event.id === 'arts-weekend';
     return {
       ...event,
