@@ -6,7 +6,7 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CalendarDragProvider, DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, googleCalendarEventPermissions, useCalendarDraggable } from '../src/bundle.js';
+import { CalendarDragProvider, DailyView, MonthlyView, KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, googleCalendarEventPermissions } from '../src/bundle.js';
 import type { KonaCalendarArea, KonaCalendarAreaDates, KonaCalendarCreationMode, KonaCalendarEvent, KonaCalendarEventChange, KonaCalendarEventDates, KonaCalendarEventMenuActions, KonaCalendarResponseStatus, KonaCalendarTimeFormat, KonaCalendarVisibleHours, KonaCalendarVisibleRange } from '../src/bundle.js';
 import { dailyViewDaysCount } from '../src/CalendarViews.js';
 import { dateAtMinute, minutesPerDay, withEventDates } from '../src/views/eventDates.js';
@@ -239,23 +239,6 @@ type CreationDraft =
   | { kind: 'event'; dates: KonaCalendarEventDates }
   | { kind: 'area'; dates: KonaCalendarAreaDates };
 
-const demoTasks = [
-  { id: 'task-design', title: 'Review the new designs', durationMinutes: 30, color: eventColors.violet },
-  { id: 'task-write', title: 'Write the release notes', durationMinutes: 45, color: eventColors.blue },
-  { id: 'task-plan', title: 'Plan next week', durationMinutes: 60, color: eventColors.teal },
-];
-
-function DraggableTask({ task }: { task: typeof demoTasks[number] }) {
-  const { dragProps, isDragging } = useCalendarDraggable(task);
-  return (
-    <Button {...dragProps} className="demo-task" data-dragging={isDragging ? '' : undefined}>
-      <span className="demo-task-dot" style={{ background: task.color }} aria-hidden="true" />
-      <span>{task.title}<small>{task.durationMinutes} min</small></span>
-      <span aria-hidden="true">⠿</span>
-    </Button>
-  );
-}
-
 function App() {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Day);
@@ -467,12 +450,6 @@ function App() {
         </SegmentedControl>
       </div>
       <div className="demo-workspace">
-        <aside className="demo-tasks" aria-labelledby="demo-tasks-heading">
-          <h2 id="demo-tasks-heading">Tasks</h2>
-          <p>Drag a task onto the calendar to schedule it.</p>
-          {demoTasks.map(task => <DraggableTask key={task.id} task={task} />)}
-          <p className="demo-task-help">With the keyboard: focus a task and press Space. Use arrows to choose a slot, A for all day, Enter to schedule, or Escape to cancel.</p>
-        </aside>
         <Menu>
           <KonaCalendar
             key={calendarKey}
