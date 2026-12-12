@@ -44,6 +44,10 @@ const subscribeToCompactEventInfo = (onChange: () => void) => {
 };
 const isCompactEventInfo = () => compactEventInfo.matches;
 
+// Plain HTTP on the local network lacks randomUUID. Demo data only lives in this page.
+let nextDemoId = 0;
+const createDemoId = () => crypto.randomUUID?.() ?? `demo-${++nextDemoId}`;
+
 const viewLabels = {
   Day: 'Days',
   Month: 'Month',
@@ -159,7 +163,7 @@ function App() {
 
   function saveDraft(title: string, repeat: string, count: number) {
     if (!draft) return;
-    const id = crypto.randomUUID();
+    const id = createDemoId();
     if (draft.kind === 'area') {
       setAreas((current) => [...current, { id, title, ...draft.dates }]);
     } else {
@@ -257,9 +261,10 @@ function App() {
             onVisibleRangeChange={updateVisibleRange}
             onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
             onExternalDrop={({ item, dates }) => {
+              const id = createDemoId();
               setEvents((current) => [
                 ...current,
-                { id: crypto.randomUUID(), title: item.title, color: item.color, ...dates },
+                { id, title: item.title, color: item.color, ...dates },
               ]);
               setStatus(`Scheduled ${item.title}: ${formatRange(dates)}`);
             }}
