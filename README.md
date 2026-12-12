@@ -191,7 +191,11 @@ Day-based views scroll horizontally and snap to day boundaries. With the day gri
 
 On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
 
-Daily views default to `creationMode="event"`; Month always creates events. Pass `onEventCreate={(dates) => …}` to enable mouse drag selection. Drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event. Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
+Daily views default to `creationMode="event"`. Month always creates events. Pass `onEventCreate={(dates) => …}` to enable event selection. With a mouse, drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event.
+
+On touchscreens, hold an empty slot for 450 ms to preview a 15-minute event or a single all-day event. Drag after the preview appears to extend the range. A quick tap leaves the grid unchanged, and swiping before the preview appears scrolls normally.
+
+Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
 
 Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. See [the demo](./demo/main.tsx) for controlled state and navigation.
 

@@ -1,8 +1,9 @@
-import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core';
+import { createAutoScroll } from '@ui-sdk/core';
 import { addDays } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
+import { bindRangeDrag } from './bindRangeDrag.js';
 import { calendarCellAtPoint } from './calendarDropTarget.js';
 import {
   dateAtMinute,
@@ -46,7 +47,6 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
 
   function startSelection(press: PointerEvent<HTMLDivElement>) {
     if (press.defaultPrevented || press.button !== 0 || !press.isPrimary) return;
-    if (press.pointerType === 'touch') return;
 
     const viewport = press.currentTarget;
     const target = press.target;
@@ -56,6 +56,9 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
     ) {
       return;
     }
+
+    const touch = press.pointerType === 'touch';
+    if (touch && (creationMode === 'area' || target.closest('.kona-scheduler__area'))) return;
 
     const source = target.closest<HTMLElement>(surfaceSelector);
     const day = source?.dataset.konaDropDay;
@@ -113,13 +116,12 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
       stopDrag.current = undefined;
     }
 
-    const stop = bindDrag(viewport, press.nativeEvent, {
-      threshold: dragThreshold,
-      cancelOnEscape: true,
+    const stop = bindRangeDrag(viewport, press.nativeEvent, {
       onStart: () => {
         started = true;
         viewport.setAttribute('data-kona-creating', '');
         viewport.addEventListener('scroll', updatePreview, { capture: true, passive: true });
+        if (touch) updatePreview();
       },
       onMove: ({ x, y }) => {
         point = { x, y };
