@@ -1,0 +1,252 @@
+.kona-scheduler .kona-scheduler__event,
+[data-drag-preview].kona-scheduler__event {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block: 0.125rem;
+  padding: 0.125rem 0.375rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background-color: var(--kona-event-fill, color-mix(in srgb, #548af4 20%, Canvas));
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: start;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.kona-scheduler__event:is([data-drag-preview], [data-kona-move-preview]) {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 6%),
+    0 8px 24px -8px rgb(0 0 0 / 16%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-scheduler__event[data-kona-event] {
+    transition:
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      inset-inline-start 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      inline-size 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .kona-scheduler__event[data-kona-event]:active:not(:focus-visible):not([data-kona-drag-source]):not(:has(.kona-scheduler__resize-handle:active)) {
+    scale: 0.98;
+  }
+
+  .kona-scheduler__event:is([data-drag-preview], [data-kona-move-preview], [data-kona-drag-source='resize'], [data-kona-all-day-resize-preview]) {
+    transition-property: translate, inset-block-start, inset-inline-start, inline-size, block-size, left, width, height, scale;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+.kona-scheduler__event[data-kona-response='needsAction'] {
+  border: 1px dashed var(--kona-event-accent, #548af4);
+  background-color: Canvas;
+}
+
+.kona-scheduler__event[data-kona-response='tentative'] {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    color-mix(in srgb, Canvas 60%, transparent) 5px 10px
+  );
+}
+
+.kona-scheduler__event[data-kona-response='declined'] {
+  background-color: color-mix(in srgb, var(--kona-event-accent, #548af4) 8%, Canvas);
+}
+
+.kona-scheduler__event[data-kona-response='declined'] > span:first-child {
+  text-decoration: line-through;
+}
+
+.kona-scheduler__event::before {
+  content: '';
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 2px;
+  inline-size: 3px;
+  border-radius: 1.5px;
+  background-color: var(--kona-event-accent, #548af4);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%) var(--kona-event-elapsed, 0%), black var(--kona-event-elapsed, 0%));
+  pointer-events: none;
+}
+
+.kona-scheduler__event > span:first-child,
+.kona-scheduler__event > small {
+  margin-inline-start: 3px;
+  opacity: var(--kona-event-text-opacity, 1);
+}
+
+.kona-scheduler__event span,
+.kona-scheduler__event small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kona-scheduler__event[data-kona-response] > :is(span:first-child, small) {
+  margin-inline-end: 0.875rem;
+}
+
+.kona-scheduler__repeat-icon {
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.08em;
+}
+
+.kona-scheduler__response-icon {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  max-height: calc(100% - 4px);
+  pointer-events: none;
+}
+
+.kona-scheduler__event[data-draggable] {
+  touch-action: none;
+}
+
+.kona-scheduler__selection-border {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  fill: none;
+  stroke: var(--kona-event-accent, #548af4);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-scheduler__selection-border rect {
+    animation: kona-selection-dashes 500ms linear infinite;
+  }
+}
+
+@keyframes kona-selection-dashes {
+  to { stroke-dashoffset: -7; }
+}
+
+.kona-scheduler__event[data-kona-recurrence-preview='delete'] {
+  visibility: hidden;
+}
+
+.kona-scheduler__event[data-kona-recurrence-preview='edit'] {
+  outline: 1px solid var(--kona-event-accent, #548af4);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kona-scheduler__event[data-kona-recurrence-preview='edit']:not([data-kona-edit-source]) {
+    animation: kona-edit-wiggle 400ms ease-in-out infinite;
+  }
+
+  .kona-scheduler__event[data-kona-recurrence-preview='delete'] {
+    animation: kona-delete-exit 250ms ease-out forwards;
+  }
+}
+
+@keyframes kona-edit-wiggle {
+  from, to { translate: -2px; }
+  50% { translate: 2px; }
+}
+
+@keyframes kona-delete-exit {
+  from { transform: scale(1); opacity: 1; visibility: visible; }
+  to { transform: scale(0.5); opacity: 0; visibility: hidden; }
+}
+
+[data-kona-preview-surface='all-day'] small {
+  display: none;
+}
+
+.kona-scheduler__all-day-track > .kona-scheduler__event,
+[data-kona-preview-surface='all-day'] {
+  justify-content: center;
+  block-size: calc(var(--kona-all-day-row-height) - 0.125rem);
+}
+
+.kona-scheduler__all-day-track > .kona-scheduler__event {
+  position: absolute;
+  inset-block-start: calc(var(--kona-all-day-lane) * var(--kona-all-day-row-height));
+  margin-block: 0;
+  padding-block: 0;
+  padding-inline-start: calc(0.375rem + var(--kona-all-day-label-offset));
+  pointer-events: auto;
+}
+
+.kona-scheduler__timed-events > .kona-scheduler__event {
+  position: absolute;
+  inset-block-start: var(--kona-event-top);
+  inset-inline-start: var(--kona-event-start);
+  inline-size: calc(var(--kona-event-width) - 4px);
+  block-size: calc(var(--kona-event-height) - 1px);
+  min-block-size: min(calc(var(--kona-hour-height) / 4 - 1px), calc(100% - var(--kona-event-top)));
+  margin-block: 0;
+  pointer-events: auto;
+}
+
+.kona-scheduler__timed-events > .kona-scheduler__event[data-compact] {
+  padding-block: 0;
+  line-height: 1;
+}
+
+.kona-scheduler__event[data-resizing] {
+  z-index: 1;
+}
+
+.kona-scheduler__days:has(.kona-scheduler__timed-events > [data-kona-drag-source='resize']) {
+  cursor: ns-resize;
+}
+
+.kona-scheduler__days:has(.kona-scheduler__all-day-track > [data-kona-drag-source='resize']),
+.kona-scheduler__month:has([data-kona-drag-source='resize']) {
+  cursor: ew-resize;
+}
+
+.kona-scheduler__resize-handle {
+  position: absolute;
+  inset-inline: 0;
+  block-size: min(0.375rem, 35%);
+  cursor: ns-resize;
+}
+
+.kona-scheduler__resize-handle[data-kona-resize-edge='start'] {
+  inset-block-start: 0;
+}
+
+.kona-scheduler__resize-handle[data-kona-resize-edge='end'] {
+  inset-block-end: 0;
+}
+
+.kona-scheduler__resize-handle::after {
+  position: absolute;
+  inset: 0;
+  inline-size: 1rem;
+  block-size: 2px;
+  margin: auto;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+  content: '';
+}
+
+.kona-scheduler__event:is(:hover, :focus-visible, [data-resizing]) .kona-scheduler__resize-handle::after {
+  opacity: 0.45;
+}
+
+.kona-scheduler [data-kona-drop-over] {
+  background-color: color-mix(in srgb, Highlight 12%, Canvas);
+}

@@ -10,7 +10,14 @@ interface AreaBlockProps extends Pick<KonaCalendarDaysViewProps, 'renderArea' | 
   tabbable: boolean;
 }
 
-export function AreaBlock({ area, description, style, tabbable, renderArea, renderAreaContextMenu }: AreaBlockProps) {
+export function AreaBlock({
+  area,
+  description,
+  style,
+  tabbable,
+  renderArea,
+  renderAreaContextMenu,
+}: AreaBlockProps) {
   const stripeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -37,8 +44,11 @@ export function AreaBlock({ area, description, style, tabbable, renderArea, rend
       const top = Math.max(0, viewportTop, header.getBoundingClientRect().bottom);
       const right = Math.min(root.clientWidth, viewportLeft + viewport.clientWidth);
       const bottom = Math.min(root.clientHeight, viewportTop + viewport.clientHeight);
-      const visible = stripeRect.right > left && stripeRect.left < right
-        && stripeRect.bottom > top && stripeRect.top < bottom;
+      const visible =
+        stripeRect.right > left &&
+        stripeRect.left < right &&
+        stripeRect.bottom > top &&
+        stripeRect.top < bottom;
       if (!visible || left >= right || top >= bottom) {
         label.style.visibility = 'hidden';
         return;
@@ -62,11 +72,13 @@ export function AreaBlock({ area, description, style, tabbable, renderArea, rend
     };
 
     placeLabel();
+
     const observer = new ownerWindow.ResizeObserver(placeLabel);
     for (const element of [viewport, header, stripe, label]) observer.observe(element);
     ownerWindow.addEventListener('scroll', placeLabel, { capture: true, passive: true });
     ownerWindow.addEventListener('resize', placeLabel);
     ownerWindow.addEventListener('keydown', dismissLabel);
+
     return () => {
       observer.disconnect();
       ownerWindow.removeEventListener('scroll', placeLabel, true);
@@ -92,7 +104,11 @@ export function AreaBlock({ area, description, style, tabbable, renderArea, rend
       onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
       onBlur={() => setFocused(false)}
     >
-      {showLabel && <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">{area.title}</span>}
+      {showLabel && (
+        <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">
+          {area.title}
+        </span>
+      )}
     </div>
   );
   const rendered = renderArea ? renderArea(area, stripe) : stripe;

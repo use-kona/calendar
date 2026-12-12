@@ -3,11 +3,15 @@ import { addDays } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
-import type { EventSurface } from './bindEventMove.js';
-import { dayCellAtPoint } from './dayCellAtPoint.js';
-import { dateAtMinute, eventTimeStep, snapEventMinute } from './eventDates.js';
+import { calendarCellAtPoint } from './calendarDropTarget.js';
+import {
+  dateAtMinute,
+  eventTimeStep,
+  sameEventDates,
+  snapEventMinute,
+  millisecondsPerMinute,
+} from './eventDates.js';
 import type { AllDayEventDates, TimedEventDates } from './eventDates.js';
-import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { minuteAtPoint, timeColumnHours, timeSlots } from './timeGrid.js';
 
 type EventSelection =
@@ -21,26 +25,6 @@ function timeAtPoint(cell: HTMLElement, y: number) {
   const { first, last } = timeSlots(hours);
   const minute = snapEventMinute(minuteAtPoint(y, cell.getBoundingClientRect(), hours));
   return Math.min(last, Math.max(first, minute));
-}
-
-function sameSelection(first?: EventSelection, second?: EventSelection) {
-  if (first?.surface === 'time' && second?.surface === 'time') {
-    return +first.dates.startDateTime === +second.dates.startDateTime
-      && +first.dates.endDateTime === +second.dates.endDateTime;
-  }
-  if (first && second && first.surface !== 'time' && second.surface !== 'time') {
-    return first.dates.startDate === second.dates.startDate && first.dates.endDate === second.dates.endDate;
-  }
-  return first === second;
-}
-
-function cellAtPoint(viewport: HTMLElement, surface: EventSurface, x: number, y: number) {
-  if (surface === 'month') {
-    if (!viewport.contains(viewport.ownerDocument.elementFromPoint(x, y))) return;
-    return monthDayAtPoint(viewport, x, y);
-  }
-  const cell = dayCellAtPoint(viewport, x, y);
-  if (cell?.dataset.konaDropSurface === surface) return cell;
 }
 
 type CreationOptions = Pick<KonaCalendarDaysViewProps, 'creationMode' | 'onEventCreate' | 'onAreaCreate'>;
@@ -61,22 +45,32 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
   }, [enabled, creationMode]);
 
   function startSelection(press: PointerEvent<HTMLDivElement>) {
-    if (press.defaultPrevented || press.button !== 0 || !press.isPrimary || press.pointerType === 'touch') return;
+    if (press.defaultPrevented || press.button !== 0 || !press.isPrimary) return;
+    if (press.pointerType === 'touch') return;
+
     const viewport = press.currentTarget;
     const target = press.target;
-    if (!(target instanceof Element) || target.closest('button, [data-kona-event], .kona-scheduler__month-overflow')) return;
+    if (
+      !(target instanceof Element) ||
+      target.closest('button, [data-kona-event], .kona-scheduler__month-overflow')
+    ) {
+      return;
+    }
+
     const source = target.closest<HTMLElement>(surfaceSelector);
     const day = source?.dataset.konaDropDay;
     if (!source || !day || !viewport.contains(source)) return;
     const surface = source.dataset.konaDropSurface;
     if (surface !== 'time' && surface !== 'all-day' && surface !== 'month') return;
     if (creationMode === 'area' && surface !== 'time') return;
-    let anchor = 0;
+
+    let anchorMs = 0;
     if (surface === 'time') {
       const { first, last } = timeSlots(timeColumnHours(source));
       if (last - first < eventTimeStep) return;
-      anchor = +dateAtMinute(day, Math.min(timeAtPoint(source, press.clientY), last - eventTimeStep));
+      anchorMs = +dateAtMinute(day, Math.min(timeAtPoint(source, press.clientY), last - eventTimeStep));
     }
+
     if (stopDrag.current) {
       stopDrag.current();
       setSelection(undefined);
@@ -87,16 +81,17 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
     let draft: EventSelection | undefined;
 
     const resolve = ({ x, y }: typeof point): EventSelection | undefined => {
-      const cell = cellAtPoint(viewport, surface, x, y);
+      const cell = calendarCellAtPoint(viewport, x, y);
       const endDay = cell?.dataset.konaDropDay;
-      if (!cell || !endDay) return;
+      if (!cell || !endDay || cell.dataset.konaDropSurface !== surface) return;
 
       if (surface === 'time') {
-        const endpoint = +dateAtMinute(endDay, timeAtPoint(cell, y));
-        const start = Math.min(anchor, endpoint);
-        const end = Math.max(anchor, endpoint, start + eventTimeStep * 60_000);
-        return { surface, dates: { startDateTime: new Date(start), endDateTime: new Date(end) } };
+        const endpointMs = +dateAtMinute(endDay, timeAtPoint(cell, y));
+        const startMs = Math.min(anchorMs, endpointMs);
+        const endMs = Math.max(anchorMs, endpointMs, startMs + eventTimeStep * millisecondsPerMinute);
+        return { surface, dates: { startDateTime: new Date(startMs), endDateTime: new Date(endMs) } };
       }
+
       const [startDate, lastDay] = day <= endDay ? [day, endDay] : [endDay, day];
       const endDate = addDays(lastDay, 1);
       if (lastDay < endDate) return { surface, dates: { startDate, endDate } };
@@ -104,12 +99,13 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
 
     function updatePreview() {
       const next = resolve(point);
-      if (sameSelection(next, draft)) return;
+      if (sameEventDates(next?.dates, draft?.dates)) return;
       draft = next;
       setSelection(next);
     }
 
     const scroll = createAutoScroll({ onScroll: updatePreview });
+
     function cleanup() {
       scroll.stop();
       viewport.removeEventListener('scroll', updatePreview);

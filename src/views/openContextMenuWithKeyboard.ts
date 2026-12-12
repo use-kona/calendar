@@ -5,8 +5,13 @@ export function openContextMenuWithKeyboard(key: KeyboardEvent<HTMLElement>) {
   key.preventDefault();
   key.stopPropagation();
   const { left, bottom } = key.currentTarget.getBoundingClientRect();
-  key.currentTarget.dispatchEvent(new MouseEvent('contextmenu', {
-    bubbles: true, cancelable: true, clientX: left, clientY: bottom,
-  }));
+  key.currentTarget.dispatchEvent(
+    new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: left,
+      clientY: bottom,
+    }),
+  );
   return true;
 }

@@ -4,11 +4,19 @@ import { eventTimeStep, minutesPerDay } from './eventDates.js';
 export const fullDayHours: KonaCalendarVisibleHours = { startMinute: 0, endMinute: minutesPerDay };
 
 export function validVisibleHours({ startMinute, endMinute }: KonaCalendarVisibleHours) {
-  return Number.isInteger(startMinute) && Number.isInteger(endMinute)
-    && startMinute >= 0 && startMinute < endMinute && endMinute <= minutesPerDay;
+  return (
+    Number.isInteger(startMinute) &&
+    Number.isInteger(endMinute) &&
+    startMinute >= 0 &&
+    startMinute < endMinute &&
+    endMinute <= minutesPerDay
+  );
 }
 
-export function clipTimeSpan({ start, end }: { start: number; end: number }, hours: KonaCalendarVisibleHours) {
+export function clipTimeSpan(
+  { start, end }: { start: number; end: number },
+  hours: KonaCalendarVisibleHours,
+) {
   return { start: Math.max(start, hours.startMinute), end: Math.min(end, hours.endMinute) };
 }
 
@@ -23,8 +31,12 @@ export function timeColumnHours(column: HTMLElement): KonaCalendarVisibleHours {
   };
 }
 
-export function minuteAtPoint(y: number, { top, height }: DOMRect, { startMinute, endMinute }: KonaCalendarVisibleHours) {
-  return startMinute + (y - top) / height * (endMinute - startMinute);
+export function minuteAtPoint(
+  y: number,
+  { top, height }: DOMRect,
+  { startMinute, endMinute }: KonaCalendarVisibleHours,
+) {
+  return startMinute + ((y - top) / height) * (endMinute - startMinute);
 }
 
 export function timeSlots({ startMinute, endMinute }: KonaCalendarVisibleHours) {
@@ -32,4 +44,13 @@ export function timeSlots({ startMinute, endMinute }: KonaCalendarVisibleHours) 
     first: Math.ceil(startMinute / eventTimeStep) * eventTimeStep,
     last: Math.floor(endMinute / eventTimeStep) * eventTimeStep,
   };
+}
+
+export function timeSpanPosition(
+  { start, end }: { start: number; end: number },
+  hours: KonaCalendarVisibleHours,
+) {
+  const top = timePosition(start, hours);
+  const height = timePosition(end, hours) - top;
+  return { top: `${top * 100}%`, height: `${height * 100}%` };
 }

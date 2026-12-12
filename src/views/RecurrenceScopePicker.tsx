@@ -1,7 +1,11 @@
 import { position } from '@ui-sdk/core';
 import { toISODate } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef } from 'react';
-import type { KonaCalendarEvent, KonaCalendarEventDates, KonaCalendarRecurrenceScope } from '../KonaCalendar.js';
+import type {
+  KonaCalendarEvent,
+  KonaCalendarEventDates,
+  KonaCalendarRecurrenceScope,
+} from '../KonaCalendar.js';
 
 interface Props {
   event: KonaCalendarEvent;
@@ -19,9 +23,37 @@ const options = [
   ['all', 'All events in this series'],
 ] as const;
 
-export function RecurrenceScopePicker({ event, dates = event, action = 'Change', scopes, onPreview, onChoose, onCancel }: Props) {
+// The card can unmount while a delete preview is visible. Keep its last bounds.
+function deletionAnchor(element: HTMLElement) {
+  const bounds = element.getBoundingClientRect();
+  return {
+    getBoundingClientRect() {
+      // App-owned menus can invoke deletion after the event has scrolled offscreen.
+      const { clientWidth, clientHeight } = element.ownerDocument.documentElement;
+      const x = Math.max(8, Math.min(bounds.left, clientWidth - 8));
+      const y = Math.max(8, Math.min(bounds.top, clientHeight - 8));
+      return {
+        x,
+        y,
+        width: Math.max(0, Math.min(bounds.right, clientWidth - 8) - x),
+        height: Math.max(0, Math.min(bounds.bottom, clientHeight - 8) - y),
+      };
+    },
+  };
+}
+
+export function RecurrenceScopePicker({
+  event,
+  dates = event,
+  action = 'Change',
+  scopes,
+  onPreview,
+  onChoose,
+  onCancel,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const hoveredScope = useRef<KonaCalendarRecurrenceScope | undefined>(undefined);
+
   useLayoutEffect(() => {
     const dialog = ref.current!;
     const calendar = dialog.closest<HTMLElement>('.kona-scheduler')!;
@@ -30,36 +62,38 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
     const cell = `[data-kona-drop-day="${CSS.escape(day)}"]`;
     const active = dialog.ownerDocument.activeElement;
     const activeDay = active?.closest('[data-kona-event]')?.getAttribute('data-kona-event-day');
+
     function anchor() {
       const bounds = calendar.getBoundingClientRect();
-      const visible = Array.from(calendar.querySelectorAll<HTMLElement>(selector)).filter(el => {
+      const visible = Array.from(calendar.querySelectorAll<HTMLElement>(selector)).filter((el) => {
         const rect = el.getBoundingClientRect();
-        return rect.width > 0 && rect.bottom > bounds.top && rect.top < bounds.bottom && rect.left < bounds.right && rect.right > bounds.left;
+        return (
+          rect.width > 0 &&
+          rect.bottom > bounds.top &&
+          rect.top < bounds.bottom &&
+          rect.left < bounds.right &&
+          rect.right > bounds.left
+        );
       });
-      return visible.find(el => el.closest('.kona-scheduler__month-overflow'))
-        ?? visible.find(el => el.dataset.konaEventDay === activeDay)
-        ?? visible[0] ?? calendar.querySelector<HTMLElement>(`${cell} .kona-scheduler__month-more`)
-        ?? calendar.querySelector<HTMLElement>(cell) ?? calendar;
+      return (
+        visible.find((el) => el.closest('.kona-scheduler__month-overflow')) ??
+        visible.find((el) => el.dataset.konaEventDay === activeDay) ??
+        visible[0] ??
+        calendar.querySelector<HTMLElement>(`${cell} .kona-scheduler__month-more`) ??
+        calendar.querySelector<HTMLElement>(cell) ??
+        calendar
+      );
     }
+
     dialog.showModal();
-    // A custom view can unmount its anchor during a delete preview.
-    const bounds = anchor().getBoundingClientRect();
-    const target = action === 'Delete' ? { getBoundingClientRect: () => {
-      // App-owned menus can invoke deletion after the event has scrolled offscreen.
-      const { clientWidth, clientHeight } = dialog.ownerDocument.documentElement;
-      const x = Math.max(8, Math.min(bounds.left, clientWidth - 8));
-      const y = Math.max(8, Math.min(bounds.top, clientHeight - 8));
-      return {
-        x, y,
-        width: Math.max(0, Math.min(bounds.right, clientWidth - 8) - x),
-        height: Math.max(0, Math.min(bounds.bottom, clientHeight - 8) - y),
-      };
-    } } : anchor;
+    const target = action === 'Delete' ? deletionAnchor(anchor()) : anchor;
     const stop = position(target, dialog, { side: 'bottom', align: 'start', sideOffset: 4 });
+
     return () => {
       stop();
       dialog.close();
-      if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body) anchor().focus({ preventScroll: true });
+      if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body)
+        anchor().focus({ preventScroll: true });
     };
   }, [event, dates, action]);
 
@@ -68,33 +102,43 @@ export function RecurrenceScopePicker({ event, dates = event, action = 'Change',
       className="kona-scheduler__recurrence-picker"
       ref={ref}
       aria-label={`${action} recurring event: ${event.title}`}
-      onCancel={event => { event.preventDefault(); onCancel(); }}
-      onClick={event => {
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onCancel();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+          onCancel();
       }}
     >
-      {action === 'Delete' && <strong tabIndex={-1} autoFocus>Delete recurring event?</strong>}
-      {options.filter(([scope]) => !scopes || scopes.includes(scope)).map(([scope, label]) => (
-        <button
-          key={scope}
-          type="button"
-          onPointerEnter={() => {
-            hoveredScope.current = scope;
-            onPreview?.(scope);
-          }}
-          onPointerLeave={() => {
-            hoveredScope.current = undefined;
-            onPreview?.();
-          }}
-          onFocus={() => onPreview?.(scope)}
-          onBlur={() => onPreview?.(hoveredScope.current)}
-          onClick={() => onChoose(scope)}
-        >
-          {label}
-        </button>
-      ))}
+      {action === 'Delete' && (
+        <strong tabIndex={-1} autoFocus>
+          Delete recurring event?
+        </strong>
+      )}
+      {options
+        .filter(([scope]) => !scopes || scopes.includes(scope))
+        .map(([scope, label]) => (
+          <button
+            key={scope}
+            type="button"
+            onPointerEnter={() => {
+              hoveredScope.current = scope;
+              onPreview?.(scope);
+            }}
+            onPointerLeave={() => {
+              hoveredScope.current = undefined;
+              onPreview?.();
+            }}
+            onFocus={() => onPreview?.(scope)}
+            onBlur={() => onPreview?.(hoveredScope.current)}
+            onClick={() => onChoose(scope)}
+          >
+            {label}
+          </button>
+        ))}
     </dialog>
   );
 }

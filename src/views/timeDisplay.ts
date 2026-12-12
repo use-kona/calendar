@@ -1,9 +1,12 @@
 import type { KonaCalendarTimeFormat, KonaCalendarTimeZone } from '../KonaCalendar.js';
-import type { TimedEventDates } from './eventDates.js';
+import { millisecondsPerMinute, type TimedEventDates } from './eventDates.js';
 
-export function createEventTimeFormat(clock: Intl.DateTimeFormat, formatDuration: (minutes: number) => string) {
+export function createEventTimeFormat(
+  clock: Intl.DateTimeFormat,
+  formatDuration: (minutes: number) => string,
+) {
   return ({ startDateTime, endDateTime }: TimedEventDates) => {
-    const minutes = Math.round((endDateTime.getTime() - startDateTime.getTime()) / 60_000);
+    const minutes = Math.round((endDateTime.getTime() - startDateTime.getTime()) / millisecondsPerMinute);
     return `${clock.format(startDateTime)} - ${clock.format(endDateTime)} (${formatDuration(minutes)})`;
   };
 }
@@ -25,7 +28,12 @@ export function timeFormatOptions(timeFormat?: KonaCalendarTimeFormat): Intl.Dat
   return {};
 }
 
-export function createClockFormat(locale?: string, timeFormat?: KonaCalendarTimeFormat, timeZone?: string, showMinutes = true) {
+export function createClockFormat(
+  locale?: string,
+  timeFormat?: KonaCalendarTimeFormat,
+  timeZone?: string,
+  showMinutes = true,
+) {
   return new Intl.DateTimeFormat(locale, {
     ...timeFormatOptions(timeFormat),
     timeZone,
@@ -38,7 +46,11 @@ export function timeZoneLabel(timeZone: string) {
   return (timeZone.split('/').at(-1) ?? timeZone).replaceAll('_', ' ');
 }
 
-export function createTimeZoneClocks(locale?: string, timeFormat?: KonaCalendarTimeFormat, timeZones?: readonly KonaCalendarTimeZone[]) {
+export function createTimeZoneClocks(
+  locale?: string,
+  timeFormat?: KonaCalendarTimeFormat,
+  timeZones?: readonly KonaCalendarTimeZone[],
+) {
   if (!timeZones?.length) return [];
   const seen = new Set([Intl.DateTimeFormat().resolvedOptions().timeZone]);
   return timeZones.flatMap((zone) => {
@@ -50,6 +62,7 @@ export function createTimeZoneClocks(locale?: string, timeFormat?: KonaCalendarT
       if (error instanceof RangeError) return [];
       throw error;
     }
+
     const timeZone = clock.resolvedOptions().timeZone;
     if (seen.has(timeZone)) return [];
     seen.add(timeZone);

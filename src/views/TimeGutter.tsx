@@ -19,13 +19,19 @@ export function TimeGutter({ day, hours, localClock, zoneClocks, children }: Tim
   const pointer = useRef<{ x: number; y: number }>(undefined);
   const [minute, setMinute] = useState<number>();
   const visible = minute !== undefined;
-  const hintClocks = useMemo(() => [
-    { name: 'local', label: 'Local', clock: localClock },
-    ...zoneClocks,
-  ].map(({ name, label, clock }) => ({
-    name, label, clock,
-    offset: new Intl.DateTimeFormat('en', { timeZone: clock.resolvedOptions().timeZone, timeZoneName: 'shortOffset' }),
-  })), [localClock, zoneClocks]);
+  const hintClocks = useMemo(
+    () =>
+      [{ name: 'local', label: 'Local', clock: localClock }, ...zoneClocks].map(({ name, label, clock }) => ({
+        name,
+        label,
+        clock,
+        offset: new Intl.DateTimeFormat('en', {
+          timeZone: clock.resolvedOptions().timeZone,
+          timeZoneName: 'shortOffset',
+        }),
+      })),
+    [localClock, zoneClocks],
+  );
 
   function dismiss() {
     pointer.current = undefined;
@@ -45,7 +51,10 @@ export function TimeGutter({ day, hours, localClock, zoneClocks, children }: Tim
     const label = hint.current;
     const viewport = element.closest('.kona-scheduler__days');
     if (!label || !viewport) return;
-    const bottom = Math.min(viewport.getBoundingClientRect().bottom, element.ownerDocument.documentElement.clientHeight);
+    const bottom = Math.min(
+      viewport.getBoundingClientRect().bottom,
+      element.ownerDocument.documentElement.clientHeight,
+    );
     label.toggleAttribute('data-above', point.y + 1 + label.offsetHeight > bottom);
   }
 
@@ -63,17 +72,22 @@ export function TimeGutter({ day, hours, localClock, zoneClocks, children }: Tim
 
     const update = () => {
       const point = pointer.current;
-      if (point && !element.contains(element.ownerDocument.elementFromPoint(point.x, point.y))) return dismiss();
+      if (point && !element.contains(element.ownerDocument.elementFromPoint(point.x, point.y)))
+        return dismiss();
       placeHint();
     };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') dismiss(); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
+    };
     update();
+
     const observer = new win.ResizeObserver(update);
     observer.observe(element);
     observer.observe(label);
     win.addEventListener('scroll', update, { capture: true, passive: true });
     win.addEventListener('blur', dismiss);
     win.addEventListener('keydown', escape);
+
     return () => {
       observer.disconnect();
       win.removeEventListener('scroll', update, true);
@@ -99,10 +113,15 @@ export function TimeGutter({ day, hours, localClock, zoneClocks, children }: Tim
       {instant && (
         <div ref={hint} className="kona-scheduler__time-hint">
           {hintClocks.map(({ name, label, clock, offset }) => {
-            const utcOffset = offset.formatToParts(instant).find(part => part.type === 'timeZoneName')?.value.replace(/^GMT/, 'UTC');
+            const utcOffset = offset
+              .formatToParts(instant)
+              .find((part) => part.type === 'timeZoneName')
+              ?.value.replace(/^GMT/, 'UTC');
             return (
               <Fragment key={name}>
-                <span dir="auto">{label} <bdi className="kona-scheduler__utc-offset">{utcOffset}</bdi></span>
+                <span dir="auto">
+                  {label} <bdi className="kona-scheduler__utc-offset">{utcOffset}</bdi>
+                </span>
                 <strong>{clock.format(instant)}</strong>
               </Fragment>
             );

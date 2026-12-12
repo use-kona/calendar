@@ -38,8 +38,8 @@ export function createDatePeriods(unit: 'day' | 'workday' | 'week', weekStartsOn
   }
 
   const initialIndex = indexOf(firstDate);
-  const firstIndex = unit === 'workday' && dayOffset(initialIndex, 0) < firstOffset
-    ? initialIndex + 1 : initialIndex;
+  const firstIndex =
+    unit === 'workday' && dayOffset(initialIndex, 0) < firstOffset ? initialIndex + 1 : initialIndex;
   const lastIndex = indexOf(lastDate);
 
   return { indexOf, indexAtOrAfter, dayAt, firstIndex, lastIndex, hasDay };

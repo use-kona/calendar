@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { createServer } from 'vite';
+import { server } from './calendarServer.mjs';
 
-const server = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom' });
-after(() => server.close());
-const { calendarCellAtPoint, calendarDropSlot } = await server.ssrLoadModule('/src/views/calendarDropTarget.ts');
+const { calendarCellAtPoint, calendarDropSlot } = await server.ssrLoadModule(
+  '/src/views/calendarDropTarget.ts',
+);
 const { externalDropDates } = await server.ssrLoadModule('/src/views/useExternalDrop.ts');
 const { monthWeekEvents } = await server.ssrLoadModule('/src/views/monthWeekEvents.ts');
 const { CalendarDragProvider, useCalendarDraggable } = await server.ssrLoadModule('/src/CalendarDrag.tsx');
@@ -15,7 +15,12 @@ const { DailyView } = await server.ssrLoadModule('/src/CalendarViews.tsx');
 
 function cell(surface = 'time', startMinute = 480, endMinute = 1200) {
   return {
-    dataset: { konaDropDay: '2026-12-09', konaDropSurface: surface, konaStartMinute: String(startMinute), konaEndMinute: String(endMinute) },
+    dataset: {
+      konaDropDay: '2026-12-09',
+      konaDropSurface: surface,
+      konaStartMinute: String(startMinute),
+      konaEndMinute: String(endMinute),
+    },
     getBoundingClientRect: () => ({ top: 100, left: 0, right: 100, bottom: 820, width: 100, height: 720 }),
   };
 }
@@ -53,25 +58,50 @@ test('timed drops preserve task duration, including across midnight', () => {
 
 test('missing or invalid task durations use 30 minutes', () => {
   for (const durationMinutes of [undefined, 0, -15, NaN, Infinity]) {
-    const dates = externalDropDates(calendarDropSlot(cell(), 100), { id: 'task', title: 'Task', durationMinutes });
+    const dates = externalDropDates(calendarDropSlot(cell(), 100), {
+      id: 'task',
+      title: 'Task',
+      durationMinutes,
+    });
     assert.equal(+dates.endDateTime - +dates.startDateTime, 30 * 60_000);
   }
 });
 
 test('all-day and month drops use a one-day range with an exclusive end', () => {
   for (const surface of ['all-day', 'month']) {
-    assert.deepEqual(externalDropDates(calendarDropSlot(cell(surface), 100), { id: 'task', title: 'Task', durationMinutes: 45 }), {
-      startDate: '2026-12-09', endDate: '2026-12-10',
-    });
+    assert.deepEqual(
+      externalDropDates(calendarDropSlot(cell(surface), 100), {
+        id: 'task',
+        title: 'Task',
+        durationMinutes: 45,
+      }),
+      {
+        startDate: '2026-12-09',
+        endDate: '2026-12-10',
+      },
+    );
   }
 });
 
 test('the external preview remains visible in a month cell full of spanning events', () => {
-  const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
-  const busy = Array.from({ length: 5 }, (_, i) => ({ id: `busy-${i}`, title: 'Busy', startDate: days[0], endDate: '2026-12-14' }));
+  const days = [
+    '2026-12-07',
+    '2026-12-08',
+    '2026-12-09',
+    '2026-12-10',
+    '2026-12-11',
+    '2026-12-12',
+    '2026-12-13',
+  ];
+  const busy = Array.from({ length: 5 }, (_, i) => ({
+    id: `busy-${i}`,
+    title: 'Busy',
+    startDate: days[0],
+    endDate: '2026-12-14',
+  }));
   const preview = { id: 'preview', title: 'Task', startDate: days[2], endDate: days[3] };
   const cells = monthWeekEvents(days, [...busy, preview], [], undefined, preview.id);
-  const block = cells[2].allDayBlocks.find(block => block.span.id === preview.id);
+  const block = cells[2].allDayBlocks.find((block) => block.span.id === preview.id);
   assert.equal(block.row, 0);
   assert.equal(block.preview, true);
   assert.equal(cells[2].hiddenCount, 4);
@@ -80,8 +110,20 @@ test('the external preview remains visible in a month cell full of spanning even
 test('existing calendars render without a drag provider, and external drop opt-in needs one', () => {
   const props = { date: '2026-12-09', onDateChange() {}, children: createElement(DailyView) };
   assert.match(renderToString(createElement(KonaCalendar, props)), /kona-scheduler/);
-  assert.throws(() => renderToString(createElement(KonaCalendar, { ...props, onExternalDrop() {} })), /CalendarDragProvider/);
-  assert.match(renderToString(createElement(CalendarDragProvider, null, createElement(KonaCalendar, { ...props, onExternalDrop() {} }))), /kona-scheduler/);
+  assert.throws(
+    () => renderToString(createElement(KonaCalendar, { ...props, onExternalDrop() {} })),
+    /CalendarDragProvider/,
+  );
+  assert.match(
+    renderToString(
+      createElement(
+        CalendarDragProvider,
+        null,
+        createElement(KonaCalendar, { ...props, onExternalDrop() {} }),
+      ),
+    ),
+    /kona-scheduler/,
+  );
 });
 
 test('task sources render accessibly on the server and require their scoped provider', () => {

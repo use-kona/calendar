@@ -2,13 +2,12 @@ import { createVirtualizer } from '@ui-sdk/core';
 import type { VirtualItem } from '@ui-sdk/core';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KonaCalendarVisibleRange } from '../KonaCalendar.js';
+import { bindDateNavigation } from './bindDateNavigation.js';
 
 export const periodCount = 65;
 const edgeBuffer = 12;
 const centerIndex = Math.floor(periodCount / 2);
 const alignmentTolerance = 0.5;
-const scrollEndDelay = 150;
-const coarseWheelDelta = 120;
 const noItems: VirtualItem[] = [];
 const getServerItems = () => noItems;
 
@@ -41,6 +40,7 @@ export function useDateVirtualizer({
   const [visible, setVisible] = useState<{ first: number; last: number }>();
   const position = useRef({ origin: centerOn(anchor), itemSize: minSize, firstIndex, lastIndex });
 
+  // The DOM contains a sliding window of periods. Its origin is the absolute index of the first slot.
   function centerOn(index: number) {
     return Math.max(firstIndex, Math.min(lastIndex - periodCount + 1, index - centerIndex));
   }
@@ -59,14 +59,18 @@ export function useDateVirtualizer({
     return key == null ? undefined : Number(key);
   }
 
-  const [virtualizer] = useState(() => createVirtualizer({
-    horizontal,
-    count: () => periodCount,
-    key: (index) => String(position.current.origin + index),
-    estimate: () => position.current.itemSize,
-    keep: () => pinnedPeriods().map((index) => index - position.current.origin)
-      .filter((index) => index >= 0 && index < periodCount),
-  }));
+  const [virtualizer] = useState(() =>
+    createVirtualizer({
+      horizontal,
+      count: () => periodCount,
+      key: (index) => String(position.current.origin + index),
+      estimate: () => position.current.itemSize,
+      keep: () =>
+        pinnedPeriods()
+          .map((index) => index - position.current.origin)
+          .filter((index) => index >= 0 && index < periodCount),
+    }),
+  );
   const items = useSyncExternalStore(virtualizer.subscribe, virtualizer.items, getServerItems);
 
   function readOffset(element: HTMLDivElement) {
@@ -85,17 +89,22 @@ export function useDateVirtualizer({
   function updateViewport(allowRecenter = true) {
     const element = scroller.current;
     if (!element) return;
+
     const state = position.current;
     const offset = Math.max(0, readOffset(element));
     const size = viewportSize(element);
     const first = Math.floor((offset + alignmentTolerance) / state.itemSize);
     const last = Math.max(first, Math.ceil((offset + size - alignmentTolerance) / state.itemSize) - 1);
+
     const nextFirst = state.origin + first;
     const nextLast = Math.min(state.lastIndex, state.origin + last);
 
-    if (allowRecenter && (first < edgeBuffer || last >= periodCount - edgeBuffer)) {
+    const nearEdge = first < edgeBuffer || last >= periodCount - edgeBuffer;
+    if (allowRecenter && nearEdge) {
       let nextOrigin = centerOn(nextFirst);
-      const dragged = readPeriod(element.querySelector('[data-kona-drag-source]')?.closest('[data-kona-period]'));
+      const dragged = readPeriod(
+        element.querySelector('[data-kona-drag-source]')?.closest('[data-kona-period]'),
+      );
       if (dragged !== undefined) {
         nextOrigin = Math.min(dragged, Math.max(dragged - periodCount + 1, nextOrigin));
       }
@@ -108,14 +117,17 @@ export function useDateVirtualizer({
       }
     }
 
-    setVisible((previous) => previous?.first === nextFirst && previous.last === nextLast
-      ? previous
-      : { first: nextFirst, last: nextLast });
+    setVisible((previous) =>
+      previous?.first === nextFirst && previous.last === nextLast
+        ? previous
+        : { first: nextFirst, last: nextLast },
+    );
   }
 
   function jumpTo(index: number) {
     const element = scroller.current;
     if (!element) return;
+
     const state = position.current;
     if (index < state.origin + edgeBuffer || index >= state.origin + periodCount - edgeBuffer) {
       state.origin = centerOn(index);
@@ -128,6 +140,7 @@ export function useDateVirtualizer({
   function reveal(index: number) {
     const element = scroller.current;
     if (!element) return;
+
     const state = position.current;
     if (index < state.origin || index >= state.origin + periodCount) {
       jumpTo(index);
@@ -147,6 +160,7 @@ export function useDateVirtualizer({
   function updateSize() {
     const element = scroller.current;
     if (!element) return;
+
     const nextSize = visibleCount ? Math.max(minSize, viewportSize(element) / visibleCount) : minSize;
     if (nextSize !== position.current.itemSize) {
       resizeOffset.current = readOffset(element);
@@ -164,61 +178,21 @@ export function useDateVirtualizer({
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element) return;
+
     const disconnect = virtualizer.connect(element);
-    const wheel = horizontal ? bindDayWheelNavigation(element, () => position.current.itemSize) : undefined;
-    const hasScrollEnd = 'onscrollend' in element;
-    let lastOffset = element.scrollLeft;
-    let pendingRecenter = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const finishScroll = () => {
-      wheel?.reset();
-      if (!pendingRecenter) return;
-      pendingRecenter = false;
-      // Moving the date window mid-gesture would interrupt native momentum.
-      viewportUpdates.current.scroll();
-      lastOffset = element.scrollLeft;
-    };
-
-    const handleScroll = () => {
-      const dragging = horizontal && (
-        element.hasAttribute('data-kona-creating') || !!element.querySelector('[data-kona-drag-source]')
-      );
-      viewportUpdates.current.scroll(!horizontal || dragging);
-      if (!horizontal || element.scrollLeft === lastOffset) return;
-
-      lastOffset = element.scrollLeft;
-      pendingRecenter = true;
-      if (!hasScrollEnd) {
-        clearTimeout(timer);
-        timer = setTimeout(finishScroll, scrollEndDelay);
-      }
-    };
-    const stepDay = (event: KeyboardEvent) => {
-      if (event.target !== element || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-
-      event.preventDefault();
-      const direction = event.key === 'ArrowLeft' ? -1 : 1;
-      const width = position.current.itemSize;
-      const day = Math.round(element.scrollLeft / width);
-      element.scrollTo({ left: (day + direction) * width, behavior: 'instant' });
-    };
-
+    const stopNavigation = bindDateNavigation(
+      element,
+      horizontal,
+      () => position.current.itemSize,
+      (allowRecenter) => viewportUpdates.current.scroll(allowRecenter),
+    );
     const observer = new ResizeObserver(() => viewportUpdates.current.resize());
     observer.observe(element);
-    element.addEventListener('scroll', handleScroll, { passive: true });
-    if (horizontal) {
-      element.addEventListener('scrollend', finishScroll);
-      element.addEventListener('keydown', stepDay);
-    }
+
     return () => {
+      stopNavigation();
       observer.disconnect();
-      clearTimeout(timer);
-      element.removeEventListener('scroll', handleScroll);
-      element.removeEventListener('scrollend', finishScroll);
-      element.removeEventListener('keydown', stepDay);
-      wheel?.dispose();
       disconnect();
     };
   }, [horizontal, virtualizer]);
@@ -226,6 +200,7 @@ export function useDateVirtualizer({
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element) return;
+
     const state = position.current;
     const priorSize = state.itemSize;
     const boundsChanged = firstIndex !== state.firstIndex || lastIndex !== state.lastIndex;
@@ -236,13 +211,14 @@ export function useDateVirtualizer({
     state.lastIndex = lastIndex;
     lastNavigation.current = { anchor, date };
 
-    if (((dateChanged || anchorChanged) && selectedDate.current !== date) || boundsChanged) {
+    const externalNavigation = (dateChanged || anchorChanged) && selectedDate.current !== date;
+    if (externalNavigation || boundsChanged) {
       if (boundsChanged) state.origin = centerOn(anchor);
       jumpTo(anchor);
     } else {
       if (priorSize !== itemSize) {
         const priorOffset = resizeOffset.current ?? readOffset(element);
-        writeOffset(element, priorOffset / priorSize * itemSize);
+        writeOffset(element, (priorOffset / priorSize) * itemSize);
       }
       virtualizer.refresh();
       updateViewport(!horizontal || priorSize !== itemSize);
@@ -263,46 +239,6 @@ export function useDateVirtualizer({
     reveal,
     preservePosition: (nextDate: Options['date']) => {
       selectedDate.current = nextDate === date ? undefined : nextDate;
-    },
-  };
-}
-
-function bindDayWheelNavigation(element: HTMLElement, getDayWidth: () => number) {
-  const reducedMotion = element.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)');
-  let target: number | undefined;
-
-  function handleWheel(event: WheelEvent) {
-    if (event.ctrlKey || event.metaKey || !event.cancelable) return;
-    const delta = event.deltaX || (event.shiftKey ? event.deltaY : 0);
-    if (!delta || (!event.shiftKey && Math.abs(delta) <= Math.abs(event.deltaY))) return;
-
-    const width = getDayWidth();
-    if (event.deltaMode === 0 && Math.abs(delta) < Math.max(coarseWheelDelta, width / 2)) {
-      target = undefined;
-      return;
-    }
-    if (element.hasAttribute('data-kona-creating') || element.querySelector('[data-kona-drag-source]')) return;
-
-    const current = element.scrollLeft;
-    const direction = Math.sign(delta);
-    const start = target !== undefined && Math.sign(target - current) === direction ? target : current;
-    const distance = event.deltaMode === 2 ? delta * element.clientWidth : delta;
-    const days = Math.max(1, Math.round(Math.abs(distance) / width));
-    const left = (Math.round(start / width) + direction * days) * width;
-    target = Math.max(0, Math.min(left, element.scrollWidth - element.clientWidth));
-
-    // Large wheel steps can pass a boundary before native snapping begins.
-    event.preventDefault();
-    element.scrollTo({ left: target, behavior: reducedMotion?.matches ? 'instant' : 'smooth' });
-  }
-
-  element.addEventListener('wheel', handleWheel, { passive: false });
-  return {
-    reset() {
-      target = undefined;
-    },
-    dispose() {
-      element.removeEventListener('wheel', handleWheel);
     },
   };
 }

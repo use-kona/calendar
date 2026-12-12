@@ -1,120 +1,47 @@
 import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import type { ISODate } from '@ui-sdk/core/date';
-import { dateAtMinute, minuteOfDay, minutesPerDay, resizeAllDayEvent, resizeTimedEvent } from './eventDates.js';
+import { dateAtMinute, minuteOfDay, minutesPerDay, sameEventDates } from './eventDates.js';
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
+import { resizeAllDayEvent, resizeTimedEvent } from './eventResize.js';
 import { monthDayAtPoint } from './monthDayAtPoint.js';
 import { minuteAtPoint, timeColumnHours, timeSlots } from './timeGrid.js';
 
-export function bindTimedEventResize({
-  element,
-  down,
-  dates,
-  day,
-  edge,
-  onPreview,
-  onFinish,
-}: {
+type Point = { x: number; y: number };
+
+interface ResizeGesture<Dates extends TimedEventDates | AllDayEventDates> {
   element: HTMLElement;
   down: PointerEvent;
-  dates: TimedEventDates;
-  day: ISODate;
+  dates: Dates;
   edge: ResizeEdge;
-  onPreview: (draft?: TimedEventDates) => void;
-  onFinish: (draft?: TimedEventDates) => void;
-}) {
-  const column = element.closest<HTMLElement>('.kona-scheduler__time-column');
-  const viewport = column?.closest<HTMLElement>('.kona-scheduler__days');
-  if (!column || !viewport) return;
-
-  const edgeMinute = edge === 'start' ? minuteOfDay(dates.startDateTime)
-    : dates.endDateTime >= dateAtMinute(day, minutesPerDay) ? minutesPerDay : minuteOfDay(dates.endDateTime);
-  const hours = timeColumnHours(column);
-  const { first, last } = timeSlots(hours);
-  if (first > last) return;
-  const initialMinute = minuteAtPoint(down.clientY, column.getBoundingClientRect(), hours);
-  let pointerY = down.clientY;
-  let draft: TimedEventDates | undefined;
-
-  const previewResize = () => {
-    const moved = minuteAtPoint(pointerY, column.getBoundingClientRect(), hours) - initialMinute;
-    const next = moved === 0 ? undefined
-      : resizeTimedEvent(dates, day, edge, Math.min(last, Math.max(first, edgeMinute + moved)));
-    if (next === draft || (next && draft
-      && +next.startDateTime === +draft.startDateTime && +next.endDateTime === +draft.endDateTime)) return;
-    draft = next;
-    onPreview(draft);
-  };
-
-  const scroll = createAutoScroll({ onScroll: previewResize });
-  function cleanup() {
-    scroll.stop();
-    element.removeAttribute('data-kona-drag-source');
-  }
-
-  const stop = bindDrag(element, down, {
-    threshold: dragThreshold,
-    cancelOnEscape: true,
-    onStart: () => element.setAttribute('data-kona-drag-source', 'resize'),
-    onMove: ({ y }) => {
-      pointerY = y;
-      previewResize();
-      const { left, width, top, bottom } = viewport.getBoundingClientRect();
-      // Keep edge scrolling on the time axis while resizing an event.
-      scroll.update(left + width / 2, Math.min(bottom - 1, Math.max(top + 1, y)));
-    },
-    onEnd: (_event, canceled) => {
-      cleanup();
-      onFinish(canceled ? undefined : draft);
-    },
-  });
-
-  return () => {
-    stop();
-    cleanup();
-  };
+  onPreview: (dates?: Dates) => void;
+  onFinish: (dates?: Dates) => void;
 }
 
-export function bindAllDayEventResize({
-  element,
-  down,
-  dates,
-  edge,
-  edgeDay,
-  horizontal,
-  onPreview,
-  onFinish,
-}: {
-  element: HTMLElement;
-  down: PointerEvent;
-  dates: AllDayEventDates;
-  edge: ResizeEdge;
-  edgeDay: ISODate;
-  horizontal: boolean;
-  onPreview: (draft?: AllDayEventDates) => void;
-  onFinish: (draft?: AllDayEventDates) => void;
-}) {
-  const viewport = element.closest<HTMLElement>(horizontal ? '.kona-scheduler__days' : '.kona-scheduler__month');
-  const header = horizontal ? element.closest('.kona-scheduler__day-header') : undefined;
-  const gutter = header?.querySelector('.kona-scheduler__all-day-label');
-  if (!viewport || (horizontal && !header)) return;
+interface ResizeSurface<Dates> {
+  resolve: (pointer: Point) => Dates | undefined;
+  scrollPoint: (pointer: Point) => Point;
+  // All-day bars can cross cells right as the pointer is released.
+  resolveOnRelease: boolean;
+}
+
+function bindResize<Dates extends TimedEventDates | AllDayEventDates>(
+  { element, down, onPreview, onFinish }: ResizeGesture<Dates>,
+  { resolve, scrollPoint, resolveOnRelease }: ResizeSurface<Dates>,
+) {
   let pointer = { x: down.clientX, y: down.clientY };
   let started = false;
-  let draft: AllDayEventDates | undefined;
-
-  const resolve = (x: number, y: number) => {
-    const cell = header ? dayHeaderCellAtX(viewport, header, gutter, x) : monthDayAtPoint(viewport, x, y);
-    const day = cell?.dataset.konaDropDay;
-    return day && day !== edgeDay ? resizeAllDayEvent(dates, edge, day) : undefined;
-  };
+  let draft: Dates | undefined;
 
   function previewResize() {
-    const next = resolve(pointer.x, pointer.y);
-    if (next?.startDate === draft?.startDate && next?.endDate === draft?.endDate) return;
+    const next = resolve(pointer);
+    if (sameEventDates(next, draft)) return;
+
     draft = next;
     onPreview(next);
   }
 
   const scroll = createAutoScroll({ onScroll: previewResize });
+
   function cleanup() {
     scroll.stop();
     element.removeAttribute('data-kona-drag-source');
@@ -130,20 +57,14 @@ export function bindAllDayEventResize({
     onMove: ({ x, y }) => {
       pointer = { x, y };
       previewResize();
-      if (horizontal) {
-        const { left, right, top, height } = viewport.getBoundingClientRect();
-        const contentLeft = gutter?.getBoundingClientRect().right ?? left;
-        const position = (x - contentLeft) / (right - contentLeft);
-        const scrollX = left + position * (right - left);
-        scroll.update(Math.min(right - 1, Math.max(left + 1, scrollX)), top + height / 2);
-      } else {
-        scroll.update(x, y);
-      }
+
+      const point = scrollPoint(pointer);
+      scroll.update(point.x, point.y);
     },
     onEnd: ({ clientX, clientY }, canceled) => {
-      const next = started && !canceled ? resolve(clientX, clientY) : undefined;
+      if (started && !canceled && resolveOnRelease) draft = resolve({ x: clientX, y: clientY });
       cleanup();
-      onFinish(next);
+      onFinish(canceled ? undefined : draft);
     },
   });
 
@@ -154,7 +75,78 @@ export function bindAllDayEventResize({
   };
 }
 
-function dayHeaderCellAtX(viewport: HTMLElement, header: Element, gutter: Element | null | undefined, x: number) {
+export function bindTimedEventResize(gesture: ResizeGesture<TimedEventDates> & { day: ISODate }) {
+  const { element, down, dates, day, edge } = gesture;
+  const column = element.closest<HTMLElement>('.kona-scheduler__time-column');
+  const viewport = column?.closest<HTMLElement>('.kona-scheduler__days');
+  if (!column || !viewport) return;
+
+  const edgeMinute =
+    edge === 'start'
+      ? minuteOfDay(dates.startDateTime)
+      : dates.endDateTime >= dateAtMinute(day, minutesPerDay)
+        ? minutesPerDay
+        : minuteOfDay(dates.endDateTime);
+  const hours = timeColumnHours(column);
+  const { first, last } = timeSlots(hours);
+  if (first > last) return;
+
+  const initialMinute = minuteAtPoint(down.clientY, column.getBoundingClientRect(), hours);
+
+  return bindResize(gesture, {
+    resolveOnRelease: false,
+    resolve({ y }) {
+      const deltaMinutes = minuteAtPoint(y, column.getBoundingClientRect(), hours) - initialMinute;
+      if (deltaMinutes === 0) return;
+
+      const minute = Math.min(last, Math.max(first, edgeMinute + deltaMinutes));
+      return resizeTimedEvent(dates, day, edge, minute);
+    },
+    scrollPoint({ y }) {
+      // Keep edge scrolling on the time axis while resizing an event.
+      const { left, width, top, bottom } = viewport.getBoundingClientRect();
+      return { x: left + width / 2, y: Math.min(bottom - 1, Math.max(top + 1, y)) };
+    },
+  });
+}
+
+export function bindAllDayEventResize(
+  gesture: ResizeGesture<AllDayEventDates> & { edgeDay: ISODate; horizontal: boolean },
+) {
+  const { element, dates, edge, edgeDay, horizontal } = gesture;
+  const viewport = element.closest<HTMLElement>(
+    horizontal ? '.kona-scheduler__days' : '.kona-scheduler__month',
+  );
+  const header = horizontal ? element.closest('.kona-scheduler__day-header') : undefined;
+  const gutter = header?.querySelector('.kona-scheduler__all-day-label');
+  if (!viewport || (horizontal && !header)) return;
+
+  return bindResize(gesture, {
+    resolveOnRelease: true,
+    resolve({ x, y }) {
+      const cell = header ? dayHeaderCellAtX(viewport, header, gutter, x) : monthDayAtPoint(viewport, x, y);
+      const day = cell?.dataset.konaDropDay;
+      return day && day !== edgeDay ? resizeAllDayEvent(dates, edge, day) : undefined;
+    },
+    scrollPoint({ x, y }) {
+      if (!horizontal) return { x, y };
+
+      const { left, right, top, height } = viewport.getBoundingClientRect();
+      const contentLeft = gutter?.getBoundingClientRect().right ?? left;
+      const position = (x - contentLeft) / (right - contentLeft);
+      const scrollX = left + position * (right - left);
+
+      return { x: Math.min(right - 1, Math.max(left + 1, scrollX)), y: top + height / 2 };
+    },
+  });
+}
+
+function dayHeaderCellAtX(
+  viewport: HTMLElement,
+  header: Element,
+  gutter: Element | null | undefined,
+  x: number,
+) {
   const { left, right } = viewport.getBoundingClientRect();
   if (x < left || x >= right) return;
   const contentLeft = gutter?.getBoundingClientRect().right ?? left;

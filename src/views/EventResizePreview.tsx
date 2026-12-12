@@ -1,12 +1,19 @@
 import type { CSSProperties } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventRenderer } from '../KonaCalendar.js';
-import { eventAppearance } from './EventBlock.js';
-import { EventTitle } from './EventTitle.js';
-import { ResponseIcon } from './ResponseIcon.js';
+import { eventAppearance } from './eventAppearance.js';
 import { withEventDates } from './eventDates.js';
 import type { AllDayEventDates } from './eventDates.js';
+import { EventTitle } from './EventTitle.js';
+import { ResponseIcon } from './ResponseIcon.js';
 
-export function EventResizePreview({ event, dates, now, style, month, renderEvent }: {
+export function EventResizePreview({
+  event,
+  dates,
+  now,
+  style,
+  month,
+  renderEvent,
+}: {
   event: KonaCalendarEvent;
   dates: AllDayEventDates;
   now: Date | undefined;

@@ -1,4 +1,9 @@
-import type { KonaCalendarEvent, KonaCalendarEventDeletion, KonaCalendarOccurrenceChange, KonaCalendarRecurrenceScope } from './KonaCalendar.js';
+import type {
+  KonaCalendarEvent,
+  KonaCalendarEventDeletion,
+  KonaCalendarOccurrenceChange,
+  KonaCalendarRecurrenceScope,
+} from './KonaCalendar.js';
 import { scopeIncludes } from './views/recurringChanges.js';
 
 /** Capabilities of the current viewer on this event's calendar copy. */
@@ -13,7 +18,13 @@ export interface KonaCalendarEventPermissions {
   canRespond: boolean;
 }
 
-export type GoogleCalendarAccessRole = 'none' | 'freeBusyReader' | 'reader' | 'writerWithoutPrivateAccess' | 'writer' | 'owner';
+export type GoogleCalendarAccessRole =
+  | 'none'
+  | 'freeBusyReader'
+  | 'reader'
+  | 'writerWithoutPrivateAccess'
+  | 'writer'
+  | 'owner';
 
 /** A structural subset of Google's CalendarList and Event resources. */
 export interface GoogleCalendarEventAccess {
@@ -28,11 +39,17 @@ export interface GoogleCalendarEventAccess {
 }
 
 /** `self` is relative to the calendar containing this copy, not the signed-in email. */
-export function googleCalendarEventPermissions({ accessRole, event }: GoogleCalendarEventAccess): KonaCalendarEventPermissions {
-  const writable = accessRole === 'owner' || accessRole === 'writer'
-    || (accessRole === 'writerWithoutPrivateAccess' && event.visibility !== 'private');
+export function googleCalendarEventPermissions({
+  accessRole,
+  event,
+}: GoogleCalendarEventAccess): KonaCalendarEventPermissions {
+  const writable =
+    accessRole === 'owner' ||
+    accessRole === 'writer' ||
+    (accessRole === 'writerWithoutPrivateAccess' && event.visibility !== 'private');
   const organizer = event.organizer?.self === true;
-  const attendee = event.attendees?.some(person => person.self) === true;
+  const attendee = event.attendees?.some((person) => person.self) === true;
+
   return {
     canModify: writable && !event.locked && (organizer || (attendee && event.guestsCanModify === true)),
     canDelete: writable && organizer,
@@ -52,26 +69,51 @@ export function eventDeletionAction(event: KonaCalendarEvent): 'delete' | 'remov
 }
 
 /** Reject an entire gesture if any member disappeared or lost permission. */
-export function canChangeEvents(changes: readonly KonaCalendarOccurrenceChange[], events: readonly KonaCalendarEvent[]) {
-  const current = new Map(events.map(event => [event.id, event]));
-  return changes.length > 0 && changes.every(change => {
-    const event = current.get(change.event.id);
-    return !!event && canModifyEvent(event);
-  });
+export function canChangeEvents(
+  changes: readonly KonaCalendarOccurrenceChange[],
+  events: readonly KonaCalendarEvent[],
+) {
+  const current = new Map(events.map((event) => [event.id, event]));
+  return (
+    changes.length > 0 &&
+    changes.every((change) => {
+      const event = current.get(change.event.id);
+      return !!event && canModifyEvent(event);
+    })
+  );
 }
 
-export function permittedRecurrenceScopes(event: KonaCalendarEvent, events: readonly KonaCalendarEvent[], action: 'modify' | 'delete') {
-  const permitted = action === 'modify' ? canModifyEvent : (other: KonaCalendarEvent) => eventDeletionAction(other) === 'delete';
+export function permittedRecurrenceScopes(
+  event: KonaCalendarEvent,
+  events: readonly KonaCalendarEvent[],
+  action: 'modify' | 'delete',
+) {
+  const permitted =
+    action === 'modify'
+      ? canModifyEvent
+      : (other: KonaCalendarEvent) => eventDeletionAction(other) === 'delete';
   if (!permitted(event)) return [];
-  const scopes: KonaCalendarRecurrenceScope[] = event.recurringEventId ? ['this', 'following', 'all'] : ['this'];
-  return scopes.filter(scope => events.every(other => !scopeIncludes(event, other, scope) || permitted(other)));
+
+  const scopes: KonaCalendarRecurrenceScope[] = event.recurringEventId
+    ? ['this', 'following', 'all']
+    : ['this'];
+  return scopes.filter((scope) =>
+    events.every((other) => !scopeIncludes(event, other, scope) || permitted(other)),
+  );
 }
 
-export function canDeleteEvents(deletions: readonly KonaCalendarEventDeletion[], events: readonly KonaCalendarEvent[]) {
-  const current = new Map(events.map(event => [event.id, event]));
-  return deletions.length > 0 && deletions.every(({ event, scope, action }) => {
+export function canDeleteEvents(
+  deletions: readonly KonaCalendarEventDeletion[],
+  events: readonly KonaCalendarEvent[],
+) {
+  if (!deletions.length) return false;
+
+  const current = new Map(events.map((event) => [event.id, event]));
+  return deletions.every(({ event, scope, action }) => {
     const latest = current.get(event.id);
-    return !!latest && eventDeletionAction(latest) === action && (action === 'remove'
-      ? scope === 'this' : permittedRecurrenceScopes(latest, events, 'delete').includes(scope));
+    if (!latest || eventDeletionAction(latest) !== action) return false;
+    if (action === 'remove') return scope === 'this';
+
+    return permittedRecurrenceScopes(latest, events, 'delete').includes(scope);
   });
 }

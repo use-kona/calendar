@@ -1,0 +1,39 @@
+.kona-scheduler {
+  --kona-line: color-mix(in srgb, currentColor 15%, transparent);
+  --kona-muted: color-mix(in srgb, currentColor 70%, transparent);
+  --kona-event-fill: color-mix(in srgb, #548af4 20%, Canvas);
+  --kona-event-accent: #548af4;
+  --kona-now-color: #d72a10;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  block-size: min(40rem, 100dvb);
+  max-block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  cursor: default;
+}
+
+.kona-scheduler :where(.kona-scheduler__days, .kona-scheduler__month) button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
+}
+
+.kona-scheduler button:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.kona-scheduler__days,
+.kona-scheduler__month {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overflow-anchor: none;
+  border: 1px solid var(--kona-line);
+  border-radius: 0.5rem;
+  background: Canvas;
+}
