@@ -38,9 +38,29 @@ export function bindDateNavigation(
     }
   };
 
-  const stepDay = (event: KeyboardEvent) => {
-    if (event.target !== element || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const navigateGrid = (event: KeyboardEvent) => {
+    if (event.target !== element || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.shiftKey && event.key !== ' ') return;
+
+    // The focusable date strip owns horizontal movement. Its child owns vertical movement.
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      const hours = element.querySelector<HTMLElement>('.kona-scheduler__time-grid');
+      if (!hours) return;
+      const page = hours.clientHeight;
+      const distance: Record<string, number> = {
+        ArrowUp: -40,
+        ArrowDown: 40,
+        PageUp: -page,
+        PageDown: page,
+        Home: -hours.scrollHeight,
+        End: hours.scrollHeight,
+        ' ': event.shiftKey ? -page : page,
+      };
+      if (!Object.hasOwn(distance, event.key)) return;
+      event.preventDefault();
+      hours.scrollBy({ top: distance[event.key] });
+      return;
+    }
 
     event.preventDefault();
     const direction = event.key === 'ArrowLeft' ? -1 : 1;
@@ -52,13 +72,13 @@ export function bindDateNavigation(
   element.addEventListener('scroll', handleScroll, { passive: true });
   if (horizontal) {
     element.addEventListener('scrollend', finishScroll);
-    element.addEventListener('keydown', stepDay);
+    element.addEventListener('keydown', navigateGrid);
   }
   return () => {
     clearTimeout(timer);
     element.removeEventListener('scroll', handleScroll);
     element.removeEventListener('scrollend', finishScroll);
-    element.removeEventListener('keydown', stepDay);
+    element.removeEventListener('keydown', navigateGrid);
     wheel?.dispose();
   };
 }

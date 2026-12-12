@@ -2,12 +2,18 @@
   --kona-date-height: 3.125rem;
   --kona-day-header-height: calc(var(--kona-date-height) + 2.625rem);
   --kona-hour-height: 3.5rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inline-size: var(--kona-grid-width);
+  block-size: 100%;
   position: relative;
 }
 
 .kona-scheduler__days {
   container-type: inline-size;
   direction: ltr;
+  overflow: auto hidden;
+  scroll-timeline: --kona-days x;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--kona-time-gutter);
   scrollbar-width: none;
@@ -109,7 +115,8 @@
   scroll-snap-align: none start;
 }
 
-.kona-scheduler__days::-webkit-scrollbar {
+.kona-scheduler__days::-webkit-scrollbar,
+.kona-scheduler__time-grid::-webkit-scrollbar {
   display: none;
 }
 
@@ -119,9 +126,8 @@
 }
 
 .kona-scheduler__day-header {
-  position: sticky;
+  position: relative;
   z-index: 3;
-  inset-block-start: 0;
   block-size: var(--kona-day-header-height);
   border-block-end: 1px solid var(--kona-line);
   background: Canvas;
@@ -129,15 +135,16 @@
 
 .kona-scheduler__all-day-label,
 .kona-scheduler__hours {
-  position: sticky;
+  position: relative;
   z-index: 1;
-  left: 0;
   box-sizing: border-box;
   inline-size: var(--kona-time-gutter);
   background: Canvas;
 }
 
 .kona-scheduler__all-day-label {
+  position: sticky;
+  left: 0;
   display: grid;
   align-items: end;
   block-size: 100%;
@@ -180,6 +187,22 @@
 
 .kona-scheduler__time-grid {
   position: relative;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+  scrollbar-width: none;
+}
+
+@supports (animation-timeline: --kona-days) {
+  .kona-scheduler__hours,
+  .kona-scheduler__hours-toggle {
+    animation: kona-pin-hours linear both;
+    animation-timeline: --kona-days;
+  }
+
+  @keyframes kona-pin-hours {
+    to { transform: translateX(calc(var(--kona-grid-width) - 100cqi)); }
+  }
 }
 
 .kona-scheduler__time-track {
@@ -200,9 +223,8 @@
 }
 
 .kona-scheduler .kona-scheduler__hours-toggle {
-  position: sticky;
+  position: relative;
   z-index: 1;
-  left: 0;
   display: flex;
   align-items: center;
   gap: 0.5rem;

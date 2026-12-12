@@ -108,7 +108,7 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
 
     function cleanup() {
       scroll.stop();
-      viewport.removeEventListener('scroll', updatePreview);
+      viewport.removeEventListener('scroll', updatePreview, true);
       viewport.removeAttribute('data-kona-creating');
       stopDrag.current = undefined;
     }
@@ -119,7 +119,7 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
       onStart: () => {
         started = true;
         viewport.setAttribute('data-kona-creating', '');
-        viewport.addEventListener('scroll', updatePreview, { passive: true });
+        viewport.addEventListener('scroll', updatePreview, { capture: true, passive: true });
       },
       onMove: ({ x, y }) => {
         point = { x, y };

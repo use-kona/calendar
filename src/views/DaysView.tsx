@@ -146,7 +146,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
         className="kona-scheduler__days-grid"
         style={
           {
-            width: size + timeGutter,
+            '--kona-grid-width': `${size + timeGutter}px`,
             '--kona-clock-count': clockCount,
           } as CSSProperties
         }
