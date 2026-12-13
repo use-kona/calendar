@@ -13,11 +13,11 @@ import type { KonaCalendarTimelineZoom } from '../CalendarViews.js';
 import type { KonaCalendarViewProps, KonaCalendarVisibleRange } from '../KonaCalendar.js';
 import { DateSnapTrack } from './DateSnapTrack.js';
 import { timelineEvents, timelinePeriods, shortDateRange } from './timelinePeriods.js';
-import { TimelineRow } from './TimelineRow.js';
+import { TimelineRow, projectTimelineRow } from './TimelineRow.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
-import { useTimelineShortcuts } from './useTimelineShortcuts.js';
+import { useTimelineLabels } from './useTimelineLabels.js';
 
 type TimelineProps = KonaCalendarViewProps & { zoom: KonaCalendarTimelineZoom };
 
@@ -86,9 +86,17 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
   const visibleEnd = periods.range(visible?.last ?? anchor).end;
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
 
-  const rows = useMemo(() => timelineEvents(events), [events]);
-  const shortcuts = useTimelineShortcuts(rows, periods, viewport, gutter);
   const cards = useEventCards(props);
+  const {
+    resizePreview,
+    cardProps: { move },
+  } = cards;
+  const allDay = useMemo(() => timelineEvents(events), [events]);
+  const rows = useMemo(
+    () => allDay.map((event) => projectTimelineRow(event, move.preview, resizePreview)),
+    [allDay, move.preview, resizePreview],
+  );
+  const labels = useTimelineLabels(rows, periods, viewport, gutter);
   const { selection, onPointerDown } = useRangeCreation(props);
   const draft = selection?.dates ?? eventDraft;
   const today = todayDate();
@@ -173,14 +181,14 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
             })}
           </div>
         ))}
-        {rows.map((event, index) => (
+        {rows.map((row, index) => (
           <TimelineRow
-            key={event.id}
-            event={event}
+            key={row.event.id}
+            row={row}
             cards={cards}
             periods={periods}
             viewport={viewport}
-            direction={shortcuts[index]}
+            label={labels[index]}
           />
         ))}
       </div>

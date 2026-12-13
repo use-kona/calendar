@@ -80,11 +80,30 @@ test('month groups and quarter navigation use calendar boundaries', async () => 
 });
 
 test('shortcuts appear only when the entire bar is outside the visible time span', async () => {
-  const { timelineDirection } = await server.ssrLoadModule('/src/views/useTimelineShortcuts.ts');
+  const { timelineDirection } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
   assert.equal(timelineDirection(1, 2, 2, 4), 'left');
   assert.equal(timelineDirection(4, 5, 2, 4), 'right');
   assert.equal(timelineDirection(1, 2.1, 2, 4), undefined);
   assert.equal(timelineDirection(3.9, 5, 2, 4), undefined);
   assert.equal(timelineDirection(1, 5, 2, 4), undefined);
   assert.equal(timelineDirection(3.6, 3.8, 2, 3.5), 'right');
+});
+
+test('timeline titles fit the visible part of a bar or sit beside it', async () => {
+  const { timelineLabel } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
+  assert.equal(timelineLabel(40, 120, 400, 50), 'inside');
+  assert.equal(timelineLabel(40, 120, 400, 90), 'after');
+  assert.equal(timelineLabel(320, 365, 400, 90), 'before');
+  assert.equal(timelineLabel(-120, 40, 400, 90), 'after');
+  assert.equal(timelineLabel(350, 600, 400, 90), 'before');
+  assert.equal(timelineLabel(-120, 600, 400, 90), 'inside');
+});
+
+test('long titles use the largest space and fully hidden events use the shortcut', async () => {
+  const { timelineLabel } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
+  assert.equal(timelineLabel(20, 40, 180, 300), 'after');
+  assert.equal(timelineLabel(120, 160, 180, 300), 'before');
+  assert.equal(timelineLabel(30, 150, 180, 300), 'inside');
+  assert.equal(timelineLabel(-80, 0, 180, 300), 'left');
+  assert.equal(timelineLabel(180, 250, 180, 300), 'right');
 });

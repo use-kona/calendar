@@ -151,6 +151,11 @@
   text-overflow: ellipsis;
 }
 
+.kona-scheduler__timeline-label > span {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .kona-scheduler__timeline-label small {
   color: var(--kona-muted);
   font-size: 0.75rem;
@@ -177,11 +182,32 @@
 }
 
 .kona-scheduler__timeline-bars .kona-scheduler__event > span:first-child {
-  margin-inline: calc(0.625rem + var(--kona-timeline-offset)) 0.625rem;
+  margin-inline: calc(10px + max(0px, var(--kona-timeline-left) - var(--kona-bar-start)))
+    calc(10px + max(0px, var(--kona-bar-end) - var(--kona-timeline-right)));
 }
 
-@container (width < 6rem) {
-  .kona-scheduler__timeline-bars .kona-scheduler__event > span:first-child,
+.kona-scheduler__timeline-bars:is([data-label='before'], [data-label='after']) > .kona-scheduler__event {
+  overflow: visible;
+}
+
+.kona-scheduler__timeline-bars:is([data-label='before'], [data-label='after']) .kona-scheduler__event > span:first-child {
+  position: absolute;
+  width: max-content;
+  margin: 0;
+  text-shadow: 0 0 2px Canvas;
+}
+
+.kona-scheduler__timeline-bars[data-label='before'] .kona-scheduler__event > span:first-child {
+  right: calc(100% + 8px);
+  max-width: calc(var(--kona-bar-start) - var(--kona-timeline-left) - 16px);
+}
+
+.kona-scheduler__timeline-bars[data-label='after'] .kona-scheduler__event > span:first-child {
+  left: calc(100% + 8px);
+  max-width: calc(var(--kona-timeline-right) - var(--kona-bar-end) - 16px);
+}
+
+@container (width < 2rem) {
   .kona-scheduler__timeline-bars .kona-scheduler__response-icon {
     visibility: hidden;
   }
@@ -204,6 +230,25 @@
   padding-inline: 0.625rem;
 }
 
+.kona-scheduler__timeline-shortcut span {
+  position: absolute;
+  width: max-content;
+  max-width: calc(100cqi - var(--kona-time-gutter) - 3.25rem);
+  overflow: hidden;
+  color: var(--kona-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kona-scheduler__timeline-shortcut[data-direction='left'] span {
+  left: calc(100% + 0.5rem);
+}
+
+.kona-scheduler__timeline-shortcut[data-direction='right'] span {
+  right: calc(100% + 0.5rem);
+}
+
 .kona-scheduler__timeline-shortcut[data-direction='right'] {
   justify-content: flex-end;
 }
@@ -216,6 +261,7 @@
   position: relative;
   display: grid;
   place-items: center;
+  flex: none;
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;

@@ -8,26 +8,37 @@ import { EventResizePreview } from './EventResizePreview.js';
 import { shortDateRange, type timelinePeriods } from './timelinePeriods.js';
 import { periodCount, type useDateVirtualizer } from './useDateVirtualizer.js';
 import type { EventCards } from './useEventCards.js';
-import type { TimelineDirection } from './useTimelineShortcuts.js';
+import type { TimelineLabel } from './useTimelineLabels.js';
+
+type TimelineEvent = KonaCalendarEvent & AllDayEventDates;
+
+export function projectTimelineRow(
+  event: TimelineEvent,
+  moves: ReadonlyMap<string, KonaCalendarEvent> | undefined,
+  resize: EventCards['resizePreview'],
+) {
+  const moved = moves?.get(event.id);
+  const preview = moved && 'startDate' in moved ? moved : undefined;
+  const resized = resize?.id === event.id ? resize.dates : undefined;
+  return { event, preview, resized, dates: resized ?? preview ?? event };
+}
 
 interface TimelineRowProps {
-  event: KonaCalendarEvent & AllDayEventDates;
+  row: ReturnType<typeof projectTimelineRow>;
   cards: EventCards;
-  direction?: TimelineDirection;
+  label?: TimelineLabel;
   periods: ReturnType<typeof timelinePeriods>;
   viewport: ReturnType<typeof useDateVirtualizer>;
 }
 
-export function TimelineRow({ event, cards, periods, viewport, direction }: TimelineRowProps) {
-  const { cardProps, resizePreview, previewResize } = cards;
-  const { locale, move, now, renderEvent } = cardProps;
+export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRowProps) {
+  const { event, preview, resized, dates: labelDates } = row;
+  const { cardProps, previewResize } = cards;
+  const { locale, now, renderEvent } = cardProps;
   const { items, visible, size, reveal } = viewport;
-  const moved = move.preview?.get(event.id);
-  const resized = resizePreview?.id === event.id ? resizePreview.dates : undefined;
-  const preview = moved && 'startDate' in moved ? moved : undefined;
-  const labelDates = resized ?? preview ?? event;
+  const direction = label === 'left' || label === 'right' ? label : undefined;
 
-  function bar(occurrence: TimelineRowProps['event'], resizeDates?: AllDayEventDates) {
+  function bar(occurrence: TimelineEvent, resizeDates?: AllDayEventDates) {
     const dates = resizeDates ?? occurrence;
     const firstItem = items[0];
     if (!firstItem || !visible) return null;
@@ -43,7 +54,8 @@ export function TimelineRow({ event, cards, periods, viewport, direction }: Time
     const style = {
       left: (first - origin) * width,
       width: (last - first) * width,
-      '--kona-timeline-offset': `${Math.max(0, visible.first - first) * width}px`,
+      '--kona-bar-start': `${(first - origin) * width}px`,
+      '--kona-bar-end': `${(last - origin) * width}px`,
     } as CSSProperties;
 
     if (resizeDates) {
@@ -90,7 +102,7 @@ export function TimelineRow({ event, cards, periods, viewport, direction }: Time
         <span>{event.title}</span>
         <small>{shortDateRange(labelDates.startDate, addDays(labelDates.endDate, -1), locale)}</small>
       </Button>
-      <div className="kona-scheduler__timeline-bars">
+      <div className="kona-scheduler__timeline-bars" data-label={label}>
         {bar(event)}
         {preview && bar(preview)}
         {resized && bar(event, resized)}
@@ -114,6 +126,7 @@ export function TimelineRow({ event, cards, periods, viewport, direction }: Time
                 strokeLinejoin="round"
               />
             </svg>
+            <span aria-hidden="true">{event.title}</span>
           </Button>
         </div>
       )}
