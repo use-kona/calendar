@@ -174,7 +174,7 @@
   margin: 0;
   padding: 0;
   container-type: inline-size;
-  transition-property: scale;
+  transition-property: background-color, scale;
 }
 
 .kona-scheduler__timeline-bars > :where([data-kona-event]) {
