@@ -6,7 +6,6 @@ import { dateAtMinute, minuteOfDay, minutesPerDay } from './eventDates.js';
 import { TimeColumn, type DayColumn } from './TimeColumn.js';
 import { createClockFormat, type createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
-import { TimeGutter } from './TimeGutter.js';
 import type { EventCards } from './useEventCards.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
@@ -170,7 +169,7 @@ export function DayTimeGrid({
         {markerTop && (
           <div className="kona-scheduler__now-guide" style={{ top: markerTop }} aria-hidden="true" />
         )}
-        <TimeGutter day={timeLabelDay} hours={timeHours} localClock={clock} zoneClocks={zoneClocks}>
+        <div className="kona-scheduler__hours" aria-hidden="true">
           {highlights}
           {visibleTicks.map((minute) => {
             const instant = dateAtMinute(timeLabelDay, minute);
@@ -202,7 +201,7 @@ export function DayTimeGrid({
               ))}
             </div>
           )}
-        </TimeGutter>
+        </div>
 
         {days.map((column) => (
           <TimeColumn
