@@ -74,8 +74,9 @@ function keyboardPlacement(
   key?: string,
 ) {
   const month = viewport.classList.contains('kona-scheduler__month');
-  let surface = current?.targetSurface ?? (month ? 'month' : 'time');
-  if (!month && key?.toLowerCase() === 'a') surface = surface === 'time' ? 'all-day' : 'time';
+  const timeline = viewport.classList.contains('kona-scheduler__timeline');
+  let surface = current?.targetSurface ?? (month ? 'month' : timeline ? 'all-day' : 'time');
+  if (!month && !timeline && key?.toLowerCase() === 'a') surface = surface === 'time' ? 'all-day' : 'time';
   let cell = current
     ? viewport.querySelector<HTMLElement>(
         `[data-kona-drop-surface="${surface}"][data-kona-drop-day="${current.destination}"]`,

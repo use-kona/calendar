@@ -117,8 +117,10 @@ export function bindAllDayEventResize(
   const viewport = element.closest<HTMLElement>(
     horizontal ? '.kona-scheduler__days' : '.kona-scheduler__month',
   );
-  const header = horizontal ? element.closest('.kona-scheduler__day-header') : undefined;
-  const gutter = header?.querySelector('.kona-scheduler__all-day-label');
+  const header = horizontal
+    ? element.closest('.kona-scheduler__day-header, .kona-scheduler__timeline-grid')
+    : undefined;
+  const gutter = header?.querySelector('.kona-scheduler__all-day-label, .kona-scheduler__timeline-corner');
   if (!viewport || (horizontal && !header)) return;
 
   return bindResize(gesture, {

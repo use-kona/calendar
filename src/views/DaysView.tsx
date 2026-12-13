@@ -5,14 +5,14 @@ import { dailyViewDaysCount, KonaCalendarDaysCount } from '../CalendarViews.js';
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
 import { AllDayTrack } from './AllDayTrack.js';
 import { createDatePeriods } from './datePeriods.js';
+import { DateSnapTrack } from './DateSnapTrack.js';
 import { DayTimeGrid, useDisplayedHours } from './DayTimeGrid.js';
 import { eventsOnDay, plannedMinutesOnDay } from './eventDates.js';
 import { createTimeZoneClocks } from './timeDisplay.js';
-import { periodCount, useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
+import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
 
-const snapSlots = Array.from({ length: periodCount }, (_, slot) => slot);
 const minDayWidth = 108;
 
 export function DaysView(props: KonaCalendarDaysViewProps) {
@@ -152,15 +152,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
         }
         data-kona-time-zones={zoneClocks.length ? '' : undefined}
       >
-        <div
-          className="kona-scheduler__day-snap-track"
-          style={{ gridTemplateColumns: `repeat(${periodCount}, minmax(0, 1fr))` }}
-          aria-hidden="true"
-        >
-          {snapSlots.map((slot) => (
-            <span key={slot} />
-          ))}
-        </div>
+        <DateSnapTrack />
         <div className="kona-scheduler__day-header">
           <div className="kona-scheduler__all-day-label">
             {zoneClocks.length > 0 && (

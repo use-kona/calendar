@@ -128,6 +128,48 @@ export function createDemoEvents(date: string): KonaCalendarEvent[] {
         endDate: addDays(sunday, 1),
         color: violet,
       },
+      {
+        id: 'research',
+        title: 'User research',
+        startDate: date,
+        endDate: addDays(date, 4),
+        color: amber,
+      },
+      {
+        id: 'design-sprint',
+        title: 'Design sprint',
+        startDate: addDays(date, 2),
+        endDate: addDays(date, 9),
+        color: violet,
+      },
+      {
+        id: 'usability',
+        title: 'Usability testing',
+        startDate: addDays(date, 6),
+        endDate: addDays(date, 11),
+        color: rose,
+      },
+      {
+        id: 'development',
+        title: 'Development',
+        startDate: addDays(date, 10),
+        endDate: addDays(date, 42),
+        color: blue,
+      },
+      {
+        id: 'pilot',
+        title: 'Pilot program',
+        startDate: addDays(date, 32),
+        endDate: addDays(date, 72),
+        color: teal,
+      },
+      {
+        id: 'rollout',
+        title: 'Public rollout',
+        startDate: addDays(date, 69),
+        endDate: addDays(date, 105),
+        color: green,
+      },
     ] satisfies KonaCalendarEvent[]
   ).map((event) => {
     // Sample Google calendar copies: invitations, a shared writable calendar,

@@ -6,6 +6,7 @@ import { ExternalDropPreviewContext } from './CalendarDrag.js';
 import { calendarViewDeclarations, KonaCalendarDaysCount } from './CalendarViews.js';
 import type { KonaCalendarEventPermissions } from './eventPermissions.js';
 import { DaysView } from './views/DaysView.js';
+import { Timeline } from './views/Timeline.js';
 import { MonthView } from './views/MonthView.js';
 import { RecurrencePreviewContext } from './views/RecurrencePreviewContext.js';
 import { RecurrenceScopePicker } from './views/RecurrenceScopePicker.js';
@@ -16,6 +17,7 @@ import { useRecurringEdits } from './views/useRecurringEdits.js';
 export const KonaCalendarView = {
   Day: 'Day',
   Month: 'Month',
+  Timeline: 'Timeline',
 } as const;
 
 export type KonaCalendarView = (typeof KonaCalendarView)[keyof typeof KonaCalendarView];
@@ -147,7 +149,7 @@ export interface KonaCalendarProps extends Omit<
 > {
   /** Active view. With declared children, unavailable views fall back to the first child. */
   view?: KonaCalendarView;
-  /** DailyView and/or MonthlyView declarations. No views are enabled implicitly. */
+  /** DailyView, MonthlyView or TimelineView declarations. No views are enabled implicitly. */
   children: ReactNode;
   events?: readonly KonaCalendarEvent[];
   onExternalDrop?: (drop: KonaCalendarExternalDrop) => void;
@@ -181,6 +183,7 @@ export function KonaCalendar(props: KonaCalendarProps) {
   const {
     renderEventContextMenu = parentEventMenu,
     daysCount = KonaCalendarDaysCount.Day,
+    zoom = 'days',
     ...options
   } = active?.props ?? {};
   const viewProps = { ...sharedProps, ...options };
@@ -241,12 +244,9 @@ export function KonaCalendar(props: KonaCalendarProps) {
     >
       <ExternalDropPreviewContext.Provider value={external.preview?.id}>
         <RecurrencePreviewContext.Provider value={deletion.preview ?? editPreview}>
-          {view &&
-            (view === KonaCalendarView.Month ? (
-              <MonthView key={view} {...sharedViewProps} />
-            ) : (
-              <DaysView key={view} {...sharedViewProps} daysCount={daysCount} />
-            ))}
+          {view === KonaCalendarView.Day && <DaysView {...sharedViewProps} daysCount={daysCount} />}
+          {view === KonaCalendarView.Month && <MonthView {...sharedViewProps} />}
+          {view === KonaCalendarView.Timeline && <Timeline {...sharedViewProps} zoom={zoom} />}
         </RecurrencePreviewContext.Provider>
       </ExternalDropPreviewContext.Provider>
       {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}

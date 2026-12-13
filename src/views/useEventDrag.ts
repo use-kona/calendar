@@ -58,7 +58,7 @@ export function useEventDrag(
         dates: allDayEvent,
         edge,
         edgeDay,
-        horizontal: surface === 'all-day',
+        horizontal: surface !== 'month',
         onPreview: (dates) => onAllDayResizePreview(event, dates),
         onFinish: (dates) => {
           stopDrag.current = undefined;
@@ -100,7 +100,7 @@ export function useEventDrag(
       formatEventTime,
       // Re-render custom content with proposed dates instead of editing a cloned card's DOM.
       onGroupPreview:
-        group.length > 1 || renderEvent
+        group.length > 1 || renderEvent || surface === 'timeline'
           ? (dates) => move.previewGroup(event, group.length > 1 ? group : [event], dates)
           : undefined,
       onMovingChange: (active) =>

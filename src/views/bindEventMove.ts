@@ -8,7 +8,7 @@ import { moveEvent, moveTimedEventToAllDay } from './eventMovement.js';
 import { createPreviewPositioner } from './positionEventPreview.js';
 import { timeColumnHours } from './timeGrid.js';
 
-export type EventSurface = 'month' | 'all-day' | 'time';
+export type EventSurface = 'month' | 'all-day' | 'timeline' | 'time';
 
 export function bindEventMove({
   element,
@@ -60,7 +60,10 @@ export function bindEventMove({
     sourceSpan && sourceColumn
       ? Math.max(0, timeColumnHours(sourceColumn).startMinute - sourceSpan.start)
       : 0;
-  const grabbedDay = surface === 'all-day' || monthSpan ? (sourceCell?.dataset.konaDropDay ?? day) : day;
+  const grabbedDay =
+    surface === 'all-day' || surface === 'timeline' || monthSpan
+      ? (sourceCell?.dataset.konaDropDay ?? day)
+      : day;
   const gripOffsetPx = surface === 'time' ? from.y - source.top : 0;
 
   const positionPreview = onGroupPreview

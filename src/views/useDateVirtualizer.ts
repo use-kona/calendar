@@ -236,6 +236,7 @@ export function useDateVirtualizer({
     items,
     size: periodCount * itemSize,
     visible,
+    jumpTo,
     reveal,
     preservePosition: (nextDate: Options['date']) => {
       selectedDate.current = nextDate === date ? undefined : nextDate;

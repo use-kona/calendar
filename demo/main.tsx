@@ -9,8 +9,10 @@ import {
   CalendarDragProvider,
   DailyView,
   MonthlyView,
+  TimelineView,
   KonaCalendar,
   KonaCalendarDaysCount,
+  KonaCalendarTimelineZoom,
   KonaCalendarView,
 } from '../src/bundle.js';
 import type {
@@ -51,6 +53,7 @@ const createDemoId = () => crypto.randomUUID?.() ?? `demo-${++nextDemoId}`;
 const viewLabels = {
   Day: 'Days',
   Month: 'Month',
+  Timeline: 'Timeline',
 } satisfies Record<KonaCalendarView, string>;
 
 const daysCountLabels = {
@@ -70,6 +73,8 @@ function App() {
     setView,
     daysCount,
     setDaysCount,
+    zoom,
+    setZoom,
     calendarKey,
     heading,
     updateVisibleRange,
@@ -202,7 +207,7 @@ function App() {
           }}
         >
           <SegmentedControlItem value="event">Event</SegmentedControlItem>
-          <SegmentedControlItem value="area" disabled={view === KonaCalendarView.Month}>
+          <SegmentedControlItem value="area" disabled={view !== KonaCalendarView.Day}>
             Area
           </SegmentedControlItem>
         </SegmentedControl>
@@ -229,13 +234,32 @@ function App() {
             </select>
           </label>
         )}
+        {view === KonaCalendarView.Timeline && (
+          <label>
+            Zoom{' '}
+            <select
+              value={zoom}
+              onChange={(event) => {
+                const next = Object.values(KonaCalendarTimelineZoom).find(
+                  (value) => value === event.target.value,
+                );
+                if (next) setZoom(next);
+              }}
+            >
+              <option value="days">Days</option>
+              <option value="weeks">Weeks</option>
+              <option value="months">Months</option>
+              <option value="quarters">Quarter</option>
+            </select>
+          </label>
+        )}
         <SegmentedControl<KonaCalendarView>
           className="demo-view-switcher"
           aria-label="Calendar view"
           value={view}
           onValueChange={(next) => {
             if (!next) return;
-            if (next === KonaCalendarView.Month) setCreationMode('event');
+            if (next !== KonaCalendarView.Day) setCreationMode('event');
             setView(next);
           }}
         >
@@ -296,6 +320,7 @@ function App() {
               )}
             />
             <MonthlyView />
+            <TimelineView zoom={zoom} />
           </KonaCalendar>
 
           <CalendarMenu

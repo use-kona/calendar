@@ -12,7 +12,7 @@ pnpm build
 The ESM library, TypeScript declarations, and stylesheet are built into `dist/`.
 Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
-`KonaCalendar` hosts a daily time grid with a configurable number of visible days and a month view. Declare the available views as children. The parent controls the ISO `date` (`YYYY-MM-DD`), the `events` array, and optionally the active `view`. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends. Set an event’s optional `color` to a CSS color to tint its accent and background.
+`KonaCalendar` hosts a daily time grid, a month view, and an all-day timeline. Declare the available views as children. The parent controls the ISO `date` (`YYYY-MM-DD`), the `events` array, and optionally the active `view`. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends. Set an event’s optional `color` to a CSS color to tint its accent and background.
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving an unselected occurrence or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. Handle edits in `onEventsChange(changes)`. For each entry, check `event.recurringEventId` to decide whether to update a series or a single event. For a series, use the anchor occurrence and the chosen scope (`this`, `following`, or `all`) to persist the operation once, including occurrences outside the loaded range. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
@@ -21,13 +21,13 @@ For recurring events, supply one `events` entry per occurrence, with a unique, s
 Declare available views as children and configure their rendering independently:
 
 ```tsx
-import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, MonthlyView } from '@use-kona/calendar';
+import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, MonthlyView, TimelineView } from '@use-kona/calendar';
 
 <KonaCalendar
   date={date}
   onDateChange={setDate}
   events={events}
-  view={view} // KonaCalendarView.Day or KonaCalendarView.Month
+  view={view} // KonaCalendarView.Day, KonaCalendarView.Month or KonaCalendarView.Timeline
   renderEvent={renderDefaultEvent}
 >
   <DailyView
@@ -38,10 +38,11 @@ import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, Month
     visibleHours={{ startMinute: 480, endMinute: 1200 }}
   />
   <MonthlyView renderEvent={renderMonthlyEvent} />
+  <TimelineView zoom="weeks" />
 </KonaCalendar>
 ```
 
-The exported view components are `DailyView` (`KonaCalendarView.Day`) and `MonthlyView` (`KonaCalendarView.Month`). Only declared views are available. `view` selects the active one; if omitted or unavailable, the first declared view is displayed. The parent can switch views with its own controls by updating `view`.
+The exported view components are `DailyView` (`KonaCalendarView.Day`), `MonthlyView` (`KonaCalendarView.Month`), and `TimelineView` (`KonaCalendarView.Timeline`). Only declared views are available. `view` selects the active one; if omitted or unavailable, the first declared view is displayed. The parent can switch views with its own controls by updating `view`.
 
 `DailyView.daysCount` defaults to `KonaCalendarDaysCount.Day` and accepts only `KonaCalendarDaysCount` enum values:
 
@@ -55,11 +56,24 @@ The exported view components are `DailyView` (`KonaCalendarView.Day`) and `Month
 
 For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two consecutive calendar days. `<DailyView daysCount={KonaCalendarDaysCount.WorkWeek} />` shows five working days and always starts on Monday, including in Sunday-first locales. Raw numbers are rejected by TypeScript and runtime validation. Change `daysCount` to adjust the existing daily view. On narrow screens the grid preserves its minimum day width and scrolls to the remaining days.
 
-View children inherit the calendar's shared presentation options and override the props they supply. Both views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `renderArea`, and `renderAreaContextMenu`. These props are not accepted by `KonaCalendar` or `MonthlyView`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
+`TimelineView` shows one row per all-day event, ordered by start date. Timed events and areas are omitted. Use a string or the corresponding `KonaCalendarTimelineZoom` constant to set `zoom`.
+
+| Zoom | Constant | Upper heading | Columns |
+| --- | --- | --- | --- |
+| `"days"` (default) | `Days` | Week number and dates | Days |
+| `"weeks"` | `Weeks` | Month | Week ranges |
+| `"months"` | `Months` | Calendar quarter | Months |
+| `"quarters"` | `Quarters` | Month | Week start dates, up to 13 weeks across |
+
+Weeks follow `weekStartsOn` or the locale default. Each week belongs to the month of its first day. Days within a month column are sized to the length of that month. In the demo, the previous and next buttons move by a calendar quarter at Quarter zoom.
+
+Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. When a bar is entirely off screen, a chevron at the corresponding edge jumps to the bar. Its dot uses the event color. Drag empty space to create an all-day event. Moving and resizing bars works in whole days at every zoom level.
+
+View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
 Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
 
-Children are the only way to enable views; without a view child, the calendar displays no view. The child option types are exported as `KonaCalendarViewOptions` and `KonaCalendarDaysViewOptions`.
+Children are the only way to enable views; without a view child, the calendar displays no view. The child option types are exported as `KonaCalendarViewOptions`, `KonaCalendarDaysViewOptions`, and `KonaCalendarTimelineViewOptions`.
 
 ### Event details on click
 
@@ -187,7 +201,7 @@ Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to `DailyView` to in
 
 Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to `DailyView` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 
-Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Month scrolls vertically through weeks. Both use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
+Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Timeline snaps horizontally to the selected unit. Month scrolls vertically through weeks. All views use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
 On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
 
@@ -247,9 +261,9 @@ function Task({ task }) {
 
 `KonaCalendarExternalItem` requires `id` and `title`, and accepts optional `color`, `durationMinutes`, and an application-owned `payload` of type `unknown`. The callback receives the original item and `KonaCalendarEventDates`. The parent persists the result and supplies it through `events`; dragging does not remove the source task. A calendar accepts external drops only when it has `onExternalDrop`.
 
-The time grid snaps the start to 15-minute slots and preserves a positive finite duration (30 minutes by default). All-day and Month drops create a one-day range with an exclusive end. The preview uses `renderEvent` when supplied and remains visible in crowded Month cells. Leaving valid calendar cells hides it. Escape, losing window focus, unmounting the source or target, and dropping outside the grid cancel without creating an event. Multiple calendars can share a provider; separate providers isolate their drag sessions.
+The time grid snaps the start to 15-minute slots and preserves a positive finite duration (30 minutes by default). All-day, Timeline, and Month drops create a one-day range with an exclusive end. The preview uses `renderEvent` when supplied and remains visible in crowded Month cells. Leaving valid calendar cells hides it. Escape, losing window focus, unmounting the source or target, and dropping outside the grid cancel without creating an event. Multiple calendars can share a provider; separate providers isolate their drag sessions.
 
-For keyboard scheduling, focus a source and press Space or Enter. The first enabled calendar starts at its first visible day, at 09:00 clamped to visible hours (Month starts on its first visible date). Left/Right moves between days, Up/Down changes the time by 15 minutes or moves a week in Month, and A switches between timed and all-day in daily views. Enter or Space schedules; Escape or Tab cancels. Focus stays on the task. Pass `{ disabled: true }` as the hook's second argument to disable dragging. The hook supplies descriptions and interaction handlers; the consumer supplies a focusable control and its accessible name.
+For keyboard scheduling, focus a source and press Space or Enter. The first enabled calendar starts at its first visible day, at 09:00 clamped to visible hours (Month and Timeline start on their first visible date). Left/Right moves between days, Up/Down changes the time by 15 minutes or moves a week in Month, and A switches between timed and all-day in daily views. Enter or Space schedules; Escape or Tab cancels. Focus stays on the task. Pass `{ disabled: true }` as the hook's second argument to disable dragging. The hook supplies descriptions and interaction handlers; the consumer supplies a focusable control and its accessible name.
 
 This API handles sources within the same page. Operating-system file drops and dragging between browser windows use separate browser APIs.
 

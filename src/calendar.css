@@ -3,5 +3,6 @@
 @import './styles/timeGrid.css';
 @import './styles/events.css';
 @import './styles/month.css';
+@import './styles/timeline.css';
 @import './styles/datePicker.css';
 @import './styles/recurrencePicker.css';

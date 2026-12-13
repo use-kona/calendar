@@ -7,6 +7,16 @@ import type {
   KonaCalendarViewProps,
 } from './KonaCalendar.js';
 
+export const KonaCalendarTimelineZoom = {
+  Days: 'days',
+  Weeks: 'weeks',
+  Months: 'months',
+  Quarters: 'quarters',
+} as const;
+
+export type KonaCalendarTimelineZoom =
+  (typeof KonaCalendarTimelineZoom)[keyof typeof KonaCalendarTimelineZoom];
+
 export enum KonaCalendarDaysCount {
   Day = 'day',
   TwoDays = 'twoDays',
@@ -60,14 +70,25 @@ export function MonthlyView(_props: KonaCalendarViewOptions) {
   return null;
 }
 
+export type KonaCalendarTimelineViewOptions = KonaCalendarViewOptions & {
+  /** Timeline zoom level. Defaults to days. */
+  zoom?: KonaCalendarTimelineZoom;
+};
+
+/** Declares an all-day timeline with one row per event. */
+export function TimelineView(_props: KonaCalendarTimelineViewOptions) {
+  return null;
+}
+
 const viewByComponent = new Map<unknown, KonaCalendarView>([
   [DailyView, 'Day'],
   [MonthlyView, 'Month'],
+  [TimelineView, 'Timeline'],
 ]);
 
 export interface CalendarViewDeclaration {
   view: KonaCalendarView;
-  props: KonaCalendarDaysViewOptions;
+  props: KonaCalendarDaysViewOptions & KonaCalendarTimelineViewOptions;
 }
 
 export function calendarViewDeclarations(children: ReactNode): CalendarViewDeclaration[] {
@@ -77,7 +98,7 @@ export function calendarViewDeclarations(children: ReactNode): CalendarViewDecla
   function collect(nodes: ReactNode) {
     Children.forEach(nodes, (child) => {
       if (child === null) return;
-      if (!isValidElement<KonaCalendarDaysViewOptions & { children?: ReactNode }>(child)) {
+      if (!isValidElement<CalendarViewDeclaration['props'] & { children?: ReactNode }>(child)) {
         throw new Error('KonaCalendar children must be calendar view components.');
       }
       if (child.type === Fragment) {
@@ -86,7 +107,7 @@ export function calendarViewDeclarations(children: ReactNode): CalendarViewDecla
       }
 
       const view = viewByComponent.get(child.type);
-      if (!view) throw new Error('KonaCalendar children must be DailyView or MonthlyView.');
+      if (!view) throw new Error('KonaCalendar children must be DailyView, MonthlyView or TimelineView.');
       if (seen.has(view)) throw new Error(`KonaCalendar declares the ${view} view more than once.`);
 
       const daysCount = child.props.daysCount;
@@ -96,6 +117,15 @@ export function calendarViewDeclarations(children: ReactNode): CalendarViewDecla
         (typeof daysCount !== 'string' || !Object.hasOwn(visibleDaysByCount, daysCount))
       ) {
         throw new Error('DailyView daysCount must be a KonaCalendarDaysCount enum value.');
+      }
+
+      const zoom = child.props.zoom;
+      if (
+        view === 'Timeline' &&
+        zoom !== undefined &&
+        !Object.values(KonaCalendarTimelineZoom).includes(zoom)
+      ) {
+        throw new Error('TimelineView zoom must be days, weeks, months or quarters.');
       }
 
       seen.add(view);

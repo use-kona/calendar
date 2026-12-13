@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { server } from './calendarServer.mjs';
 
 const { KonaCalendar } = await server.ssrLoadModule('/src/KonaCalendar.tsx');
-const { DailyView, MonthlyView, KonaCalendarDaysCount } =
+const { DailyView, MonthlyView, TimelineView, KonaCalendarDaysCount, KonaCalendarTimelineZoom } =
   await server.ssrLoadModule('/src/CalendarViews.tsx');
 const { monthWeekEvents, withMoveSources } = await server.ssrLoadModule('/src/views/monthWeekEvents.ts');
 
@@ -28,6 +28,19 @@ test('view declarations support fragments, explicit selection and first-view fal
   assert.doesNotMatch(renderCalendar('Day'), /data-view=/);
 });
 
+test('Timeline is selectable with a daily default and a view-specific zoom', () => {
+  assert.match(renderCalendar(undefined, createElement(TimelineView)), /data-zoom="days"/);
+  for (const zoom of Object.values(KonaCalendarTimelineZoom)) {
+    const html = renderCalendar('Timeline', createElement(DailyView), createElement(TimelineView, { zoom }));
+    assert.match(html, /data-view="Timeline"/);
+    assert.ok(html.includes(`data-zoom="${zoom}"`));
+  }
+  assert.throws(
+    () => renderCalendar('Timeline', createElement(TimelineView, { zoom: 'years' })),
+    /TimelineView zoom/,
+  );
+});
+
 test('invalid view declarations are rejected before rendering', () => {
   assert.throws(
     () => renderCalendar('Day', createElement(DailyView), createElement(DailyView)),
@@ -37,7 +50,10 @@ test('invalid view declarations are rejected before rendering', () => {
     () => renderCalendar('Day', createElement(DailyView, { daysCount: 5 })),
     /KonaCalendarDaysCount/,
   );
-  assert.throws(() => renderCalendar('Month', createElement('section')), /DailyView or MonthlyView/);
+  assert.throws(
+    () => renderCalendar('Month', createElement('section')),
+    /DailyView, MonthlyView or TimelineView/,
+  );
 });
 
 test('month move previews retain drag sources without adding to overflow counts', () => {

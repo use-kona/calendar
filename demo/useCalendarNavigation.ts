@@ -1,7 +1,13 @@
 import { addDays, addMonths, formatDate, formatDateRange, startOfWeek, todayDate } from '@ui-sdk/core/date';
 import { useCallback, useState } from 'react';
-import { KonaCalendarDaysCount, KonaCalendarView, type KonaCalendarVisibleRange } from '../src/bundle.js';
+import {
+  KonaCalendarDaysCount,
+  type KonaCalendarTimelineZoom,
+  KonaCalendarView,
+  type KonaCalendarVisibleRange,
+} from '../src/bundle.js';
 import { dailyViewDaysCount } from '../src/CalendarViews.js';
+import { quarterLabel, quarterStart } from '../src/views/timelinePeriods.js';
 import { weekStartsOn } from './demoEvents.js';
 
 function headingFor(view: KonaCalendarView, date: string, locale: string, daysCount: KonaCalendarDaysCount) {
@@ -17,6 +23,7 @@ export function useCalendarNavigation(locale: string) {
   const [date, setDate] = useState(() => todayDate());
   const [view, setView] = useState<KonaCalendarView>(KonaCalendarView.Day);
   const [daysCount, setDaysCount] = useState<KonaCalendarDaysCount>(KonaCalendarDaysCount.Week);
+  const [zoom, setZoom] = useState<KonaCalendarTimelineZoom>('days');
   const [calendarKey, setCalendarKey] = useState(0);
   const [visible, setVisible] = useState<{
     view: KonaCalendarView;
@@ -28,8 +35,11 @@ export function useCalendarNavigation(locale: string) {
     view === KonaCalendarView.Month && currentRange
       ? addDays(currentRange.start, 6)
       : (currentRange?.start ?? date);
-  const heading =
-    currentRange && view !== KonaCalendarView.Month
+  const quarter = view === KonaCalendarView.Timeline && zoom === 'quarters';
+  const quarterDate = currentRange ? addDays(currentRange.start, 6) : date;
+  const heading = quarter
+    ? quarterLabel(quarterDate)
+    : currentRange && view !== KonaCalendarView.Month
       ? formatDateRange(currentRange.start, currentRange.end, locale)
       : headingFor(view, visibleDate, locale, daysCount);
   const updateVisibleRange = useCallback(
@@ -45,6 +55,19 @@ export function useCalendarNavigation(locale: string) {
   }
 
   function navigate(direction: -1 | 1) {
+    if (quarter) {
+      jumpToDate(addMonths(quarterStart(quarterDate), direction * 3));
+      return;
+    }
+    if (view === KonaCalendarView.Timeline) {
+      const next =
+        zoom === 'months'
+          ? addMonths(visibleDate, direction)
+          : addDays(visibleDate, direction * (zoom === 'weeks' ? 7 : 1));
+      jumpToDate(next);
+      return;
+    }
+
     if (view === KonaCalendarView.Month) {
       jumpToDate(addMonths(visibleDate, direction));
       return;
@@ -61,6 +84,8 @@ export function useCalendarNavigation(locale: string) {
     setView,
     daysCount,
     setDaysCount,
+    zoom,
+    setZoom,
     calendarKey,
     heading,
     updateVisibleRange,

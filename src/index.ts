@@ -9,8 +9,18 @@ export type {
 } from './eventPermissions.js';
 export { CalendarDragProvider, useCalendarDraggable } from './CalendarDrag.js';
 export type { KonaCalendarExternalItem, KonaCalendarExternalDrop } from './CalendarDrag.js';
-export { DailyView, MonthlyView, KonaCalendarDaysCount } from './CalendarViews.js';
-export type { KonaCalendarViewOptions, KonaCalendarDaysViewOptions } from './CalendarViews.js';
+export {
+  DailyView,
+  MonthlyView,
+  TimelineView,
+  KonaCalendarDaysCount,
+  KonaCalendarTimelineZoom,
+} from './CalendarViews.js';
+export type {
+  KonaCalendarViewOptions,
+  KonaCalendarDaysViewOptions,
+  KonaCalendarTimelineViewOptions,
+} from './CalendarViews.js';
 export type {
   KonaCalendarArea,
   KonaCalendarAreaDates,
