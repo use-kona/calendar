@@ -2,18 +2,14 @@
   --kona-date-height: 3.125rem;
   --kona-day-header-height: calc(var(--kona-date-height) + 2.625rem);
   --kona-hour-height: 3.5rem;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
   inline-size: var(--kona-grid-width);
-  block-size: 100%;
+  min-block-size: 100%;
   position: relative;
 }
 
 .kona-scheduler__days {
   container-type: inline-size;
   direction: ltr;
-  overflow: auto hidden;
-  scroll-timeline: --kona-days x;
   scroll-snap-type: x mandatory;
   scroll-padding-left: var(--kona-time-gutter);
   scrollbar-width: none;
@@ -126,7 +122,8 @@
 }
 
 .kona-scheduler__day-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 3;
   block-size: var(--kona-day-header-height);
   border-block-end: 1px solid var(--kona-line);
@@ -135,7 +132,8 @@
 
 .kona-scheduler__all-day-label,
 .kona-scheduler__hours {
-  position: relative;
+  position: sticky;
+  left: 0;
   z-index: 1;
   box-sizing: border-box;
   inline-size: var(--kona-time-gutter);
@@ -143,8 +141,6 @@
 }
 
 .kona-scheduler__all-day-label {
-  position: sticky;
-  left: 0;
   display: grid;
   align-items: end;
   block-size: 100%;
@@ -187,6 +183,21 @@
 
 .kona-scheduler__time-grid {
   position: relative;
+}
+
+/* On touch screens, isolate vertical swipes from the date strip. */
+.kona-scheduler__days[data-kona-split-scroll] {
+  overflow: auto hidden;
+  scroll-timeline: --kona-days x;
+}
+
+[data-kona-split-scroll] .kona-scheduler__days-grid {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+}
+
+[data-kona-split-scroll] .kona-scheduler__time-grid {
   overflow: hidden auto;
   overscroll-behavior-y: contain;
   overflow-anchor: none;
@@ -194,8 +205,8 @@
 }
 
 @supports (animation-timeline: --kona-days) {
-  .kona-scheduler__hours,
-  .kona-scheduler__hours-toggle {
+  [data-kona-split-scroll] .kona-scheduler__hours,
+  [data-kona-split-scroll] .kona-scheduler__hours-toggle {
     animation: kona-pin-hours linear both;
     animation-timeline: --kona-days;
   }
@@ -223,7 +234,8 @@
 }
 
 .kona-scheduler .kona-scheduler__hours-toggle {
-  position: relative;
+  position: sticky;
+  left: 0;
   z-index: 1;
   display: flex;
   align-items: center;

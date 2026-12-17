@@ -1,7 +1,7 @@
 import { Button } from '@ui-sdk/react/button';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useId, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
 import type { KonaCalendarDaysViewProps, KonaCalendarEventDates } from '../KonaCalendar.js';
-import { bindHourLabels } from './dayScroll.js';
+import { bindDayScroll, hourViewport } from './dayScroll.js';
 import { dateAtMinute, minuteOfDay, minutesPerDay } from './eventDates.js';
 import { TimeColumn, type DayColumn } from './TimeColumn.js';
 import { createClockFormat, type createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
@@ -27,7 +27,6 @@ export function useDisplayedHours(
   days: RefObject<HTMLDivElement | null>,
   visibleHours: KonaCalendarDaysViewProps['visibleHours'],
 ) {
-  const scroller = useRef<HTMLDivElement>(null);
   const configuredHours = visibleHours && validVisibleHours(visibleHours) ? visibleHours : fullDayHours;
   const { startMinute, endMinute } = configuredHours;
   const rangeKey = `${startMinute}-${endMinute}`;
@@ -41,11 +40,12 @@ export function useDisplayedHours(
   };
 
   useLayoutEffect(() => {
-    if (days.current) return bindHourLabels(days.current);
+    if (days.current) return bindDayScroll(days.current);
   }, [days, startMinute, endMinute]);
 
   useLayoutEffect(() => {
-    const element = scroller.current;
+    if (!days.current) return;
+    const element = hourViewport(days.current)?.scroller;
     if (!element) return;
     if (startMinute !== 0 || endMinute !== minutesPerDay) {
       element.scrollTop = 0;
@@ -55,18 +55,19 @@ export function useDisplayedHours(
     const firstHour = element.querySelector<HTMLElement>('[data-kona-hour="0"]');
     const morningHour = element.querySelector<HTMLElement>('[data-kona-hour="8"]');
     if (firstHour && morningHour) element.scrollTop = morningHour.offsetTop - firstHour.offsetTop;
-  }, [startMinute, endMinute]);
+  }, [days, startMinute, endMinute]);
 
   useLayoutEffect(() => {
-    const element = scroller.current;
-    if (later && element) element.scrollTop += element.clientHeight / 3;
-  }, [later]);
+    if (!later || !days.current) return;
+    const hours = hourViewport(days.current);
+    if (hours) hours.scroller.scrollTop += hours.height / 3;
+  }, [days, later]);
 
   function toggle(side: 'earlier' | 'later') {
     setExpansion((current) => ({ ...current, [side]: !current[side] }));
   }
 
-  return { scroller, timeHours, startMinute, endMinute, earlier, later, toggle };
+  return { timeHours, startMinute, endMinute, earlier, later, toggle };
 }
 
 export function DayTimeGrid({
@@ -153,7 +154,7 @@ export function DayTimeGrid({
   }
 
   return (
-    <div className="kona-scheduler__time-grid" ref={displayedHours.scroller}>
+    <div className="kona-scheduler__time-grid">
       {startMinute > 0 && hoursToggle('earlier', startMinute, earlier)}
       <div
         id={timeTrackId}

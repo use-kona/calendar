@@ -1,3 +1,5 @@
+import { hourViewport } from './dayScroll.js';
+
 const scrollEndDelayMs = 150;
 const coarseWheelDelta = 120;
 
@@ -42,11 +44,10 @@ export function bindDateNavigation(
     if (event.target !== element || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.shiftKey && event.key !== ' ') return;
 
-    // The focusable date strip owns horizontal movement. Its child owns vertical movement.
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-      const hours = element.querySelector<HTMLElement>('.kona-scheduler__time-grid');
-      if (!hours) return;
-      const page = hours.clientHeight;
+      const viewport = hourViewport(element);
+      if (!viewport) return;
+      const { scroller: hours, height: page } = viewport;
       const distance: Record<string, number> = {
         ArrowUp: -40,
         ArrowDown: 40,

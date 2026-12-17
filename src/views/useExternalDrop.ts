@@ -21,6 +21,7 @@ import type {
 } from '../KonaCalendar.js';
 import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
 import type { CalendarDropSlot } from './calendarDropTarget.js';
+import { hourViewport } from './dayScroll.js';
 import { dateAtMinute, eventTimeStep, millisecondsPerMinute } from './eventDates.js';
 import { timeColumnHours, timePosition } from './timeGrid.js';
 
@@ -118,9 +119,11 @@ function revealPlacement(
   if (bounds.left < view.left + gutter) viewport.scrollLeft += bounds.left - view.left - gutter;
   else if (bounds.right > view.right) viewport.scrollLeft += bounds.right - view.right;
   if (surface === 'time') {
-    const hours = viewport.querySelector<HTMLElement>('.kona-scheduler__time-grid');
-    if (!hours) return;
-    const { top, bottom } = hours.getBoundingClientRect();
+    const time = hourViewport(viewport);
+    if (!time) return;
+    const { scroller: hours, inset, height } = time;
+    const top = hours.getBoundingClientRect().top + hours.clientTop + inset;
+    const bottom = top + height;
     if (y < top + 16) hours.scrollTop -= top + 16 - y;
     else if (y > bottom - 32) hours.scrollTop += y - bottom + 32;
   } else if (surface === 'month') {
