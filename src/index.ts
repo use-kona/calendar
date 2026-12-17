@@ -1,3 +1,5 @@
+export type { KonaCalendarColorScheme } from './colorScheme.js';
+export type { KonaCalendarTranslations } from './translations.js';
 export { Calendar } from './Calendar.js';
 export type { CalendarProps } from './Calendar.js';
 export { KonaCalendar, KonaCalendarView } from './KonaCalendar.js';

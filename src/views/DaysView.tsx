@@ -1,4 +1,4 @@
-import { firstDayOfWeek, formatDate, startOfWeek, todayDate } from '@ui-sdk/core/date';
+import { firstDayOfWeek, formatDate, startOfWeek, todayDate, weekday as dayOfWeek } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { dailyViewDaysCount, KonaCalendarDaysCount } from '../CalendarViews.js';
@@ -12,6 +12,7 @@ import { createTimeZoneClocks } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
+import { useCalendarText } from '../translations.js';
 
 const minDayWidth = 108;
 
@@ -32,6 +33,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
     onVisibleRangeChange,
     onEventCreate,
   } = props;
+  const text = useCalendarText();
   const cards = useEventCards(props);
   const {
     cardProps: { move },
@@ -47,8 +49,9 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
   );
   const clockCount = zoneClocks.length + 1;
   const clockWidth = timeFormat === '12-hour' ? 66 : 60;
+  const gutterWidth = Math.max(72, clockCount * clockWidth);
   const [viewportWidth, setViewportWidth] = useState(Infinity);
-  const timeGutter = Math.min(clockCount * clockWidth, Math.max(clockWidth, viewportWidth - minDayWidth));
+  const timeGutter = Math.min(gutterWidth, Math.max(clockWidth, viewportWidth - minDayWidth));
 
   const workWeek = daysCount === KonaCalendarDaysCount.WorkWeek;
   const visibleDays = dailyViewDaysCount(daysCount);
@@ -123,6 +126,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
       day,
       left: timeGutter + item.start,
       item,
+      weekend: dayOfWeek(day) % 6 === 0,
       weekday: englishWeekdays ? weekday.slice(0, 2) : weekday,
       planned: formatDuration(plannedMinutesOnDay(scheduled, day)),
       events: dayItems,
@@ -139,7 +143,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
       onPointerDown={onPointerDown}
       data-kona-create-enabled={onPointerDown ? '' : undefined}
       role="region"
-      aria-label="Calendar days"
+      aria-label={text.calendarDays}
       tabIndex={0}
     >
       <div
@@ -158,9 +162,9 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
             {zoneClocks.length > 0 && (
               <div
                 className="kona-scheduler__clock-row kona-scheduler__clock-headings"
-                aria-label="Time zones"
+                aria-label={text.timeZones}
               >
-                <span>Local</span>
+                <span>{text.local}</span>
                 {zoneClocks.map(({ name, label }) => (
                   <span key={name} title={name} dir="auto">
                     {label}
@@ -168,15 +172,16 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
                 ))}
               </div>
             )}
-            <span>All day</span>
+            <span>{text.allDay}</span>
           </div>
-          {dayEvents.map(({ day, item, left, weekday, planned, tabbable }) => (
+          {dayEvents.map(({ day, item, left, weekday, weekend, planned, tabbable }) => (
             <div
               className="kona-scheduler__all-day"
               key={item.key}
               style={{ left, width: item.size }}
               data-kona-period={item.key}
               data-kona-drop-day={day}
+              data-weekend={weekend ? '' : undefined}
               data-kona-drop-surface="all-day"
               data-kona-create-preview={
                 allDayDraft && day >= allDayDraft.startDate && day < allDayDraft.endDate ? '' : undefined
@@ -185,7 +190,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
               <Button
                 className="kona-scheduler__date"
                 aria-label={formatDate(day, locale)}
-                aria-description={`Planned time: ${planned}`}
+                aria-description={text.plannedTime(planned)}
                 aria-current={day === today ? 'date' : undefined}
                 tabIndex={tabbable ? undefined : -1}
                 onClick={() => selectDate(day)}
@@ -194,7 +199,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
                 <span className="kona-scheduler__day-number">
                   {formatDate(day, locale, { day: 'numeric' })}
                 </span>
-                <span className="kona-scheduler__planned" title={`Planned time: ${planned}`}>
+                <span className="kona-scheduler__planned" title={text.plannedTime(planned)}>
                   {planned}
                   <span className="kona-scheduler__info" aria-hidden="true">
                     i

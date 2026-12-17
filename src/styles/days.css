@@ -127,7 +127,7 @@
   z-index: 3;
   block-size: var(--kona-day-header-height);
   border-block-end: 1px solid var(--kona-line);
-  background: Canvas;
+  background: var(--kona-surface);
 }
 
 .kona-scheduler__all-day-label,
@@ -137,18 +137,19 @@
   z-index: 1;
   box-sizing: border-box;
   inline-size: var(--kona-time-gutter);
-  background: Canvas;
+  background: var(--kona-surface);
   /* Cover the day column's border when it lines up with the gutter. */
-  box-shadow: 1px 0 var(--kona-line), 1px 0 Canvas;
+  box-shadow: 1px 0 var(--kona-line), 1px 0 var(--kona-surface);
 }
 
 .kona-scheduler__all-day-label {
   display: grid;
   align-items: end;
   block-size: 100%;
-  padding: 0.5rem;
+  padding: 0.5rem 0.25rem;
   color: var(--kona-muted);
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 [data-kona-time-zones] .kona-scheduler__all-day-label {
@@ -174,6 +175,7 @@
   position: absolute;
   inset: var(--kona-date-height) 0 0 var(--kona-time-gutter);
   overflow: hidden auto;
+  overscroll-behavior-y: none;
   pointer-events: none;
   scrollbar-width: none;
 }
@@ -201,7 +203,7 @@
 
 [data-kona-split-scroll] .kona-scheduler__time-grid {
   overflow: hidden auto;
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none;
   overflow-anchor: none;
   scrollbar-width: none;
 }
@@ -220,6 +222,7 @@
 
 .kona-scheduler__time-track {
   position: relative;
+  isolation: isolate;
   block-size: calc(var(--kona-visible-duration) * var(--kona-hour-height));
 }
 
@@ -246,7 +249,7 @@
   min-block-size: 2rem;
   padding: 0.375rem 0.75rem;
   border-block-end: 1px solid var(--kona-line);
-  background: color-mix(in srgb, CanvasText 4%, Canvas);
+  background: var(--kona-subtle);
   color: var(--kona-muted);
   font-size: 0.75rem;
   text-align: start;
@@ -254,7 +257,7 @@
 }
 
 .kona-scheduler .kona-scheduler__hours-toggle:hover {
-  background: color-mix(in srgb, CanvasText 8%, Canvas);
+  background: var(--kona-hover);
 }
 
 .kona-scheduler__hours-toggle[data-side='later'] {
@@ -330,6 +333,6 @@
 }
 
 .kona-scheduler [data-today] .kona-scheduler__month-date {
-  color: color-mix(in srgb, var(--kona-event-accent) 60%, CanvasText);
+  color: var(--kona-now-color);
   font-weight: 650;
 }

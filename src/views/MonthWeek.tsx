@@ -1,5 +1,5 @@
 import type { VirtualItem } from '@ui-sdk/core';
-import { addDays, formatDate, type ISODate } from '@ui-sdk/core/date';
+import { addDays, formatDate, weekday, type ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import type { CSSProperties, KeyboardEvent } from 'react';
@@ -9,6 +9,7 @@ import type { AllDayEventDates } from './eventDates.js';
 import { EventResizePreview } from './EventResizePreview.js';
 import { monthWeekEvents, withMoveSources, type splitEvents } from './monthWeekEvents.js';
 import type { EventCards } from './useEventCards.js';
+import { useCalendarText } from '../translations.js';
 
 interface MonthWeekProps {
   item: VirtualItem;
@@ -35,6 +36,7 @@ interface MonthWeekProps {
 }
 
 export function MonthWeek({ item, periods, schedule, navigation, today, dateNumber }: MonthWeekProps) {
+  const text = useCalendarText();
   const { original, projected, cards, externalPreviewId, draft } = schedule;
   const { date, visibleStart, visibleEnd, focusableDate, onFocusDate, navigateDate, selectDate, reveal } =
     navigation;
@@ -80,6 +82,7 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
             role="gridcell"
             aria-label={dayLabel}
             aria-selected={day === date}
+            data-weekend={weekday(day) % 6 === 0 ? '' : undefined}
             data-today={day === today ? '' : undefined}
             data-selected={day === date ? '' : undefined}
             data-kona-drop-day={day}
@@ -162,12 +165,12 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
                   className="kona-scheduler__month-more"
                   tabIndex={tabbable ? undefined : -1}
                 >
-                  Show {dateNumber.format(hiddenCount)} more
+                  {text.showMore(hiddenCount, dateNumber.format(hiddenCount))}
                 </PopoverTrigger>
                 <PopoverContent inline className="kona-scheduler__month-overflow">
                   <PopoverTitle
                     className="kona-scheduler__month-overflow-date"
-                    aria-label={`Events for ${dayLabel}`}
+                    aria-label={text.eventsFor(dayLabel)}
                   >
                     {formatDate(day, locale, { month: 'short', day: 'numeric' })}
                   </PopoverTitle>

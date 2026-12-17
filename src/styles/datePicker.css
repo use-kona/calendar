@@ -4,7 +4,7 @@
   inline-size: max-content;
   max-inline-size: 100%;
   font: inherit;
-  color: inherit;
+  background: var(--kona-surface);
   cursor: default;
 }
 
@@ -45,11 +45,11 @@
 }
 
 .kona-calendar :is(button, [data-slot='calendar-day']):hover {
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  background: var(--kona-hover);
 }
 
 .kona-calendar :is(button, [data-slot='calendar-day']):focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--kona-accent);
   outline-offset: 1px;
 }
 
@@ -63,6 +63,6 @@
 
 .kona-calendar [data-selected],
 .kona-calendar [data-selected]:hover {
-  background: Highlight;
-  color: HighlightText;
+  background: var(--kona-accent);
+  color: var(--kona-on-accent);
 }

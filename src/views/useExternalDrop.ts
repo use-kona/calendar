@@ -138,7 +138,7 @@ export function useExternalDrop(
   onExternalDrop: ((drop: KonaCalendarExternalDrop) => void) | undefined,
   view: string | undefined,
 ) {
-  const drag = useContext(CalendarDragContext);
+  const drag = useContext(CalendarDragContext)?.drag;
   if (onExternalDrop && !drag) throw new Error('onExternalDrop requires CalendarDragProvider.');
 
   const root = useRef<HTMLDivElement>(null);

@@ -19,7 +19,7 @@
 .kona-scheduler__clock-headings {
   align-items: center;
   align-self: stretch;
-  color: CanvasText;
+  color: var(--kona-text);
 }
 
 .kona-scheduler__hours > .kona-scheduler__clock-row {
@@ -29,14 +29,14 @@
 }
 
 .kona-scheduler__hour-tick {
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem;
   text-align: end;
 }
 
 [data-kona-time-zones] .kona-scheduler__hour-tick {
   border-block-start: 1px solid var(--kona-line);
   padding-inline: 0;
-  color: CanvasText;
+  color: var(--kona-text);
   text-align: center;
 }
 
@@ -61,7 +61,7 @@
 .kona-scheduler__now-label {
   padding-block: 0.125rem;
   border-radius: 0.1875rem;
-  color: white;
+  color: var(--kona-on-accent);
   text-align: center;
 }
 
@@ -103,6 +103,16 @@
   background-position-y: calc(var(--kona-hour-height) * var(--kona-hour-offset));
 }
 
+/* Keep the weekend fill below the track-wide highlight when hidden hours open. */
+.kona-scheduler__time-column[data-weekend]::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--kona-weekend, transparent);
+  pointer-events: none;
+  content: '';
+}
+
 .kona-scheduler__area {
   --kona-area-stripe: var(--kona-area-color, var(--kona-event-accent));
   position: absolute;
@@ -138,8 +148,8 @@
   padding: 0.2rem 0.4rem;
   overflow: hidden;
   border-radius: 2px 0.25rem 0.25rem 0;
-  background: color-mix(in srgb, var(--kona-area-stripe) 40%, Canvas);
-  color: CanvasText;
+  background: color-mix(in srgb, var(--kona-area-stripe) 40%, var(--kona-surface));
+  color: var(--kona-text);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25;

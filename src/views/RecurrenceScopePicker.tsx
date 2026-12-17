@@ -6,6 +6,7 @@ import type {
   KonaCalendarEventDates,
   KonaCalendarRecurrenceScope,
 } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 
 interface Props {
   event: KonaCalendarEvent;
@@ -18,9 +19,9 @@ interface Props {
 }
 
 const options = [
-  ['this', 'This event only'],
-  ['following', 'This and following events'],
-  ['all', 'All events in this series'],
+  ['this', 'thisEvent'],
+  ['following', 'followingEvents'],
+  ['all', 'allEvents'],
 ] as const;
 
 // The card can unmount while a delete preview is visible. Keep its last bounds.
@@ -51,6 +52,7 @@ export function RecurrenceScopePicker({
   onChoose,
   onCancel,
 }: Props) {
+  const text = useCalendarText();
   const ref = useRef<HTMLDialogElement>(null);
   const hoveredScope = useRef<KonaCalendarRecurrenceScope | undefined>(undefined);
 
@@ -101,7 +103,7 @@ export function RecurrenceScopePicker({
     <dialog
       className="kona-scheduler__recurrence-picker"
       ref={ref}
-      aria-label={`${action} recurring event: ${event.title}`}
+      aria-label={action === 'Delete' ? text.deleteRecurring(event.title) : text.changeRecurring(event.title)}
       onCancel={(event) => {
         event.preventDefault();
         onCancel();
@@ -115,7 +117,7 @@ export function RecurrenceScopePicker({
     >
       {action === 'Delete' && (
         <strong tabIndex={-1} autoFocus>
-          Delete recurring event?
+          {text.confirmDeleteRecurring}
         </strong>
       )}
       {options
@@ -136,7 +138,7 @@ export function RecurrenceScopePicker({
             onBlur={() => onPreview?.(hoveredScope.current)}
             onClick={() => onChoose(scope)}
           >
-            {label}
+            {text[label]}
           </button>
         ))}
     </dialog>

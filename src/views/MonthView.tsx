@@ -10,6 +10,7 @@ import { monthEventRows, splitEvents } from './monthWeekEvents.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
+import { useCalendarText } from '../translations.js';
 
 const headerHeight = 32;
 const weekHeight = 96;
@@ -27,6 +28,7 @@ export function MonthView(props: KonaCalendarViewProps) {
     onEventCreate,
   } = props;
 
+  const text = useCalendarText();
   const externalPreviewId = useContext(ExternalDropPreviewContext);
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = createDatePeriods('week', firstWeekday);
@@ -138,7 +140,7 @@ export function MonthView(props: KonaCalendarViewProps) {
       onPointerDown={onPointerDown}
       data-kona-create-enabled={onPointerDown ? '' : undefined}
       role="region"
-      aria-label="Calendar weeks"
+      aria-label={text.calendarWeeks}
       tabIndex={0}
     >
       <div
@@ -150,7 +152,7 @@ export function MonthView(props: KonaCalendarViewProps) {
           } as CSSProperties
         }
         role="grid"
-        aria-label="Calendar months"
+        aria-label={text.calendarMonths}
         aria-rowcount={periods.lastIndex - periods.firstIndex + 2}
         aria-colcount={7}
       >
@@ -163,7 +165,12 @@ export function MonthView(props: KonaCalendarViewProps) {
           {weekdays.map((column) => {
             const weekday = (column + firstWeekday) % 7;
             return (
-              <div key={column} role="columnheader" aria-label={fullNames[weekday]}>
+              <div
+                key={column}
+                role="columnheader"
+                data-weekend={weekday % 6 === 0 ? '' : undefined}
+                aria-label={fullNames[weekday]}
+              >
                 {names[weekday]}
               </div>
             );

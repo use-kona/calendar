@@ -7,6 +7,7 @@ import { TimeColumn, type DayColumn } from './TimeColumn.js';
 import { createClockFormat, type createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import type { EventCards } from './useEventCards.js';
+import { useCalendarText } from '../translations.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 
@@ -81,6 +82,7 @@ export function DayTimeGrid({
   allDayIndex,
   ...areaOptions
 }: DayTimeGridProps) {
+  const text = useCalendarText();
   const { clock, cardProps } = cards;
   const { now, locale } = cardProps;
   const { timeHours, startMinute, endMinute, earlier, later, toggle } = displayedHours;
@@ -139,6 +141,8 @@ export function DayTimeGrid({
 
   function hoursToggle(side: 'earlier' | 'later', minute: number, expanded: boolean) {
     const time = clockFormat.format(Date.UTC(2000, 0, 1, 0, minute));
+    const show = side === 'earlier' ? text.showHoursBefore : text.showHoursAfter;
+    const hide = side === 'earlier' ? text.hideHoursBefore : text.hideHoursAfter;
     return (
       <Button
         className="kona-scheduler__hours-toggle"
@@ -148,7 +152,7 @@ export function DayTimeGrid({
         onClick={() => toggle(side)}
       >
         <span aria-hidden="true" className="kona-scheduler__hours-chevron" />
-        {`${expanded ? 'Hide' : 'Show'} hours ${side === 'earlier' ? 'before' : 'after'} ${time}`}
+        {expanded ? hide(time) : show(time)}
       </Button>
     );
   }

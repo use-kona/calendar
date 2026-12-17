@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import type { KonaCalendarExternalDrop } from './CalendarDrag.js';
 import { ExternalDropPreviewContext } from './CalendarDrag.js';
 import { calendarViewDeclarations, KonaCalendarDaysCount } from './CalendarViews.js';
+import { calendarStyle, type KonaCalendarColorScheme } from './colorScheme.js';
 import type { KonaCalendarEventPermissions } from './eventPermissions.js';
+import { CalendarTextContext, calendarTranslations, type KonaCalendarTranslations } from './translations.js';
 import { DaysView } from './views/DaysView.js';
 import { Timeline } from './views/Timeline.js';
 import { MonthView } from './views/MonthView.js';
@@ -172,6 +174,8 @@ export interface KonaCalendarProps extends Omit<
     trigger: ContextMenuTrigger,
     actions: KonaCalendarEventMenuActions,
   ) => ReactElement;
+  colorScheme?: KonaCalendarColorScheme;
+  translations?: Partial<KonaCalendarTranslations>;
   className?: string;
 }
 
@@ -181,6 +185,8 @@ export function KonaCalendar(props: KonaCalendarProps) {
     view: requestedView,
     events = emptyEvents,
     className,
+    colorScheme,
+    translations,
     onExternalDrop,
     selectedEventIds,
     onSelectedEventIdsChange,
@@ -201,6 +207,10 @@ export function KonaCalendar(props: KonaCalendarProps) {
     ...options
   } = active?.props ?? {};
   const viewProps = { ...sharedProps, ...options };
+  const text = useMemo(
+    () => calendarTranslations(viewProps.locale, translations),
+    [viewProps.locale, translations],
+  );
 
   const [localSelection, setLocalSelection] = useState<ReadonlySet<string>>(() => new Set());
   const selection = selectedEventIds ?? localSelection;
@@ -211,12 +221,11 @@ export function KonaCalendar(props: KonaCalendarProps) {
   }
 
   const external = useExternalDrop(onExternalDrop, view);
-  const { edits, picker, preview: editPreview } = useRecurringEdits(
-    events,
-    selection,
-    onEventsChange,
-    recurringEdit,
-  );
+  const {
+    edits,
+    picker,
+    preview: editPreview,
+  } = useRecurringEdits(events, selection, onEventsChange, recurringEdit);
   const deletion = useEventDeletion(events, selection, changeSelection, onEventsDelete);
   const scopePicker = deletion.picker ?? picker;
 
@@ -244,6 +253,7 @@ export function KonaCalendar(props: KonaCalendarProps) {
   return (
     <div
       ref={external.root}
+      style={calendarStyle(colorScheme)}
       className={className ? `kona-scheduler ${className}` : 'kona-scheduler'}
       data-view={view}
       onClickCapture={(click) => {
@@ -261,14 +271,16 @@ export function KonaCalendar(props: KonaCalendarProps) {
         changeSelection(new Set());
       }}
     >
-      <ExternalDropPreviewContext.Provider value={external.preview?.id}>
-        <RecurrencePreviewContext.Provider value={deletion.preview ?? editPreview}>
-          {view === KonaCalendarView.Day && <DaysView {...sharedViewProps} daysCount={daysCount} />}
-          {view === KonaCalendarView.Month && <MonthView {...sharedViewProps} />}
-          {view === KonaCalendarView.Timeline && <Timeline {...sharedViewProps} zoom={zoom} />}
-        </RecurrencePreviewContext.Provider>
-      </ExternalDropPreviewContext.Provider>
-      {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}
+      <CalendarTextContext.Provider value={text}>
+        <ExternalDropPreviewContext.Provider value={external.preview?.id}>
+          <RecurrencePreviewContext.Provider value={deletion.preview ?? editPreview}>
+            {view === KonaCalendarView.Day && <DaysView {...sharedViewProps} daysCount={daysCount} />}
+            {view === KonaCalendarView.Month && <MonthView {...sharedViewProps} />}
+            {view === KonaCalendarView.Timeline && <Timeline {...sharedViewProps} zoom={zoom} />}
+          </RecurrencePreviewContext.Provider>
+        </ExternalDropPreviewContext.Provider>
+        {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}
+      </CalendarTextContext.Provider>
     </div>
   );
 }

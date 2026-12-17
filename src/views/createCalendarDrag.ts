@@ -6,6 +6,8 @@ import {
   dragThreshold,
   prepareAnnouncements,
 } from '@ui-sdk/core';
+import { formatDate } from '@ui-sdk/core/date';
+import type { KonaCalendarTranslations } from '../translations.js';
 import type { KonaCalendarExternalItem, CalendarDropTarget, ExternalPlacement } from '../CalendarDrag.js';
 import { sameEventDates } from './eventDates.js';
 
@@ -35,6 +37,8 @@ export function createCalendarDrag() {
     element: HTMLElement,
     item: KonaCalendarExternalItem,
     changed: (active: boolean) => void,
+    text: KonaCalendarTranslations,
+    locale?: string,
     down?: globalThis.PointerEvent,
   ) {
     cancel?.();
@@ -87,7 +91,7 @@ export function createCalendarDrag() {
     function abort() {
       const wasStarted = started;
       cleanup();
-      if (wasStarted) announce(`Canceled scheduling ${item.title}.`, { doc });
+      if (wasStarted) announce(text.canceled(item.title), { doc });
     }
 
     function finish() {
@@ -96,16 +100,18 @@ export function createCalendarDrag() {
       cleanup();
       if (destination) {
         destination.target.drop({ item, dates: destination.placement.dates });
-        announce(`Scheduled ${item.title}.`, { doc });
-      } else if (wasStarted) announce(`Canceled scheduling ${item.title}.`, { doc });
+        announce(text.scheduled(item.title), { doc });
+      } else if (wasStarted) announce(text.canceled(item.title), { doc });
     }
 
     function describe() {
       if (!active) return;
       const dates = active.placement.dates;
       const date =
-        'startDate' in dates ? `${dates.startDate}, all day` : dates.startDateTime.toLocaleString();
-      announce(`${item.title}, ${date}.`, { doc });
+        'startDate' in dates
+          ? `${formatDate(dates.startDate, locale)}, ${text.allDay}`
+          : dates.startDateTime.toLocaleString(locale);
+      announce(text.dropTarget(item.title, date), { doc });
     }
 
     function keydown(event: globalThis.KeyboardEvent) {
@@ -141,10 +147,7 @@ export function createCalendarDrag() {
       element.setAttribute('data-kona-external-dragging', '');
       doc.addEventListener('keydown', keydown, true);
       doc.defaultView?.addEventListener('blur', abort);
-      announce(
-        `Picked up ${item.title}. ${down ? 'Drop onto the calendar.' : 'Use arrow keys to choose a slot, A to toggle all day, and Enter to schedule.'} Escape cancels.`,
-        { doc },
-      );
+      announce(down ? text.pointerPickup(item.title) : text.keyboardPickup(item.title), { doc });
     }
 
     cancel = abort;

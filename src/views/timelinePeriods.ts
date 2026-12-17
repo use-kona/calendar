@@ -11,6 +11,7 @@ import {
 } from '@ui-sdk/core/date';
 import type { KonaCalendarTimelineZoom } from '../CalendarViews.js';
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
+import { calendarTranslations } from '../translations.js';
 import { createDatePeriods } from './datePeriods.js';
 import type { AllDayEventDates } from './eventDates.js';
 
@@ -52,15 +53,15 @@ export function timelinePeriods(zoom: KonaCalendarTimelineZoom, weekStartsOn: nu
     return zoom === 'months' ? quarterStart(day) : months.dayAt(monthIndex(day));
   }
 
-  function groupLabel(start: ISODate, locale?: string, compact = false) {
-    if (zoom === 'months') return quarterLabel(start);
+  function groupLabel(start: ISODate, locale?: string, compact = false, text = calendarTranslations(locale)) {
+    if (zoom === 'months') return quarterLabel(start, text);
     if (weekly) {
       return formatDate(start, locale, compact ? { month: 'short' } : { month: 'long', year: 'numeric' });
     }
 
-    const week = weekNumber(start, weekStartsOn);
-    if (compact) return `W${week}`;
-    return `W${week}  ${shortDateRange(start, addDays(start, 6), locale)}`;
+    const week = text.week(weekNumber(start, weekStartsOn));
+    if (compact) return week;
+    return `${week}  ${shortDateRange(start, addDays(start, 6), locale)}`;
   }
 
   return {
@@ -98,9 +99,9 @@ export function quarterStart(day: ISODate) {
   return months.dayAt(month - (month % 3));
 }
 
-export function quarterLabel(day: ISODate) {
+export function quarterLabel(day: ISODate, text = calendarTranslations()) {
   const { year, month } = dateParts(day)!;
-  return `Q${Math.ceil(month / 3)} ${year}`;
+  return text.quarter(Math.ceil(month / 3), year);
 }
 
 function weekNumber(start: ISODate, weekStartsOn: number) {

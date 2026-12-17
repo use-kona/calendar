@@ -4,10 +4,10 @@
   margin: 0;
   padding: 0.25rem;
   max-width: calc(100vw - 1rem);
-  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border: 1px solid var(--kona-menu-line);
   border-radius: 0.5rem;
-  background: Canvas;
-  color: CanvasText;
+  background: var(--kona-menu);
+  color: var(--kona-text);
   box-shadow: 0 3px 14px rgb(0 0 0 / 16%);
 }
 
@@ -29,7 +29,7 @@
 }
 
 .kona-scheduler__recurrence-picker button:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, CanvasText 8%, Canvas);
+  background: var(--kona-hover);
 }
 
 .kona-scheduler__recurrence-picker strong {

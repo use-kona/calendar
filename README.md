@@ -16,6 +16,49 @@ Run `pnpm build:demo` to compile the demo into `dist-demo/`.
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving an unselected occurrence or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. Handle edits in `onEventsChange(changes)`. For each entry, check `event.recurringEventId` to decide whether to update a series or a single event. For a series, use the anchor occurrence and the chosen scope (`this`, `following`, or `all`) to persist the operation once, including occurrences outside the loaded range. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
+### Color schemes
+
+Both `KonaCalendar` and the standalone `Calendar` date picker accept `colorScheme="light"`, `"dark"`, or `"auto"`. Omit the prop to inherit the host's color scheme. Pass a `KonaCalendarColorScheme` object to set individual colors from an app theme. Values can be CSS colors or CSS variables.
+
+```tsx
+const colors = {
+  mode: theme.mode,
+  dayBackgroundColor: theme.surface,
+  dayTextColor: theme.text,
+  delimiter: theme.border,
+  primaryColor: theme.accent,
+  nowColor: theme.danger,
+};
+
+<KonaCalendar date={date} onDateChange={setDate} colorScheme={colors}>
+  <DailyView />
+  <MonthlyView />
+</KonaCalendar>
+```
+
+Colors apply only to that instance. `defaultEventBackgroundColor` sets the fill for uncolored events and drafts. An event's own `color` still defines its accent and blends with the calendar surface.
+
+### UI language
+
+Set `locale` on `KonaCalendar` to format dates and times and select UI text. English and Russian are built in, including regional variants such as `ru-RU`. Other locales retain their date and time formats and use English for missing messages. A view's own `locale` takes precedence.
+
+Pass a partial `KonaCalendarTranslations` object to customize individual labels or supply a new language. Functions receive values such as the formatted clock time, so translations can place them anywhere in the sentence. The `showMore` function receives both a numeric count for plural rules and a localized count for display.
+
+```tsx
+import type { KonaCalendarTranslations } from '@use-kona/calendar';
+
+const translations: Partial<KonaCalendarTranslations> = {
+  allDay: 'Toute la journée',
+  showHoursBefore: (time) => `Afficher les heures avant ${time}`,
+};
+
+<KonaCalendar date={date} onDateChange={setDate} locale="fr" translations={translations}>
+  <DailyView visibleHours={{ startMinute: 480, endMinute: 1200 }} />
+</KonaCalendar>
+```
+
+The standalone `Calendar` date picker and `CalendarDragProvider` also accept `locale` and `translations`. Set them on the drag provider for keyboard instructions and announcements outside the calendar.
+
 ### Available views
 
 Declare available views as children and configure their rendering independently:

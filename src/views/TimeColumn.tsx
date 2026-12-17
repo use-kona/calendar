@@ -20,6 +20,7 @@ import { clipTimeSpan, timeSpanPosition } from './timeGrid.js';
 import type { EventCards } from './useEventCards.js';
 
 export interface DayColumn {
+  weekend: boolean;
   day: string;
   item: VirtualItem;
   left: number;
@@ -110,6 +111,7 @@ export function TimeColumn({
       }
       data-kona-period={item.key}
       data-kona-drop-day={day}
+      data-weekend={column.weekend ? '' : undefined}
       data-kona-drop-surface="time"
       data-kona-start-minute={timeHours.startMinute}
       data-kona-end-minute={timeHours.endMinute}

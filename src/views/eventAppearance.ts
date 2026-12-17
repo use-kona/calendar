@@ -26,6 +26,7 @@ export function eventAppearance(
   return {
     ...eventProgressStyle(dates, now),
     '--kona-event-accent': event.color,
-    '--kona-event-fill': event.color && 'color-mix(in srgb, var(--kona-event-accent) 20%, Canvas)',
+    '--kona-event-fill':
+      event.color && 'color-mix(in srgb, var(--kona-event-accent) 20%, var(--kona-surface))',
   };
 }

@@ -9,6 +9,7 @@ import { shortDateRange, type timelinePeriods } from './timelinePeriods.js';
 import { periodCount, type useDateVirtualizer } from './useDateVirtualizer.js';
 import type { EventCards } from './useEventCards.js';
 import type { TimelineLabel } from './useTimelineLabels.js';
+import { useCalendarText } from '../translations.js';
 
 type TimelineEvent = KonaCalendarEvent & AllDayEventDates;
 
@@ -32,6 +33,7 @@ interface TimelineRowProps {
 }
 
 export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRowProps) {
+  const text = useCalendarText();
   const { event, preview, resized, dates: labelDates } = row;
   const { cardProps, previewResize } = cards;
   const { locale, now, renderEvent } = cardProps;
@@ -96,7 +98,7 @@ export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRo
     >
       <Button
         className="kona-scheduler__timeline-label"
-        aria-label={`Show ${event.title} on timeline`}
+        aria-label={text.showOnTimeline(event.title)}
         onClick={showEvent}
       >
         <span>{event.title}</span>
@@ -110,8 +112,8 @@ export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRo
       {direction && !preview && !resized && (
         <div className="kona-scheduler__timeline-shortcut" data-direction={direction}>
           <Button
-            aria-label={`Scroll ${direction} to ${event.title}`}
-            title={`Show ${event.title}`}
+            aria-label={direction === 'left' ? text.scrollLeft(event.title) : text.scrollRight(event.title)}
+            title={text.showEvent(event.title)}
             onClick={() => {
               viewport.scroller.current?.focus({ preventScroll: true });
               showEvent();

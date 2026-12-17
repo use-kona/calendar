@@ -1,6 +1,6 @@
 .kona-scheduler .kona-scheduler__event,
 [data-drag-preview].kona-scheduler__event {
-  --kona-event-background: var(--kona-event-fill, color-mix(in srgb, #548af4 20%, Canvas));
+  --kona-event-background: var(--kona-event-fill);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -53,20 +53,20 @@
 }
 
 .kona-scheduler__event[data-kona-response='needsAction'] {
-  --kona-event-background: Canvas;
-  border: 1px dashed var(--kona-event-accent, #548af4);
+  --kona-event-background: var(--kona-surface);
+  border: 1px dashed var(--kona-event-accent);
 }
 
 .kona-scheduler__event[data-kona-response='tentative'] {
   background-image: repeating-linear-gradient(
     45deg,
     transparent 0 5px,
-    color-mix(in srgb, Canvas 60%, transparent) 5px 10px
+    color-mix(in srgb, var(--kona-surface) 60%, transparent) 5px 10px
   );
 }
 
 .kona-scheduler__event[data-kona-response='declined'] {
-  --kona-event-background: color-mix(in srgb, var(--kona-event-accent, #548af4) 8%, Canvas);
+  --kona-event-background: color-mix(in srgb, var(--kona-event-accent) 8%, var(--kona-surface));
 }
 
 .kona-scheduler__event[data-kona-response='declined'] > span:first-child {
@@ -80,7 +80,7 @@
   inset-inline-start: 2px;
   inline-size: 3px;
   border-radius: 1.5px;
-  background-color: var(--kona-event-accent, #548af4);
+  background-color: var(--kona-event-accent);
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%) var(--kona-event-elapsed, 0%), black var(--kona-event-elapsed, 0%));
   pointer-events: none;
 }
@@ -131,7 +131,7 @@
   height: calc(100% - 2px);
   overflow: visible;
   fill: none;
-  stroke: var(--kona-event-accent, #548af4);
+  stroke: var(--kona-event-accent);
   stroke-width: 1.5px;
   stroke-dasharray: 4 3;
   pointer-events: none;
@@ -152,7 +152,7 @@
 }
 
 .kona-scheduler__event[data-kona-recurrence-preview='edit'] {
-  outline: 1px solid var(--kona-event-accent, #548af4);
+  outline: 1px solid var(--kona-event-accent);
   outline-offset: -1px;
 }
 
@@ -256,5 +256,5 @@
 }
 
 .kona-scheduler [data-kona-drop-over] {
-  background-color: color-mix(in srgb, Highlight 12%, Canvas);
+  background-color: var(--kona-selected);
 }

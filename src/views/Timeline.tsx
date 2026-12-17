@@ -18,6 +18,7 @@ import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
 import { useTimelineLabels } from './useTimelineLabels.js';
+import { useCalendarText } from '../translations.js';
 
 type TimelineProps = KonaCalendarViewProps & { zoom: KonaCalendarTimelineZoom };
 
@@ -68,6 +69,7 @@ export function Timeline(props: TimelineProps) {
 
 function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
   const { date, zoom, weekStartsOn, locale, events, eventDraft, onDateChange, onVisibleRangeChange } = props;
+  const text = useCalendarText();
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = useMemo(() => timelinePeriods(zoom, firstWeekday), [zoom, firstWeekday]);
   const anchor = periods.indexOf(props.anchorDate);
@@ -131,16 +133,16 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
       onPointerDown={onPointerDown}
       data-kona-create-enabled={onPointerDown ? '' : undefined}
       role="region"
-      aria-label="Timeline"
+      aria-label={text.timeline}
       tabIndex={0}
     >
       <div className="kona-scheduler__timeline-grid" style={{ width: size + gutter }}>
         <DateSnapTrack />
         <div className="kona-scheduler__timeline-header">
-          <div className="kona-scheduler__timeline-corner">All day</div>
+          <div className="kona-scheduler__timeline-corner">{text.allDay}</div>
           {Array.from(groups, ([start, { visibleWidth, ...style }]) => (
             <div key={start} className="kona-scheduler__timeline-group" style={style}>
-              <span>{periods.groupLabel(start, locale, visibleWidth < fullGroupLabelWidth)}</span>
+              <span>{periods.groupLabel(start, locale, visibleWidth < fullGroupLabelWidth, text)}</span>
             </div>
           ))}
           {columns.map(({ index, start, end, style, current, inView }) => (

@@ -137,6 +137,10 @@ export function bindEventMove({
       dragging = true;
       if (positionPreview) {
         preview = bindDragPreview(element, from);
+        // The preview lives under document.body, outside the calendar's color scheme.
+        const style = getComputedStyle(element);
+        preview.el.style.colorScheme = style.colorScheme;
+        preview.el.style.setProperty('--kona-surface', style.getPropertyValue('--kona-surface'));
         preview.el.style.setProperty(
           '--kona-event-accent',
           getComputedStyle(element, '::before').backgroundColor,

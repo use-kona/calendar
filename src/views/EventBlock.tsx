@@ -6,7 +6,6 @@ import { canModifyEvent } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,
   KonaCalendarEventDates,
-  KonaCalendarResponseStatus,
   KonaCalendarViewProps,
   KonaCalendarVisibleHours,
 } from '../KonaCalendar.js';
@@ -31,13 +30,7 @@ import { ResponseIcon } from './ResponseIcon.js';
 import { clipTimeSpan, fullDayHours, timeSpanPosition } from './timeGrid.js';
 import { useEventDrag } from './useEventDrag.js';
 import type { EventMovePreview } from './useEventMovePreview.js';
-
-const responseLabels = {
-  needsAction: 'Awaiting your response',
-  tentative: 'Tentatively accepted',
-  declined: 'Declined',
-  accepted: 'Accepted',
-} satisfies Record<KonaCalendarResponseStatus, string>;
+import { useCalendarText } from '../translations.js';
 
 export type EventBlockProps = Pick<
   KonaCalendarViewProps,
@@ -176,19 +169,18 @@ export function EventBlock(props: EventBlockProps) {
     }),
   } as CSSProperties;
 
-  const resizeKeys = allDayEvent ? 'Left or Right' : 'Up or Down';
+  const text = useCalendarText();
   const movePreview = move.isPreview(event);
   const preview = useContext(RecurrencePreviewContext);
   const recurrenceAction = preview?.eventIds.has(event.id) ? preview.action : undefined;
 
   const instructions =
     [
-      readOnly && 'You cannot change this event.',
-      canModify && !canMove && 'Selection includes events you cannot move.',
-      canMove &&
-        (surface === 'time' ? 'Move with Alt and the arrow keys.' : 'Move with Alt and Left or Right.'),
-      resizeStart && `Resize start with Alt and Shift and ${resizeKeys}.`,
-      resizeEnd && `Resize end with Shift and ${resizeKeys}.`,
+      readOnly && text.readOnly,
+      canModify && !canMove && text.cannotMoveSelection,
+      canMove && (surface === 'time' ? text.moveTimed : text.moveAllDay),
+      resizeStart && (allDayEvent ? text.resizeAllDayStart : text.resizeTimedStart),
+      resizeEnd && (allDayEvent ? text.resizeAllDayEnd : text.resizeTimedEnd),
     ]
       .filter(Boolean)
       .join(' ') || undefined;
@@ -221,8 +213,8 @@ export function EventBlock(props: EventBlockProps) {
         event.title,
         dateLabel,
         time,
-        event.recurringEventId && 'Recurring event',
-        event.responseStatus && responseLabels[event.responseStatus],
+        event.recurringEventId && text.recurringEvent,
+        event.responseStatus && text[event.responseStatus],
       ]
         .filter(Boolean)
         .join(', ')}

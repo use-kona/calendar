@@ -1,8 +1,22 @@
+.kona-scheduler,
+.kona-calendar {
+  --kona-surface: Canvas;
+  --kona-text: CanvasText;
+  --kona-accent: Highlight;
+  --kona-on-accent: HighlightText;
+  --kona-hover: color-mix(in srgb, var(--kona-text) 8%, var(--kona-surface));
+  color: var(--kona-text);
+}
+
 .kona-scheduler {
-  --kona-line: color-mix(in srgb, currentColor 15%, transparent);
-  --kona-muted: color-mix(in srgb, currentColor 70%, transparent);
-  --kona-event-fill: color-mix(in srgb, #548af4 20%, Canvas);
+  --kona-line: color-mix(in srgb, var(--kona-text) 15%, transparent);
+  --kona-muted: color-mix(in srgb, var(--kona-text) 70%, transparent);
+  --kona-subtle: color-mix(in srgb, var(--kona-text) 4%, var(--kona-surface));
+  --kona-selected: color-mix(in srgb, var(--kona-accent) 12%, var(--kona-surface));
+  --kona-menu: var(--kona-surface);
+  --kona-menu-line: var(--kona-line);
   --kona-event-accent: #548af4;
+  --kona-event-fill: color-mix(in srgb, var(--kona-event-accent) 20%, var(--kona-surface));
   --kona-now-color: #d72a10;
   display: flex;
   flex: 1;
@@ -23,7 +37,7 @@
 }
 
 .kona-scheduler button:focus-visible {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--kona-accent);
   outline-offset: -2px;
 }
 
@@ -32,8 +46,22 @@
   flex: 1;
   min-block-size: 0;
   overflow: auto;
+  overscroll-behavior-y: none;
   overflow-anchor: none;
   border: 1px solid var(--kona-line);
   border-radius: 0.5rem;
-  background: Canvas;
+  background: var(--kona-surface);
+}
+
+:is(.kona-scheduler__all-day, .kona-scheduler__month-day)[data-weekend] {
+  background-color: var(--kona-weekend, transparent);
+}
+
+.kona-scheduler__all-day[data-weekend] .kona-scheduler__weekday,
+.kona-scheduler__month-day:where([data-weekend]) .kona-scheduler__month-date {
+  color: var(--kona-weekend-text, inherit);
+}
+
+.kona-scheduler__month-weekdays > [data-weekend] {
+  color: var(--kona-weekend-text, var(--kona-muted));
 }

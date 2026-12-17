@@ -16,7 +16,7 @@
   left: 0;
   flex: 1;
   inline-size: var(--kona-time-gutter);
-  background: Canvas;
+  background: var(--kona-surface);
   box-shadow: inset -1px 0 var(--kona-line);
   content: '';
 }
@@ -26,7 +26,7 @@
   top: 0;
   z-index: 2;
   block-size: var(--kona-timeline-header);
-  background: Canvas;
+  background: var(--kona-surface);
   box-shadow: inset 0 -1px var(--kona-line);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -41,7 +41,7 @@
   inline-size: var(--kona-time-gutter);
   block-size: 100%;
   padding: 0 0.875rem;
-  background: Canvas;
+  background: var(--kona-surface);
   box-shadow: inset -1px -1px var(--kona-line);
   pointer-events: auto;
 }
@@ -88,7 +88,7 @@
 
 .kona-scheduler .kona-scheduler__timeline-heading:hover,
 .kona-scheduler .kona-scheduler__timeline-label:hover {
-  background-color: color-mix(in srgb, CanvasText 5%, Canvas);
+  background-color: var(--kona-hover);
 }
 
 .kona-scheduler__timeline-column {
@@ -103,7 +103,7 @@
 }
 
 .kona-scheduler__timeline-column [data-weekend] {
-  background: color-mix(in srgb, CanvasText 3%, transparent);
+  background: var(--kona-weekend, color-mix(in srgb, var(--kona-text) 3%, transparent));
 }
 
 .kona-scheduler__timeline-column [data-today] {
@@ -194,7 +194,7 @@
   position: absolute;
   width: max-content;
   margin: 0;
-  text-shadow: 0 0 2px Canvas;
+  text-shadow: 0 0 2px var(--kona-surface);
 }
 
 .kona-scheduler__timeline-bars[data-label='before'] .kona-scheduler__event > span:first-child {
@@ -267,7 +267,7 @@
   padding: 0;
   border: 1px solid var(--kona-line);
   border-radius: 50%;
-  background: Canvas;
+  background: var(--kona-surface);
   box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
   color: var(--kona-muted);
   pointer-events: auto;
@@ -282,11 +282,11 @@
   height: 0.4375rem;
   border-radius: 50%;
   background: var(--kona-event-accent);
-  box-shadow: 0 0 0 2px Canvas;
+  box-shadow: 0 0 0 2px var(--kona-surface);
   content: '';
 }
 
 .kona-scheduler .kona-scheduler__timeline-shortcut button:hover {
-  background: color-mix(in srgb, CanvasText 6%, Canvas);
-  color: CanvasText;
+  background: var(--kona-hover);
+  color: var(--kona-text);
 }
