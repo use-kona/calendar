@@ -8,7 +8,7 @@ const { groupMoveChanges, moveEvent, moveTimedEventToAllDay } = await server.ssr
   '/src/views/eventMovement.ts',
 );
 const { resizeAllDayEvent, resizeTimedEvent } = await server.ssrLoadModule('/src/views/eventResize.ts');
-const { scopedChanges } = await server.ssrLoadModule('/src/views/recurringChanges.ts');
+const { scopedChanges, previewRecurringEdit } = await server.ssrLoadModule('/src/views/recurringChanges.ts');
 const { createDatePeriods } = await server.ssrLoadModule('/src/views/datePeriods.ts');
 
 const monday = '2026-12-07';
@@ -144,4 +144,43 @@ test('resizing within the repeated hour retains the original UTC offset', (conte
   };
   const resized = resizeTimedEvent(event, '2026-10-25', 'start', 135);
   assert.equal(resized.startDateTime.toISOString(), '2026-10-25T01:15:00.000Z');
+});
+
+test('editor drafts preview the title, color and both endpoints only in the selected scope', () => {
+  const series = [monday, tuesday, wednesday].map((day) => ({
+    ...timed(day, day, 540, 600), recurringEventId: 'daily', originalStart: day,
+  }));
+  const anchor = series[1];
+  const draft = {
+    details: { title: 'Review', color: '#123456' },
+    dates: { startDateTime: dateAtMinute(tuesday, 615), endDateTime: dateAtMinute(tuesday, 645) },
+  };
+  const events = [...series, holiday];
+  for (const [scope, count] of [['this', 1], ['following', 2], ['all', 3]]) {
+    const result = previewRecurringEdit(anchor, draft, scope, events);
+    assert.equal(result.preview.eventIds.size, count);
+    assert.equal(result.events.filter((event) => event.title === 'Review').length, count);
+    assert.equal(result.events[3], holiday);
+    for (const event of result.events.slice(0, 3)) {
+      if (!result.preview.eventIds.has(event.id)) continue;
+      assert.equal(event.color, '#123456');
+      assert.deepEqual(event.startDateTime, dateAtMinute(event.id, 615));
+      assert.deepEqual(event.endDateTime, dateAtMinute(event.id, 645));
+    }
+  }
+  assert.equal(anchor.title, tuesday);
+  assert.deepEqual(anchor.startDateTime, dateAtMinute(tuesday, 540));
+});
+
+test('title-only drafts preserve exceptions and all-day conversion respects original slots', () => {
+  const anchor = { ...timed('one', monday, 540, 600), recurringEventId: 'daily' };
+  const moved = { ...timed('two', monday, 660, 690), recurringEventId: 'daily', originalStart: tuesday };
+  const events = [anchor, moved];
+  const preview = (dates) => previewRecurringEdit(anchor, { details: { title: 'New' }, dates }, 'following', events);
+  assert.deepEqual(preview(anchor).events[1], { ...moved, title: 'New' });
+  const result = preview({ startDate: monday, endDate: tuesday });
+  assert.equal(result.events[1].startDate, tuesday);
+  assert.equal(result.events[1].endDate, wednesday);
+  assert.ok(!('startDateTime' in result.events[1]));
+  assert.deepEqual(preview(null).events, []);
 });

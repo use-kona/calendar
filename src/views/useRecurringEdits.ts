@@ -8,12 +8,12 @@ import type {
 } from '../KonaCalendar.js';
 import { withEventDates } from './eventDates.js';
 import type { RecurrencePreview } from './RecurrencePreviewContext.js';
-import { scopedChanges } from './recurringChanges.js';
+import { previewRecurringEdit, scopedChanges } from './recurringChanges.js';
 import { useConfirmedMoves } from './useConfirmedMoves.js';
 
 interface PendingEdit {
   change: KonaCalendarOccurrenceChange;
-  previewScope?: KonaCalendarRecurrenceScope;
+  draft?: KonaCalendarProps['recurringEdit'];
 }
 
 function byEventId(changes: readonly KonaCalendarOccurrenceChange[]) {
@@ -24,24 +24,36 @@ export function useRecurringEdits(
   suppliedEvents: readonly KonaCalendarEvent[],
   selection: ReadonlySet<string>,
   onEventsChange: KonaCalendarProps['onEventsChange'],
+  draft?: KonaCalendarProps['recurringEdit'],
 ) {
   const { displayed: events, keepPositions } = useConfirmedMoves(suppliedEvents);
   const [requested, setPending] = useState<PendingEdit>();
-  const currentEvent = requested && suppliedEvents.find((event) => event.id === requested.change.event.id);
+  const [hoveredScope, setHoveredScope] = useState<KonaCalendarRecurrenceScope>();
+  const id = draft?.eventId ?? requested?.change.event.id;
+  const currentEvent = id === undefined ? undefined : suppliedEvents.find((event) => event.id === id);
+  const external = useMemo(() => {
+    if (!draft || !currentEvent?.recurringEventId) return;
+    return { change: { event: currentEvent, dates: draft.dates ?? currentEvent }, draft };
+  }, [draft, currentEvent]);
   const scopes =
-    currentEvent && onEventsChange ? permittedRecurrenceScopes(currentEvent, suppliedEvents, 'modify') : [];
-  const pending = scopes.length ? requested : undefined;
-  const previewScope =
-    pending?.previewScope && scopes.includes(pending.previewScope) ? pending.previewScope : 'this';
+    currentEvent && (external || onEventsChange)
+      ? permittedRecurrenceScopes(currentEvent, suppliedEvents, 'modify')
+      : [];
+  const pending = scopes.length ? (draft ? external : requested) : undefined;
+  const scope = draft?.savingScope ?? hoveredScope;
+  const previewScope = scope && scopes.includes(scope) ? scope : 'this';
 
   const context = useRef({ events: suppliedEvents, onEventsChange });
   useLayoutEffect(() => {
     context.current = { events: suppliedEvents, onEventsChange };
-    if (requested && !pending) setPending(undefined);
+    if (requested && (!pending || draft)) setPending(undefined);
+    if (draft && !draft.savingScope && !pending) draft.onCancel();
+    if (!pending && hoveredScope) setHoveredScope(undefined);
   });
 
   const projection = useMemo<{ events: readonly KonaCalendarEvent[]; preview?: RecurrencePreview }>(() => {
     if (!pending) return { events };
+    if (pending.draft) return previewRecurringEdit(pending.change.event, pending.draft, previewScope, events);
     const proposals = byEventId(scopedChanges(pending.change, previewScope, events));
     return {
       preview: { action: 'edit', editSourceId: pending.change.event.id, eventIds: new Set(proposals.keys()) },
@@ -76,18 +88,14 @@ export function useRecurringEdits(
   function choose(scope: KonaCalendarRecurrenceScope) {
     const current = context.current;
     const latest = pending && current.events.find((event) => event.id === pending.change.event.id);
-    if (!pending || !latest || !current.onEventsChange) return;
+    if (!pending || !latest) return;
     if (!permittedRecurrenceScopes(latest, current.events, 'modify').includes(scope)) return;
 
+    if (pending.draft) return pending.draft.onChoose(scope);
+    if (!current.onEventsChange) return;
     setPending(undefined);
     current.onEventsChange([{ ...pending.change, scope }]);
     keepPositions(byEventId(scopedChanges(pending.change, scope, events)));
-  }
-
-  function preview(previewScope?: KonaCalendarRecurrenceScope) {
-    setPending((current) =>
-      current && current.previewScope !== previewScope ? { ...current, previewScope } : current,
-    );
   }
 
   return {
@@ -96,12 +104,12 @@ export function useRecurringEdits(
       events: projection.events,
       onEventsChange: onEventsChange ? requestEdit : undefined,
     },
-    picker: pending && {
+    picker: pending && !draft?.savingScope ? {
       ...pending.change,
       scopes,
-      onPreview: preview,
+      onPreview: setHoveredScope,
       onChoose: choose,
-      onCancel: () => setPending(undefined),
-    },
+      onCancel: pending.draft?.onCancel ?? (() => setPending(undefined)),
+    } : undefined,
   };
 }

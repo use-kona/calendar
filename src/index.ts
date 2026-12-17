@@ -36,6 +36,7 @@ export type {
   KonaCalendarOccurrenceChange,
   KonaCalendarProps,
   KonaCalendarRecurrenceScope,
+  KonaCalendarRecurringEdit,
   KonaCalendarResponseStatus,
   KonaCalendarTimeFormat,
   KonaCalendarTimeZone,

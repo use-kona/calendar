@@ -143,6 +143,18 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   timeZones?: readonly KonaCalendarTimeZone[];
 }
 
+/** A draft from an external editor. The editor owns persistence and dismissal. */
+export interface KonaCalendarRecurringEdit {
+  eventId: string;
+  details?: Partial<Pick<KonaCalendarEvent, 'title' | 'color'>>;
+  /** Omit to keep existing dates, or pass null to unschedule. */
+  dates?: KonaCalendarEventDates | null;
+  /** Keep the chosen projection visible without the picker while the editor saves. */
+  savingScope?: KonaCalendarRecurrenceScope;
+  onChoose: (scope: KonaCalendarRecurrenceScope) => void;
+  onCancel: () => void;
+}
+
 export interface KonaCalendarProps extends Omit<
   KonaCalendarViewProps,
   'events' | 'onEventsChange' | 'renderEventContextMenu'
@@ -152,6 +164,7 @@ export interface KonaCalendarProps extends Omit<
   /** DailyView, MonthlyView or TimelineView declarations. No views are enabled implicitly. */
   children: ReactNode;
   events?: readonly KonaCalendarEvent[];
+  recurringEdit?: KonaCalendarRecurringEdit;
   onExternalDrop?: (drop: KonaCalendarExternalDrop) => void;
   onEventsChange?: (changes: readonly KonaCalendarEventChange[]) => void;
   renderEventContextMenu?: (
@@ -173,6 +186,7 @@ export function KonaCalendar(props: KonaCalendarProps) {
     onSelectedEventIdsChange,
     onEventsDelete,
     onEventsChange,
+    recurringEdit,
     renderEventContextMenu: parentEventMenu,
     ...sharedProps
   } = props;
@@ -197,7 +211,12 @@ export function KonaCalendar(props: KonaCalendarProps) {
   }
 
   const external = useExternalDrop(onExternalDrop, view);
-  const { edits, picker, preview: editPreview } = useRecurringEdits(events, selection, onEventsChange);
+  const { edits, picker, preview: editPreview } = useRecurringEdits(
+    events,
+    selection,
+    onEventsChange,
+    recurringEdit,
+  );
   const deletion = useEventDeletion(events, selection, changeSelection, onEventsDelete);
   const scopePicker = deletion.picker ?? picker;
 

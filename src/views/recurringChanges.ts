@@ -3,8 +3,15 @@ import type {
   KonaCalendarEvent,
   KonaCalendarOccurrenceChange,
   KonaCalendarRecurrenceScope,
+  KonaCalendarRecurringEdit,
 } from '../KonaCalendar.js';
-import { dateAtMinute, eventTimeStep, millisecondsPerMinute } from './eventDates.js';
+import {
+  dateAtMinute,
+  eventTimeStep,
+  millisecondsPerMinute,
+  sameEventDates,
+  withEventDates,
+} from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
 import { groupMoveChanges } from './eventMovement.js';
 
@@ -96,4 +103,50 @@ export function scopedChanges(
     }
   }
   return changes;
+}
+
+function occurrenceDay(event: KonaCalendarEvent) {
+  return toISODate(new Date(occurrenceStart(event)))!;
+}
+
+function shiftDays(date: Date, offset: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + offset);
+  return result;
+}
+
+// A form can change both endpoints at once, unlike a drag or single-edge resize.
+export function previewRecurringEdit(
+  anchor: KonaCalendarEvent,
+  draft: KonaCalendarRecurringEdit,
+  scope: KonaCalendarRecurrenceScope,
+  events: readonly KonaCalendarEvent[],
+) {
+  const { dates, details } = draft;
+  const reschedule = dates && !sameEventDates(anchor, dates);
+  const anchorDay = occurrenceDay(anchor);
+  const eventIds = new Set<string>();
+  const projected: KonaCalendarEvent[] = [];
+  for (const event of events) {
+    if (!scopeIncludes(anchor, event, scope)) {
+      projected.push(event);
+      continue;
+    }
+    eventIds.add(event.id);
+    if (dates === null) continue;
+    const updated = { ...event, ...details };
+    if (!dates || !reschedule) {
+      projected.push(updated);
+      continue;
+    }
+    const offset = daysBetween(anchorDay, occurrenceDay(event));
+    const shifted = 'startDate' in dates
+      ? { startDate: addDays(dates.startDate, offset), endDate: addDays(dates.endDate, offset) }
+      : {
+          startDateTime: shiftDays(dates.startDateTime, offset),
+          endDateTime: shiftDays(dates.endDateTime, offset),
+        };
+    projected.push(withEventDates(updated, shifted));
+  }
+  return { events: projected, preview: { action: 'edit' as const, editSourceId: anchor.id, eventIds } };
 }
