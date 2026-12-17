@@ -138,6 +138,8 @@
   box-sizing: border-box;
   inline-size: var(--kona-time-gutter);
   background: Canvas;
+  /* Cover the day column's border when it lines up with the gutter. */
+  box-shadow: 1px 0 var(--kona-line), 1px 0 Canvas;
 }
 
 .kona-scheduler__all-day-label {
