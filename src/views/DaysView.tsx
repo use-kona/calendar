@@ -222,6 +222,8 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
           timeFormat={timeFormat}
           creationMode={creationMode}
           areas={props.areas}
+          onAreaSelect={props.onAreaSelect}
+          onAreaChange={props.onAreaChange}
           renderArea={props.renderArea}
           renderAreaContextMenu={props.renderAreaContextMenu}
         />

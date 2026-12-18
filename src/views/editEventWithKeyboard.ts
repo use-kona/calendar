@@ -15,6 +15,7 @@ interface KeyboardEditOptions {
   startMinute: number;
   endMinute: number;
   commitMove: (dates: KonaCalendarEventDates) => void;
+  commitResize: (dates: KonaCalendarEventDates) => void;
 }
 
 export function editEventWithKeyboard(
@@ -23,17 +24,26 @@ export function editEventWithKeyboard(
     event,
     day,
     surface,
-    onEventsChange,
     nextDay,
     timeHours = fullDayHours,
     period,
     revealResizeDay,
     allDayResizeStart,
     allDayResizeEnd,
-  }: EventBlockProps,
-  { canMove, resizeStart, resizeEnd, startMinute, endMinute, commitMove }: KeyboardEditOptions,
+  }: Pick<
+    EventBlockProps,
+    | 'event'
+    | 'day'
+    | 'surface'
+    | 'nextDay'
+    | 'timeHours'
+    | 'period'
+    | 'revealResizeDay'
+    | 'allDayResizeStart'
+    | 'allDayResizeEnd'
+  >,
+  { canMove, resizeStart, resizeEnd, startMinute, endMinute, commitMove, commitResize }: KeyboardEditOptions,
 ) {
-  if (!onEventsChange) return;
   keyPress.stopPropagation();
 
   const dayStart = dateAtMinute(day);
@@ -52,7 +62,7 @@ export function editEventWithKeyboard(
     const minute = (edge === 'start' ? startMinute : endMinute) + deltaMinutes;
     if (minute < timeHours.startMinute || minute > timeHours.endMinute) return;
     const dates = resizeTimedEvent(timedEvent, day, edge, minute);
-    if (dates) onEventsChange([{ event, dates }], 'resize');
+    if (dates) commitResize(dates);
     return;
   }
 
@@ -68,7 +78,7 @@ export function editEventWithKeyboard(
     const destination = nextDay?.(direction, edgeDay) ?? addDays(edgeDay, direction);
     const dates = destination !== edgeDay ? resizeAllDayEvent(allDayEvent, edge, destination) : undefined;
     if (dates) {
-      onEventsChange([{ event, dates }], 'resize');
+      commitResize(dates);
       const updatedEdge = edge === 'start' ? dates.startDate : addDays(dates.endDate, -1);
       revealResizeDay?.(updatedEdge);
       restoreEventFocus(calendar, updatedEdge, element);
@@ -111,6 +121,12 @@ export function editEventWithKeyboard(
 
   function restoreEventFocus(calendar: Element | null, destination: ISODate, source?: HTMLElement) {
     if (!calendar) return;
+    if (element.hasAttribute('data-kona-area')) {
+      const column = `[data-kona-drop-day="${CSS.escape(destination)}"]`;
+      const stripe = `[data-kona-area="${CSS.escape(event.id)}"]`;
+      keepFocus(() => calendar.querySelector<HTMLElement>(`${column} ${stripe}`) ?? undefined);
+      return;
+    }
     const selector = `[data-kona-event="${CSS.escape(event.id)}"]`;
     if (surface === 'month' && allDayEvent) {
       const target = () =>

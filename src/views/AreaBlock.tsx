@@ -1,28 +1,47 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { KonaCalendarArea, KonaCalendarDaysViewProps } from '../KonaCalendar.js';
+import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
+import type { ResizeEdge } from './eventDates.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
+import { useAreaEditing, type AreaEditingProps } from './useAreaEditing.js';
 
-interface AreaBlockProps extends Pick<KonaCalendarDaysViewProps, 'renderArea' | 'renderAreaContextMenu'> {
-  area: KonaCalendarArea;
+interface AreaBlockProps
+  extends AreaEditingProps, Pick<KonaCalendarDaysViewProps, 'renderArea' | 'renderAreaContextMenu'> {
+  preview: boolean;
+  hidden: boolean;
   description: string;
   style: CSSProperties;
   tabbable: boolean;
 }
 
-export function AreaBlock({
-  area,
-  description,
-  style,
-  tabbable,
-  renderArea,
-  renderAreaContextMenu,
-}: AreaBlockProps) {
+export function AreaBlock(props: AreaBlockProps) {
+  const {
+    area,
+    preview,
+    hidden,
+    edges,
+    onAreaSelect,
+    onAreaChange,
+    description,
+    style,
+    tabbable,
+    renderArea,
+    renderAreaContextMenu,
+  } = props;
+  const text = useCalendarText();
+  const { editWithKeyboard, startDrag } = useAreaEditing(props);
+  const instructions = onAreaChange
+    ? [text.moveTimed, edges.resizeStart && text.resizeTimedStart, edges.resizeEnd && text.resizeTimedEnd]
+        .filter(Boolean)
+        .join(' ')
+    : undefined;
+
   const stripeRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const showLabel = hovered || focused;
+  const showLabel = !hidden && (preview || hovered || focused);
 
   useLayoutEffect(() => {
     if (!showLabel) return;
@@ -57,7 +76,8 @@ export function AreaBlock({
       label.style.setProperty('--kona-area-label-max-width', `${right - left}px`);
       label.style.maxHeight = `${bottom - top}px`;
       const { width, height } = label.getBoundingClientRect();
-      const x = Math.max(left, Math.min(stripeRect.left, right - width));
+      const labelStart = onAreaChange || onAreaSelect ? stripeRect.right + 4 : stripeRect.left;
+      const x = Math.max(left, Math.min(labelStart, right - width));
       const y = Math.max(top, Math.min(stripeRect.top, bottom - height));
       label.style.left = `${x - stripeRect.left}px`;
       label.style.top = `${y - stripeRect.top}px`;
@@ -85,17 +105,51 @@ export function AreaBlock({
       ownerWindow.removeEventListener('resize', placeLabel);
       ownerWindow.removeEventListener('keydown', dismissLabel);
     };
-  }, [showLabel, style]);
+  }, [showLabel, style, onAreaChange, onAreaSelect]);
+
+  function resizeHandle(edge: ResizeEdge) {
+    return (
+      <span
+        className="kona-scheduler__resize-handle"
+        data-kona-resize-edge={edge}
+        aria-hidden="true"
+        onPointerDown={(press) => startDrag(press, edge)}
+      />
+    );
+  }
 
   const stripe = (
     <div
       className="kona-scheduler__area"
       ref={stripeRef}
       style={style}
-      role="img"
+      hidden={hidden}
+      inert={preview}
+      data-kona-area={preview ? undefined : area.id}
+      data-kona-area-preview={preview ? '' : undefined}
+      data-draggable={onAreaChange ? '' : undefined}
+      role={onAreaSelect ? 'button' : onAreaChange ? 'group' : 'img'}
+      aria-description={instructions}
       aria-label={description}
       aria-keyshortcuts={renderAreaContextMenu ? 'Shift+F10' : undefined}
-      onKeyDown={renderAreaContextMenu && openContextMenuWithKeyboard}
+      onPointerDown={(press) => startDrag(press)}
+      onClick={
+        onAreaSelect &&
+        ((click) => {
+          click.stopPropagation();
+          onAreaSelect(area, click.currentTarget);
+        })
+      }
+      onKeyDown={(key) => {
+        if (renderAreaContextMenu && openContextMenuWithKeyboard(key)) return;
+        if (onAreaSelect && (key.key === 'Enter' || key.key === ' ')) {
+          key.preventDefault();
+          key.stopPropagation();
+          if (!key.repeat) onAreaSelect(area, key.currentTarget);
+          return;
+        }
+        editWithKeyboard(key);
+      }}
       tabIndex={tabbable ? 0 : -1}
       onPointerEnter={(event) => {
         if (event.pointerType !== 'touch' && event.buttons === 0) setHovered(true);
@@ -104,13 +158,16 @@ export function AreaBlock({
       onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
       onBlur={() => setFocused(false)}
     >
+      {onAreaChange && edges.resizeStart && resizeHandle('start')}
+      {onAreaChange && edges.resizeEnd && resizeHandle('end')}
       {showLabel && (
         <span className="kona-scheduler__area-label" ref={labelRef} aria-hidden="true">
           {area.title}
+          {preview && <small>{props.formatEventTime(area)}</small>}
         </span>
       )}
     </div>
   );
   const rendered = renderArea ? renderArea(area, stripe) : stripe;
-  return renderAreaContextMenu ? renderAreaContextMenu(area, rendered) : rendered;
+  return renderAreaContextMenu && !preview ? renderAreaContextMenu(area, rendered) : rendered;
 }

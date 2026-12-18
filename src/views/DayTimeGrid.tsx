@@ -1,6 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
 import { useId, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
-import type { KonaCalendarDaysViewProps, KonaCalendarEventDates } from '../KonaCalendar.js';
+import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { bindDayScroll, hourViewport } from './dayScroll.js';
 import { dateAtMinute, minuteOfDay, minutesPerDay } from './eventDates.js';
 import { TimeColumn, type DayColumn } from './TimeColumn.js';
@@ -13,7 +13,13 @@ const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 
 interface DayTimeGridProps extends Pick<
   KonaCalendarDaysViewProps,
-  'timeFormat' | 'creationMode' | 'areas' | 'renderArea' | 'renderAreaContextMenu'
+  | 'timeFormat'
+  | 'creationMode'
+  | 'areas'
+  | 'onAreaSelect'
+  | 'onAreaChange'
+  | 'renderArea'
+  | 'renderAreaContextMenu'
 > {
   cards: EventCards;
   days: DayColumn[];
@@ -87,6 +93,7 @@ export function DayTimeGrid({
   const { now, locale } = cardProps;
   const { timeHours, startMinute, endMinute, earlier, later, toggle } = displayedHours;
   const timeTrackId = useId();
+  const [areaPreview, setAreaPreview] = useState<KonaCalendarArea>();
 
   const visibleTicks = hourMinutes.filter(
     (minute) => minute >= timeHours.startMinute && minute < timeHours.endMinute,
@@ -218,6 +225,8 @@ export function DayTimeGrid({
             markerTop={markerTop}
             timedDraft={timedDraft}
             areaFormat={areaFormat}
+            areaPreview={areaPreview}
+            onAreaPreview={setAreaPreview}
             {...areaOptions}
           />
         ))}

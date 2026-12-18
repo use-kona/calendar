@@ -18,7 +18,8 @@ export function bindEventMove({
   surface,
   allDayIndex,
   formatEventTime,
-  onGroupPreview,
+  timedOnly,
+  onMovePreview,
   onMovingChange,
   onFinish,
 }: {
@@ -29,8 +30,9 @@ export function bindEventMove({
   surface: EventSurface;
   allDayIndex?: (date: ISODate) => number;
   formatEventTime: (dates: TimedEventDates) => string;
-  onGroupPreview?: (dates?: KonaCalendarEventDates) => void;
-  onMovingChange: (moving: boolean) => void;
+  timedOnly?: boolean;
+  onMovePreview?: (dates?: KonaCalendarEventDates) => void;
+  onMovingChange?: (moving: boolean) => void;
   onFinish: (dates?: KonaCalendarEventDates) => void;
 }) {
   const viewport = element.closest<HTMLElement>('.kona-scheduler__days, .kona-scheduler__month');
@@ -66,7 +68,7 @@ export function bindEventMove({
       : day;
   const gripOffsetPx = surface === 'time' ? from.y - source.top : 0;
 
-  const positionPreview = onGroupPreview
+  const positionPreview = onMovePreview
     ? undefined
     : createPreviewPositioner({
         element,
@@ -83,7 +85,7 @@ export function bindEventMove({
   function resolveDrop(x: number, y: number) {
     const target = targetAt(x, y);
     const slot = target && calendarDropSlot(target, y, gripOffsetPx, hiddenStartMinutes);
-    if (!slot) return;
+    if (!slot || (timedOnly && slot.targetSurface !== 'time')) return;
 
     const { destination, targetSurface, minute } = slot;
     const dates =
@@ -105,12 +107,12 @@ export function bindEventMove({
     const drop = resolveDrop(pointer.x, pointer.y);
     highlight(drop?.target);
 
-    if (onGroupPreview) {
+    if (onMovePreview) {
       const placed = drop?.placed;
       const start = placed && ('startDate' in placed ? placed.startDate : +placed.startDateTime);
       if (start !== previewStart) {
         previewStart = start;
-        onGroupPreview(placed);
+        onMovePreview(placed);
       }
     } else if (preview) {
       preview.el.style.visibility = drop ? '' : 'hidden';
@@ -123,11 +125,11 @@ export function bindEventMove({
     scroll?.stop();
     if (!dragging) return;
     dragging = false;
-    onGroupPreview?.();
+    onMovePreview?.();
     preview?.remove();
     preview = undefined;
     element.removeAttribute('data-kona-drag-source');
-    onMovingChange(false);
+    onMovingChange?.(false);
   }
 
   const stop = bindDrag(element, down, {
@@ -147,7 +149,7 @@ export function bindEventMove({
         );
       }
       element.setAttribute('data-kona-drag-source', '');
-      onMovingChange(true);
+      onMovingChange?.(true);
       scroll = createAutoScroll({
         ignore: () => preview?.el,
         onScroll: updatePreview,

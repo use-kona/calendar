@@ -25,6 +25,7 @@ export type {
 } from './CalendarViews.js';
 export type {
   KonaCalendarArea,
+  KonaCalendarAreaChange,
   KonaCalendarAreaDates,
   KonaCalendarAreaRenderer,
   KonaCalendarCreationMode,

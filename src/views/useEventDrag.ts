@@ -99,7 +99,7 @@ export function useEventDrag(
       allDayIndex,
       formatEventTime,
       // Re-render custom content with proposed dates instead of editing a cloned card's DOM.
-      onGroupPreview:
+      onMovePreview:
         group.length > 1 || renderEvent || surface === 'timeline'
           ? (dates) => move.previewGroup(event, group.length > 1 ? group : [event], dates)
           : undefined,

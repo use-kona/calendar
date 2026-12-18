@@ -15,7 +15,6 @@ import { eventAppearance } from './eventAppearance.js';
 import {
   dateAtMinute,
   eventTimeStep,
-  minuteOfDay,
   minutesPerDay,
   timedEventSpan,
   withEventDates,
@@ -23,6 +22,7 @@ import {
   type TimedEventDates,
 } from './eventDates.js';
 import { groupMoveChanges } from './eventMovement.js';
+import { timedResizeEdges } from './eventResize.js';
 import { EventTitle } from './EventTitle.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
 import { RecurrencePreviewContext } from './RecurrencePreviewContext.js';
@@ -92,21 +92,14 @@ export function EventBlock(props: EventBlockProps) {
   const dayEnd = dateAtMinute(day, minutesPerDay);
   const timedEvent = 'startDateTime' in event ? event : undefined;
   const allDayEvent = 'startDate' in event ? event : undefined;
-  const startsOnDay = timedEvent && timedEvent.startDateTime >= dayStart;
 
   const readOnly = !canModifyEvent(event);
   const canModify = !!onEventsChange && !readOnly;
   const canResizeTime = surface === 'time' && canModify && !!timedEvent;
   const canResizeAllDay = canModify && !!onAllDayResizePreview && !!allDayEvent;
-  const startMinute = startsOnDay ? minuteOfDay(timedEvent.startDateTime) : 0;
-  const endMinute =
-    timedEvent && timedEvent.endDateTime < dayEnd ? minuteOfDay(timedEvent.endDateTime) : minutesPerDay;
-  const resizeStart =
-    (canResizeTime && startsOnDay && startMinute >= timeHours.startMinute) ||
-    (canResizeAllDay && !!allDayResizeStart);
-  const resizeEnd =
-    (canResizeTime && timedEvent.endDateTime <= dayEnd && endMinute <= timeHours.endMinute) ||
-    (canResizeAllDay && !!allDayResizeEnd);
+  const edges = timedResizeEdges(timedEvent, dayStart, dayEnd, timeHours);
+  const resizeStart = (canResizeTime && edges.resizeStart) || (canResizeAllDay && !!allDayResizeStart);
+  const resizeEnd = (canResizeTime && edges.resizeEnd) || (canResizeAllDay && !!allDayResizeEnd);
 
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
@@ -147,9 +140,10 @@ export function EventBlock(props: EventBlockProps) {
       canMove,
       resizeStart,
       resizeEnd,
-      startMinute,
-      endMinute,
+      startMinute: edges.startMinute,
+      endMinute: edges.endMinute,
       commitMove,
+      commitResize: (dates) => onEventsChange?.([{ event, dates }], 'resize'),
     });
   }
 

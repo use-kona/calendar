@@ -51,6 +51,8 @@ export type KonaCalendarDaysViewOptions = KonaCalendarViewOptions &
     | 'areas'
     | 'areaDraft'
     | 'onAreaCreate'
+    | 'onAreaSelect'
+    | 'onAreaChange'
     | 'renderArea'
     | 'renderAreaContextMenu'
     | 'visibleHours'

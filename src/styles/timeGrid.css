@@ -124,9 +124,66 @@
   border-radius: 2px;
   background: repeating-linear-gradient(
     45deg,
-    color-mix(in srgb, var(--kona-area-stripe) 65%, transparent) 0 2px,
-    color-mix(in srgb, var(--kona-area-stripe) 18%, transparent) 2px 4px
+    color-mix(in srgb, var(--kona-area-stripe) 64%, transparent) 0 2.5px,
+    color-mix(in srgb, var(--kona-area-stripe) 24%, transparent) 2.5px 5px
   );
+}
+
+/* Keep pale custom colors visible on light grids and deep accents visible in dark mode. */
+@supports (color: light-dark(oklch(from red min(l, 0.62) c h), white)) {
+  .kona-scheduler__area {
+    --kona-area-base: var(--kona-area-color, var(--kona-event-accent));
+    --kona-area-stripe: light-dark(
+      oklch(from var(--kona-area-base) min(l, 0.62) c h),
+      oklch(from var(--kona-area-base) max(l, 0.72) c h)
+    );
+  }
+}
+
+.kona-scheduler__time-column[data-kona-area-editable] {
+  --kona-area-lane-width: min(20px, calc(40% / max(1, var(--kona-area-lanes))));
+  --kona-area-stripe-width: calc(var(--kona-area-lane-width) * 0.9);
+}
+
+.kona-scheduler__area[role='button'] {
+  cursor: pointer;
+}
+
+.kona-scheduler__area[data-draggable] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.kona-scheduler__area[data-draggable] .kona-scheduler__resize-handle {
+  block-size: min(9px, 30%);
+  color: var(--kona-area-stripe);
+}
+
+.kona-scheduler__area[data-draggable] .kona-scheduler__resize-handle::after {
+  inline-size: 65%;
+  opacity: 0.8;
+  box-shadow: 0 0 0 1px var(--kona-surface);
+}
+
+.kona-scheduler__days:has(.kona-scheduler__area[data-kona-drag-source]) {
+  cursor: grabbing;
+}
+
+.kona-scheduler__days:has(.kona-scheduler__area[data-kona-drag-source='resize']) {
+  cursor: ns-resize;
+}
+
+.kona-scheduler__area[data-kona-area-preview] {
+  outline: 1px solid var(--kona-area-stripe);
+  pointer-events: none;
+}
+
+.kona-scheduler__area-label small {
+  display: block;
+  font-size: inherit;
+  font-weight: 400;
 }
 
 .kona-scheduler__area[data-kona-create-preview] {
@@ -165,7 +222,7 @@
   pointer-events: none;
 }
 
-.kona-scheduler__area + .kona-scheduler__timed-events {
+.kona-scheduler__area:not([hidden]) ~ .kona-scheduler__timed-events {
   inset-inline-start: calc(
     (var(--kona-area-lanes) - 1) * var(--kona-area-lane-width) + var(--kona-area-stripe-width) + 1px
   );

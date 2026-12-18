@@ -16,6 +16,7 @@ import {
   KonaCalendarView,
 } from '../src/bundle.js';
 import type {
+  KonaCalendarArea,
   KonaCalendarCreationMode,
   KonaCalendarEvent,
   KonaCalendarEventChange,
@@ -26,6 +27,7 @@ import { withEventDates } from '../src/views/eventDates.js';
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
 import { createClockFormat, timeFormatOptions } from '../src/views/timeDisplay.js';
 import './demo.css';
+import { AreaEditor } from './AreaEditor.js';
 import { CalendarMenu, type DemoMenuTarget } from './CalendarMenu.js';
 import { CreationDialog, type CreationDraft } from './CreationDialog.js';
 import {
@@ -106,6 +108,7 @@ function App() {
   const compactInfo = useSyncExternalStore(subscribeToCompactEventInfo, isCompactEventInfo);
   const [creationMode, setCreationMode] = useState<KonaCalendarCreationMode>('event');
   const [draft, setDraft] = useState<CreationDraft>();
+  const [editingArea, setEditingArea] = useState<KonaCalendarArea>();
   const [areas, setAreas] = useState(() => createDemoAreas(date));
   const [status, setStatus] = useState<string | { title: string; start: Date; end?: Date }>('');
 
@@ -164,6 +167,11 @@ function App() {
         ? `${removed ? 'Removed from this calendar:' : 'Deleted'} ${deletions[0].event.title}`
         : `${count} events ${removed ? 'removed from this calendar' : 'deleted or removed'}`,
     );
+  }
+
+  function updateArea(updated: KonaCalendarArea) {
+    setAreas((current) => current.map((area) => (area.id === updated.id ? updated : area)));
+    setStatus(`Updated ${updated.title}: ${formatRange(updated)}`);
   }
 
   function saveDraft(title: string, repeat: string, count: number) {
@@ -309,6 +317,8 @@ function App() {
               creationMode={creationMode}
               areas={areas}
               areaDraft={draft?.kind === 'area' ? draft.dates : undefined}
+              onAreaSelect={setEditingArea}
+              onAreaChange={({ area, dates }) => updateArea({ ...area, ...dates })}
               onAreaCreate={(dates) => setDraft({ kind: 'area', dates })}
               visibleHours={settings.enabled ? settings.hours : undefined}
               timeZones={calendarTimeZones}
@@ -324,6 +334,7 @@ function App() {
           </KonaCalendar>
 
           <CalendarMenu
+            onEditArea={creationMode === 'area' ? setEditingArea : undefined}
             onDeleteArea={(area) => {
               setAreas((current) => current.filter((item) => item.id !== area.id));
               setStatus(`Deleted ${area.title}`);
@@ -363,6 +374,9 @@ function App() {
 
       {settingsOpen && (
         <SettingsDialog settings={settings} onSave={setSettings} onClose={() => setSettingsOpen(false)} />
+      )}
+      {editingArea && (
+        <AreaEditor area={editingArea} onSave={updateArea} onClose={() => setEditingArea(undefined)} />
       )}
       {draft && (
         <CreationDialog

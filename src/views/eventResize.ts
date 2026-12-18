@@ -1,4 +1,5 @@
 import { addDays, type ISODate } from '@ui-sdk/core/date';
+import type { KonaCalendarVisibleHours } from '../KonaCalendar.js';
 import {
   dateAtMinute,
   minuteOfDay,
@@ -10,6 +11,24 @@ import {
   type TimedEventDates,
   type AllDayEventDates,
 } from './eventDates.js';
+
+export function timedResizeEdges(
+  dates: TimedEventDates | undefined,
+  dayStart: Date,
+  dayEnd: Date,
+  hours: KonaCalendarVisibleHours,
+) {
+  const startsOnDay = dates && dates.startDateTime >= dayStart;
+  const startMinute = startsOnDay ? minuteOfDay(dates.startDateTime) : 0;
+  const endMinute = dates && dates.endDateTime < dayEnd ? minuteOfDay(dates.endDateTime) : minutesPerDay;
+
+  return {
+    startMinute,
+    endMinute,
+    resizeStart: !!startsOnDay && startMinute >= hours.startMinute,
+    resizeEnd: !!dates && dates.endDateTime <= dayEnd && endMinute <= hours.endMinute,
+  };
+}
 
 // During a fall-back transition, keep a dragged edge in the same occurrence of the repeated hour.
 function resolveRepeatedMinute(original: Date, proposed: Date) {

@@ -70,6 +70,8 @@ export type KonaCalendarArea = KonaCalendarAreaDates & {
   color?: string;
 };
 
+export type KonaCalendarAreaChange = { area: KonaCalendarArea; dates: KonaCalendarAreaDates };
+
 type ContextMenuTrigger = ReactElement<HTMLAttributes<HTMLElement>>;
 
 /** Preserve the supplied element's props, ref, and interaction children when customizing it. */
@@ -140,6 +142,10 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   renderAreaContextMenu?: (area: KonaCalendarArea, trigger: ContextMenuTrigger) => ReactElement;
   areaDraft?: KonaCalendarAreaDates;
   onAreaCreate?: (dates: KonaCalendarAreaDates) => void;
+  /** In area mode, open an app-owned editor for the activated stripe. */
+  onAreaSelect?: (area: KonaCalendarArea, anchor: HTMLElement) => void;
+  /** In area mode, enable moving and resizing saved areas. */
+  onAreaChange?: (change: KonaCalendarAreaChange) => void;
   visibleHours?: KonaCalendarVisibleHours;
   /** Additional IANA time zones to display alongside local time. */
   timeZones?: readonly KonaCalendarTimeZone[];

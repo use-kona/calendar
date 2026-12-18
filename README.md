@@ -112,7 +112,7 @@ Weeks follow `weekStartsOn` or the locale default. Each week belongs to the mont
 
 Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. A title that does not fit inside the visible part of its bar appears beside it. When a bar is entirely off screen, the title appears next to a chevron at the corresponding edge. Click either the title or the chevron to jump to the bar. Drag empty space to create an all-day event. Moving and resizing bars works in whole days at every zoom level.
 
-View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
+View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
 Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
 
@@ -158,9 +158,9 @@ import { cloneElement } from 'react';
 </KonaCalendar>
 ```
 
-Preserve the supplied element's props and ref on the same DOM root, including its positioning style, data attributes, accessibility attributes, and event handlers. Retain its interaction children (event resize handles and selection border) when replacing the content. The default event element is a button; all-day resize previews use a noninteractive div. Avoid adding a wrapper that changes the positioned root or nesting interactive controls inside the event button. Custom area content should retain `element.props.children` to keep the default hover label.
+Preserve the supplied element's props and ref on the same DOM root, including its positioning style, data attributes, accessibility attributes, and event handlers. Retain its interaction children (event resize handles and selection border) when replacing the content. The default event element is a button; all-day resize previews use a noninteractive div. Avoid adding a wrapper that changes the positioned root or nesting interactive controls inside the event button. Custom area content should retain `element.props.children` to keep the hover label and resize handles.
 
-`renderEvent` runs for timed and all-day segments in every built-in view, including Month overflow, move previews, and resize previews. Preview callbacks receive the proposed dates. `renderArea` runs for each saved area's day segment. Creation drafts keep their built-in appearance because they do not have a saved event or area yet. Render callbacks run during React rendering and should be pure; use a component inside the callback if your custom UI needs hooks.
+`renderEvent` runs for timed and all-day segments in every built-in view, including Month overflow, move previews, and resize previews. Preview callbacks receive the proposed dates. `renderArea` runs for each saved area's day segment and receives proposed dates during a move or resize. Creation drafts keep their built-in appearance because they do not have a saved event or area yet. Render callbacks run during React rendering and should be pure; use a component inside the callback if your custom UI needs hooks.
 
 Context menu renderers receive the customized element, so both APIs can be used together. The exported `KonaCalendarEventRenderer` and `KonaCalendarAreaRenderer` types describe these callbacks.
 
@@ -247,6 +247,26 @@ Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Timeline snaps horizontally to the selected unit. Month scrolls vertically through weeks. All views use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
 On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
+
+In Area mode (`creationMode="area"`), enable either or both of these callbacks on `DailyView`. In Event mode, neither callback runs.
+
+- `onAreaSelect(area, anchor)` opens your editor when the user clicks, taps, or presses Enter or Space on a stripe. The demo edits the title, color, start and end.
+- `onAreaChange({ area, dates })` enables dragging a stripe within the time grid and resizing its visible start and end. The calendar previews changes in 15-minute steps. Escape cancels the gesture. Apply the new dates to the matching ID in your `areas` array to keep a change.
+
+```tsx
+<DailyView
+  creationMode="area"
+  areas={areas}
+  onAreaSelect={openAreaEditor}
+  onAreaChange={({ area, dates }) =>
+    setAreas((current) =>
+      current.map((item) => (item.id === area.id ? { ...item, ...dates } : item)),
+    )
+  }
+/>
+```
+
+With a stripe focused, Alt + arrow keys move the area. Shift + Up or Down adjusts its end. Alt + Shift + Up or Down adjusts its start.
 
 Daily views default to `creationMode="event"`. Month always creates events. Pass `onEventCreate={(dates) => …}` to enable event selection. With a mouse, drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event.
 

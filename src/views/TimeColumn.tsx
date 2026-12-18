@@ -16,6 +16,7 @@ import {
   timedRangeOverlaps,
   type TimedEventDates,
 } from './eventDates.js';
+import { timedResizeEdges } from './eventResize.js';
 import { clipTimeSpan, timeSpanPosition } from './timeGrid.js';
 import type { EventCards } from './useEventCards.js';
 
@@ -31,7 +32,7 @@ export interface DayColumn {
 
 interface TimeColumnProps extends Pick<
   KonaCalendarDaysViewProps,
-  'areas' | 'renderArea' | 'renderAreaContextMenu' | 'creationMode'
+  'areas' | 'onAreaSelect' | 'onAreaChange' | 'renderArea' | 'renderAreaContextMenu' | 'creationMode'
 > {
   column: DayColumn;
   cardProps: EventCards['cardProps'];
@@ -40,6 +41,8 @@ interface TimeColumnProps extends Pick<
   markerTop?: string;
   timedDraft?: TimedEventDates;
   areaFormat: Intl.DateTimeFormat;
+  areaPreview?: KonaCalendarArea;
+  onAreaPreview: (area?: KonaCalendarArea) => void;
 }
 
 const emptyAreas: readonly KonaCalendarArea[] = [];
@@ -53,6 +56,10 @@ export function TimeColumn({
   timedDraft,
   areaFormat,
   areas = emptyAreas,
+  areaPreview,
+  onAreaPreview,
+  onAreaChange: changeArea,
+  onAreaSelect: selectArea,
   renderArea,
   renderAreaContextMenu,
   creationMode,
@@ -84,16 +91,24 @@ export function TimeColumn({
       : spans,
   );
 
+  const onAreaChange = creationMode === 'area' ? changeArea : undefined;
+  const onAreaSelect = creationMode === 'area' ? selectArea : undefined;
   const areaSpans = areas.flatMap((area) => {
     const span = visibleSpan(area);
     return span ? [{ id: 'area:' + area.id, track: day, ...span, area }] : [];
   });
+  if (areaPreview) {
+    const span = visibleSpan(areaPreview);
+    if (span) areaSpans.push({ id: 'preview', track: day, ...span, area: areaPreview });
+  }
   const draftAreaSpan =
     creationMode === 'area' && draftSpan
       ? { id: 'draft', track: day, ...draftSpan, area: undefined }
       : undefined;
   const visibleAreas = draftAreaSpan ? [...areaSpans, draftAreaSpan] : areaSpans;
-  const areaLanes = stackSpans(visibleAreas);
+  // Keep the pointer capture target mounted without reserving a second lane.
+  const sourceId = areaPreview && 'area:' + areaPreview.id;
+  const areaLanes = stackSpans(sourceId ? visibleAreas.filter(({ id }) => id !== sourceId) : visibleAreas);
   const areaLaneCount = visibleAreas.reduce(
     (count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0),
     0,
@@ -109,6 +124,7 @@ export function TimeColumn({
           '--kona-area-lanes': areaLaneCount,
         } as CSSProperties
       }
+      data-kona-area-editable={onAreaChange || onAreaSelect ? '' : undefined}
       data-kona-period={item.key}
       data-kona-drop-day={day}
       data-weekend={column.weekend ? '' : undefined}
@@ -144,6 +160,16 @@ export function TimeColumn({
           <AreaBlock
             key={id}
             area={area}
+            day={day}
+            nextDay={nextDay}
+            timeHours={timeHours}
+            edges={timedResizeEdges(area, dayStart, dayEnd, timeHours)}
+            formatEventTime={formatEventTime}
+            preview={id === 'preview'}
+            hidden={id === sourceId}
+            onAreaPreview={onAreaPreview}
+            onAreaSelect={onAreaSelect}
+            onAreaChange={onAreaChange}
             renderArea={renderArea}
             renderAreaContextMenu={renderAreaContextMenu}
             description={`${area.title}, ${areaFormat.formatRange(area.startDateTime, area.endDateTime)}`}

@@ -24,11 +24,12 @@ export type DemoMenuTarget =
   | { kind: 'area'; area: KonaCalendarArea };
 
 interface CalendarMenuProps {
+  onEditArea?: (area: KonaCalendarArea) => void;
   onDeleteArea: (area: KonaCalendarArea) => void;
   onRespond: (event: KonaCalendarEvent, status: KonaCalendarResponseStatus) => void;
 }
 
-export function CalendarMenu({ onDeleteArea, onRespond }: CalendarMenuProps) {
+export function CalendarMenu({ onEditArea, onDeleteArea, onRespond }: CalendarMenuProps) {
   return (
     <MenuContent<DemoMenuTarget> className="demo-context-menu" aria-label="Calendar actions">
       {({ payload }) => {
@@ -36,9 +37,16 @@ export function CalendarMenu({ onDeleteArea, onRespond }: CalendarMenuProps) {
         if (payload.kind === 'area') {
           const { area } = payload;
           return (
-            <MenuItem value="delete-area" destructive onSelect={() => onDeleteArea(area)}>
-              Delete area
-            </MenuItem>
+            <>
+              {onEditArea && (
+                <MenuItem value="edit-area" onSelect={() => onEditArea(area)}>
+                  Edit area
+                </MenuItem>
+              )}
+              <MenuItem value="delete-area" destructive onSelect={() => onDeleteArea(area)}>
+                Delete area
+              </MenuItem>
+            </>
           );
         }
         const { deleteEvent, deleteSelectedEvents, deletionAction } = payload.actions;
