@@ -210,7 +210,7 @@
 
 @supports (animation-timeline: --kona-days) {
   [data-kona-split-scroll] .kona-scheduler__hours,
-  [data-kona-split-scroll] .kona-scheduler__hours-toggle {
+  [data-kona-split-scroll] .kona-scheduler__hours-panel {
     animation: kona-pin-hours linear both;
     animation-timeline: --kona-days;
   }
@@ -238,30 +238,38 @@
   to { background-color: transparent; }
 }
 
-.kona-scheduler .kona-scheduler__hours-toggle {
+.kona-scheduler__hours-panel {
   position: sticky;
   left: 0;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
   inline-size: 100cqi;
   min-block-size: 2rem;
-  padding: 0.375rem 0.75rem;
   border-block-end: 1px solid var(--kona-line);
   background: var(--kona-subtle);
   color: var(--kona-muted);
   font-size: 0.75rem;
+}
+
+.kona-scheduler__hours-panel[data-side='later'] {
+  border-block-start: 1px solid var(--kona-line);
+}
+
+.kona-scheduler .kona-scheduler__hours-toggle {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  background: transparent;
   text-align: start;
   cursor: pointer;
 }
 
 .kona-scheduler .kona-scheduler__hours-toggle:hover {
   background: var(--kona-hover);
-}
-
-.kona-scheduler__hours-toggle[data-side='later'] {
-  border-block-start: 1px solid var(--kona-line);
 }
 
 .kona-scheduler__hours-chevron {

@@ -14,6 +14,7 @@ const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 interface DayTimeGridProps extends Pick<
   KonaCalendarDaysViewProps,
   | 'timeFormat'
+  | 'renderHiddenHoursAction'
   | 'creationMode'
   | 'areas'
   | 'onAreaSelect'
@@ -81,6 +82,7 @@ export function DayTimeGrid({
   cards,
   days,
   displayedHours,
+  renderHiddenHoursAction,
   timeLabelDay,
   timeFormat,
   zoneClocks,
@@ -146,27 +148,29 @@ export function DayTimeGrid({
     </>
   );
 
-  function hoursToggle(side: 'earlier' | 'later', minute: number, expanded: boolean) {
+  function hoursPanel(side: 'earlier' | 'later', minute: number, expanded: boolean) {
     const time = clockFormat.format(Date.UTC(2000, 0, 1, 0, minute));
     const show = side === 'earlier' ? text.showHoursBefore : text.showHoursAfter;
     const hide = side === 'earlier' ? text.hideHoursBefore : text.hideHoursAfter;
     return (
-      <Button
-        className="kona-scheduler__hours-toggle"
-        data-side={side}
-        aria-controls={timeTrackId}
-        aria-expanded={expanded}
-        onClick={() => toggle(side)}
-      >
-        <span aria-hidden="true" className="kona-scheduler__hours-chevron" />
-        {expanded ? hide(time) : show(time)}
-      </Button>
+      <div className="kona-scheduler__hours-panel" data-side={side}>
+        <Button
+          className="kona-scheduler__hours-toggle"
+          aria-controls={timeTrackId}
+          aria-expanded={expanded}
+          onClick={() => toggle(side)}
+        >
+          <span aria-hidden="true" className="kona-scheduler__hours-chevron" />
+          {expanded ? hide(time) : show(time)}
+        </Button>
+        {renderHiddenHoursAction?.({ side, expanded })}
+      </div>
     );
   }
 
   return (
     <div className="kona-scheduler__time-grid">
-      {startMinute > 0 && hoursToggle('earlier', startMinute, earlier)}
+      {startMinute > 0 && hoursPanel('earlier', startMinute, earlier)}
       <div
         id={timeTrackId}
         className="kona-scheduler__time-track"
@@ -231,7 +235,7 @@ export function DayTimeGrid({
           />
         ))}
       </div>
-      {endMinute < minutesPerDay && hoursToggle('later', endMinute, later)}
+      {endMinute < minutesPerDay && hoursPanel('later', endMinute, later)}
     </div>
   );
 }

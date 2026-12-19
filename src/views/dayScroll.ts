@@ -18,7 +18,7 @@ export function bindDayScroll(days: HTMLElement) {
   if (!split || view?.CSS.supports('animation-timeline: --kona-days')) return;
 
   // Mirror the horizontal offset only on touch browsers without scroll timelines.
-  const labels = days.querySelectorAll<HTMLElement>('.kona-scheduler__hours, .kona-scheduler__hours-toggle');
+  const labels = days.querySelectorAll<HTMLElement>('.kona-scheduler__hours, .kona-scheduler__hours-panel');
   function pin() {
     const offset = days.scrollLeft;
     labels.forEach((element) => {

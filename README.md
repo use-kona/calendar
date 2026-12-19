@@ -112,7 +112,7 @@ Weeks follow `weekStartsOn` or the locale default. Each week belongs to the mont
 
 Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. A title that does not fit inside the visible part of its bar appears beside it. When a bar is entirely off screen, the title appears next to a chevron at the corresponding edge. Click either the title or the chevron to jump to the bar. Click an empty date to create a one-day event or drag across dates for a longer event. Moving and resizing bars works in whole days at every zoom level.
 
-View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
+View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `renderHiddenHoursAction`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
 Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
 
@@ -241,6 +241,17 @@ For Google invitations, pass the current attendee’s `responseStatus` on the ev
 Pass `areas` to `DailyView` to show named time ranges, such as work projects. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
 
 Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to `DailyView` to initially show 8:00 AM through 8:00 PM. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
+
+Use `renderHiddenHoursAction` to place any React content on the right of each hidden-hours panel. It receives `{ side, expanded }`, where `side` is `'earlier'` or `'later'`. The content sits beside the toggle, so clicking your control leaves the hours unchanged.
+
+```tsx
+<DailyView
+  visibleHours={{ startMinute: 480, endMinute: 1200 }}
+  renderHiddenHoursAction={() => (
+    <button type="button" onClick={openSettings}>Calendar settings</button>
+  )}
+/>
+```
 
 Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to `DailyView` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 

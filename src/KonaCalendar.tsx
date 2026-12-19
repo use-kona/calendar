@@ -147,6 +147,8 @@ export interface KonaCalendarDaysViewProps extends KonaCalendarViewProps {
   /** In area mode, enable moving and resizing saved areas. */
   onAreaChange?: (change: KonaCalendarAreaChange) => void;
   visibleHours?: KonaCalendarVisibleHours;
+  /** Content on the right of each hidden-hours panel, separate from the expand/collapse button. */
+  renderHiddenHoursAction?: (panel: { side: 'earlier' | 'later'; expanded: boolean }) => ReactNode;
   /** Additional IANA time zones to display alongside local time. */
   timeZones?: readonly KonaCalendarTimeZone[];
 }

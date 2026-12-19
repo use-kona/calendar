@@ -56,6 +56,7 @@ export type KonaCalendarDaysViewOptions = KonaCalendarViewOptions &
     | 'renderArea'
     | 'renderAreaContextMenu'
     | 'visibleHours'
+    | 'renderHiddenHoursAction'
     | 'timeZones'
   > & {
     /** Visible day preset. WorkWeek shows Monday through Friday. Defaults to Day. */

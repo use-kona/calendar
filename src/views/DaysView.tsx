@@ -211,6 +211,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
         </div>
         <DayTimeGrid
           displayedHours={displayedHours}
+          renderHiddenHoursAction={props.renderHiddenHoursAction}
           timeLabelDay={periods.dayAt(visible?.first ?? anchor)}
           zoneClocks={zoneClocks}
           days={dayEvents}

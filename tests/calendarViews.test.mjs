@@ -28,6 +28,25 @@ test('view declarations support fragments, explicit selection and first-view fal
   assert.doesNotMatch(renderCalendar('Day'), /data-view=/);
 });
 
+test('hidden hours actions render beside each available toggle', () => {
+  function renderDay(visibleHours) {
+    return renderCalendar(
+      'Day',
+      createElement(DailyView, {
+        visibleHours,
+        renderHiddenHoursAction: ({ side, expanded }) =>
+          createElement('button', null, `${side} ${expanded ? 'open' : 'closed'}`),
+      }),
+    );
+  }
+
+  const html = renderDay({ startMinute: 480, endMinute: 1200 });
+  assert.match(html, /<\/button><button>earlier closed<\/button>/);
+  assert.match(html, /<\/button><button>later closed<\/button>/);
+  assert.doesNotMatch(renderDay({ startMinute: 0, endMinute: 1200 }), /earlier closed/);
+  assert.doesNotMatch(renderDay(), /closed/);
+});
+
 test('Timeline is selectable with a daily default and a view-specific zoom', () => {
   assert.match(renderCalendar(undefined, createElement(TimelineView)), /data-zoom="days"/);
   for (const zoom of Object.values(KonaCalendarTimelineZoom)) {
