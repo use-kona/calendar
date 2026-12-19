@@ -103,14 +103,33 @@
   background-position-y: calc(var(--kona-hour-height) * var(--kona-hour-offset));
 }
 
-/* Keep the weekend fill below the track-wide highlight when hidden hours open. */
-.kona-scheduler__time-column[data-weekend]::before {
+/* Keep both fills behind the hour lines and the highlight for newly expanded hours. */
+.kona-scheduler__time-column[data-weekend]::before,
+.kona-scheduler__time-column::after {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: var(--kona-weekend, transparent);
   pointer-events: none;
   content: '';
+}
+
+.kona-scheduler__time-column[data-weekend]::before {
+  background-color: var(--kona-weekend, transparent);
+}
+
+/* Prepare the fill before dragging so Safari can switch days without repainting the grid. */
+.kona-scheduler__time-column::after {
+  background-color: var(--kona-selected);
+  opacity: 0;
+  will-change: opacity;
+}
+
+.kona-scheduler__time-column[data-kona-drop-over]::after {
+  opacity: 1;
+}
+
+.kona-scheduler__timed-events > [data-kona-move-preview] {
+  will-change: transform;
 }
 
 .kona-scheduler__area {

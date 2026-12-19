@@ -258,6 +258,6 @@
   opacity: 0.45;
 }
 
-.kona-scheduler [data-kona-drop-over] {
+.kona-scheduler [data-kona-drop-over]:not([data-kona-drop-surface='time']) {
   background-color: var(--kona-selected);
 }
