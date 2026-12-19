@@ -60,6 +60,50 @@ test('Timeline is selectable with a daily default and a view-specific zoom', () 
   );
 });
 
+test('timeline row markers describe the event and keep the original title and fallback dot', () => {
+  const dates = { startDate: '2026-12-09', endDate: '2026-12-10' };
+  const events = [
+    { ...dates, id: 'one', title: 'Release' },
+    { ...dates, id: 'two', title: 'Review' },
+  ];
+  const html = renderToString(
+    createElement(
+      KonaCalendar,
+      { view: 'Timeline', date: dates.startDate, events, onDateChange() {} },
+      createElement(TimelineView, {
+        getRowMarker: (event) =>
+          event.id === 'one' ? { icon: createElement('svg'), label: 'In progress' } : undefined,
+      }),
+    ),
+  );
+  assert.match(html, /aria-label="[^"]*Release[^"]*, In progress"/);
+  assert.match(html, /title="In progress"><svg/);
+  assert.match(html, /class="kona-scheduler__timeline-title">Release<\/span>/);
+  assert.match(html, /class="kona-scheduler__timeline-marker" aria-hidden="true"><\/span>/);
+});
+
+test('a timeline row keeps its marker, title link and detail separate from the date button', () => {
+  const event = { id: 'one', title: 'Release', startDate: '2026-12-09', endDate: '2026-12-10' };
+  const html = renderToString(
+    createElement(
+      KonaCalendar,
+      { view: 'Timeline', date: event.startDate, events: [event], onDateChange() {} },
+      createElement(TimelineView, {
+        getRowMarker: () => ({ control: createElement('button', null, 'Change status') }),
+        getRowLabel: ({ id, title }) => ({
+          title: createElement('a', { href: `/goals/${id}` }, title),
+          detail: createElement('span', null, '2/4'),
+        }),
+      }),
+    ),
+  );
+  assert.match(html, /<button>Change status<\/button><\/div>/);
+  assert.match(html, /class="kona-scheduler__timeline-title"><a href="\/goals\/one">Release<\/a>/);
+  assert.match(html, /<button[^>]+aria-label="Show Release on timeline"/);
+  assert.match(html, /<\/small><\/button><span>2\/4<\/span>/);
+  assert.doesNotMatch(html, /aria-hidden="true"><button>Change status/);
+});
+
 test('invalid view declarations are rejected before rendering', () => {
   assert.throws(
     () => renderCalendar('Day', createElement(DailyView), createElement(DailyView)),

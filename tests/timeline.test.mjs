@@ -21,8 +21,8 @@ test('one-day bars use exclusive ends at each zoom', () => {
   for (const [zoom, days] of [
     ['days', 1],
     ['weeks', 7],
-    ['quarters', 7],
     ['months', 31],
+    ['quarters', 92],
   ]) {
     const { position } = timelinePeriods(zoom, 1);
     const width = position('2027-01-01') - position('2026-12-31');
@@ -59,14 +59,14 @@ test('day groups follow the configured week boundary and number weeks across New
   assert.equal(monday.groupLabel('2027-01-04', 'en', true), 'W1');
 });
 
-test('quarter zoom groups weekly ticks by their starting month', () => {
+test('quarter columns follow calendar boundaries and group by year', () => {
   const periods = timelinePeriods('quarters', 0);
-  const dec = periods.indexOf('2027-01-01');
-  assert.deepEqual(periods.range(dec), { start: '2026-12-27', end: '2027-01-02' });
-  assert.equal(periods.groupStart(periods.range(dec).start), '2026-12-01');
-  assert.equal(periods.groupStart(periods.range(dec + 1).start), '2027-01-01');
-  assert.equal(periods.groupLabel('2027-01-01', 'en'), 'January 2027');
-  assert.ok(periods.width < timelinePeriods('weeks', 0).width);
+  const first = periods.indexOf('2028-02-29');
+  assert.deepEqual(periods.range(first - 1), { start: '2027-10-01', end: '2027-12-31' });
+  assert.deepEqual(periods.range(first), { start: '2028-01-01', end: '2028-03-31' });
+  assert.equal(periods.position('2028-02-29'), first + 59 / 91);
+  assert.equal(periods.groupStart('2027-10-01'), '2027-01-01');
+  assert.equal(periods.groupLabel('2028-01-01', 'en'), '2028');
 });
 
 test('month groups and quarter navigation use calendar boundaries', async () => {

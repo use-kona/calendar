@@ -1,6 +1,7 @@
 import { addDays } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import type { CSSProperties } from 'react';
+import type { TimelineRowLabel, TimelineRowMarker } from '../CalendarViews.js';
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import { EventBlock } from './EventBlock.js';
 import type { AllDayEventDates } from './eventDates.js';
@@ -26,19 +27,23 @@ export function projectTimelineRow(
 
 interface TimelineRowProps {
   row: ReturnType<typeof projectTimelineRow>;
+  marker?: TimelineRowMarker;
+  rowLabel?: TimelineRowLabel;
   cards: EventCards;
   label?: TimelineLabel;
   periods: ReturnType<typeof timelinePeriods>;
   viewport: ReturnType<typeof useDateVirtualizer>;
 }
 
-export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRowProps) {
+export function TimelineRow({ row, cards, periods, viewport, label, marker, rowLabel }: TimelineRowProps) {
   const text = useCalendarText();
   const { event, preview, resized, dates: labelDates } = row;
   const { cardProps, previewResize } = cards;
   const { locale, now, renderEvent } = cardProps;
   const { items, visible, size, reveal } = viewport;
   const direction = label === 'left' || label === 'right' ? label : undefined;
+  const action = text.showOnTimeline(event.title);
+  const dateRange = shortDateRange(labelDates.startDate, addDays(labelDates.endDate, -1), locale);
 
   function bar(occurrence: TimelineEvent, resizeDates?: AllDayEventDates) {
     const dates = resizeDates ?? occurrence;
@@ -96,14 +101,26 @@ export function TimelineRow({ row, cards, periods, viewport, label }: TimelineRo
       className="kona-scheduler__timeline-row"
       style={{ '--kona-event-accent': event.color } as CSSProperties}
     >
-      <Button
-        className="kona-scheduler__timeline-label"
-        aria-label={text.showOnTimeline(event.title)}
-        onClick={showEvent}
-      >
-        <span>{event.title}</span>
-        <small>{shortDateRange(labelDates.startDate, addDays(labelDates.endDate, -1), locale)}</small>
-      </Button>
+      <div className="kona-scheduler__timeline-label">
+        {marker && 'control' in marker ? (
+          <div className="kona-scheduler__timeline-control">{marker.control}</div>
+        ) : (
+          <span className="kona-scheduler__timeline-marker" aria-hidden="true" title={marker?.label}>
+            {marker?.icon}
+          </span>
+        )}
+        <span className="kona-scheduler__timeline-title">{rowLabel?.title ?? event.title}</span>
+        <div className="kona-scheduler__timeline-summary">
+          <Button
+            className="kona-scheduler__timeline-reveal"
+            aria-label={marker && 'label' in marker ? `${action}, ${marker.label}` : action}
+            onClick={showEvent}
+          >
+            <small title={dateRange}>{dateRange}</small>
+          </Button>
+          {rowLabel?.detail}
+        </div>
+      </div>
       <div className="kona-scheduler__timeline-bars" data-label={label}>
         {bar(event)}
         {preview && bar(preview)}

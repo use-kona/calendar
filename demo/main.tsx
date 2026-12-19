@@ -35,6 +35,7 @@ import {
   createDemoAreas,
   createOccurrences,
   eventColors,
+  projectGroup,
   weekStartsOn,
 } from './demoEvents.js';
 import { EventDetails } from './EventDetails.js';
@@ -86,6 +87,7 @@ function App() {
 
   const [settings, setSettings] = useState(readCalendarSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [groupByProject, setGroupByProject] = useState(false);
   const { timeFormat, timeZones } = settings;
   const clock = useMemo(() => createClockFormat(locale, timeFormat), [locale, timeFormat]);
   const calendarTimeZones = useMemo(
@@ -244,6 +246,18 @@ function App() {
         )}
         {view === KonaCalendarView.Timeline && (
           <label>
+            Group by{' '}
+            <select
+              value={groupByProject ? 'project' : 'none'}
+              onChange={(event) => setGroupByProject(event.target.value === 'project')}
+            >
+              <option value="none">None</option>
+              <option value="project">Project</option>
+            </select>
+          </label>
+        )}
+        {view === KonaCalendarView.Timeline && (
+          <label>
             Zoom{' '}
             <select
               value={zoom}
@@ -257,7 +271,7 @@ function App() {
               <option value="days">Days</option>
               <option value="weeks">Weeks</option>
               <option value="months">Months</option>
-              <option value="quarters">Quarter</option>
+              <option value="quarters">Quarters</option>
             </select>
           </label>
         )}
@@ -340,7 +354,11 @@ function App() {
               )}
             />
             <MonthlyView />
-            <TimelineView zoom={zoom} />
+            <TimelineView
+              zoom={zoom}
+              onZoomChange={setZoom}
+              getRowGroup={groupByProject ? projectGroup : undefined}
+            />
           </KonaCalendar>
 
           <CalendarMenu

@@ -57,7 +57,7 @@ export function useTimelineLabels(
     if (!element || origin === undefined) return;
 
     const columnWidth = size / periodCount;
-    const titles = element.querySelectorAll<HTMLElement>('.kona-scheduler__timeline-label > span');
+    const titles = element.querySelectorAll<HTMLElement>('.kona-scheduler__timeline-title');
     let widths: number[] = [];
 
     const update = () => {

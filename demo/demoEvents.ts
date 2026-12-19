@@ -9,6 +9,16 @@ import { dateAtMinute } from '../src/views/eventDates.js';
 
 export const weekStartsOn = 1;
 
+export function projectGroup({ id }: KonaCalendarEvent) {
+  if (['research', 'design-sprint', 'usability'].includes(id)) {
+    return { id: 'design', label: 'Product design' };
+  }
+  if (['launch', 'development', 'pilot', 'rollout'].includes(id)) {
+    return { id: 'release', label: 'Release' };
+  }
+  return { id: 'other', label: 'No project' };
+}
+
 export const eventColors = {
   blue: '#548af4',
   teal: '#159487',

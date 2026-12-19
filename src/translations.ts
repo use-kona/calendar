@@ -18,6 +18,11 @@ const english = {
   eventsFor: (date: string) => `Events for ${date}`,
 
   timeline: 'Timeline',
+  timelineZoom: 'Timeline zoom',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  zoomLevels: { days: 'Days', weeks: 'Weeks', months: 'Months', quarters: 'Quarters' },
+  quarterColumn: (quarter: number) => `Q${quarter}`,
   week: (week: number) => `W${week}`,
   quarter: (quarter: number, year: number) => `Q${quarter} ${year}`,
   showOnTimeline: (title: string) => `Show ${title} on timeline`,
@@ -76,6 +81,11 @@ const russian: KonaCalendarTranslations = {
   eventsFor: (date) => `События на ${date}`,
 
   timeline: 'Шкала времени',
+  timelineZoom: 'Масштаб таймлайна',
+  zoomIn: 'Приблизить',
+  zoomOut: 'Отдалить',
+  zoomLevels: { days: 'Дни', weeks: 'Недели', months: 'Месяцы', quarters: 'Кварталы' },
+  quarterColumn: (quarter) => `${quarter} кв.`,
   week: (week) => `Нед. ${week}`,
   quarter: (quarter, year) => `${quarter} кв. ${year}`,
   showOnTimeline: (title) => `Показать «${title}» на шкале времени`,

@@ -15,32 +15,50 @@ import { calendarTranslations } from '../translations.js';
 import { createDatePeriods } from './datePeriods.js';
 import type { AllDayEventDates } from './eventDates.js';
 
-const columnWidths = { days: 80, weeks: 154, months: 186, quarters: 76 };
+const columnWidths = { days: 80, weeks: 154, months: 186, quarters: 240 };
 
 function monthIndex(date: ISODate) {
   const { year, month } = dateParts(date)!;
   return (year - 1) * 12 + month - 1;
 }
 
-const months = {
-  firstIndex: 0,
-  lastIndex: monthIndex('9999-12-31'),
-  indexOf: monthIndex,
-  dayAt: (index: number) => addMonths('0001-01-01', index),
-};
+function monthPeriods(count: number) {
+  const indexOf = (date: ISODate) => Math.floor(monthIndex(date) / count);
+  return {
+    firstIndex: 0,
+    lastIndex: indexOf('9999-12-31'),
+    indexOf,
+    dayAt: (index: number) => addMonths('0001-01-01', index * count),
+  };
+}
+
+const months = monthPeriods(1);
+const quarters = monthPeriods(3);
+
+function columnPeriods(zoom: KonaCalendarTimelineZoom, weekStartsOn: number) {
+  if (zoom === 'quarters') return quarters;
+  if (zoom === 'months') return months;
+  return createDatePeriods(zoom === 'weeks' ? 'week' : 'day', weekStartsOn);
+}
 
 export function timelinePeriods(zoom: KonaCalendarTimelineZoom, weekStartsOn: number) {
-  const weekly = zoom === 'weeks' || zoom === 'quarters';
-  const periods = zoom === 'months' ? months : createDatePeriods(weekly ? 'week' : 'day', weekStartsOn);
-  const { firstIndex, lastIndex, indexOf, dayAt } = periods;
+  const { firstIndex, lastIndex, indexOf, dayAt } = columnPeriods(zoom, weekStartsOn);
 
   function range(index: number) {
     const start = dayAt(index);
-    const end = zoom === 'months' ? endOfMonth(start) : dayAt(index, weekly ? 6 : 0);
-    return { start, end };
+    switch (zoom) {
+      case 'days':
+        return { start, end: start };
+      case 'weeks':
+        return { start, end: addDays(start, 6) };
+      case 'months':
+        return { start, end: endOfMonth(start) };
+      case 'quarters':
+        return { start, end: endOfMonth(addMonths(start, 2)) };
+    }
   }
 
-  // Every column has equal width. Days occupy their actual fraction of that week or month.
+  // Every column has equal width. Days occupy their actual fraction of the period.
   function position(date: ISODate) {
     const index = indexOf(date);
     if (zoom === 'days') return index;
@@ -50,12 +68,14 @@ export function timelinePeriods(zoom: KonaCalendarTimelineZoom, weekStartsOn: nu
 
   function groupStart(day: ISODate) {
     if (zoom === 'days') return startOfWeek(day, weekStartsOn);
+    if (zoom === 'quarters') return `${day.slice(0, 4)}-01-01`;
     return zoom === 'months' ? quarterStart(day) : months.dayAt(monthIndex(day));
   }
 
   function groupLabel(start: ISODate, locale?: string, compact = false, text = calendarTranslations(locale)) {
     if (zoom === 'months') return quarterLabel(start, text);
-    if (weekly) {
+    if (zoom === 'quarters') return formatDate(start, locale, { year: 'numeric' });
+    if (zoom === 'weeks') {
       return formatDate(start, locale, compact ? { month: 'short' } : { month: 'long', year: 'numeric' });
     }
 
@@ -95,8 +115,7 @@ export function shortDateRange(start: ISODate, end: ISODate, locale?: string) {
 }
 
 export function quarterStart(day: ISODate) {
-  const month = monthIndex(day);
-  return months.dayAt(month - (month % 3));
+  return quarters.dayAt(quarters.indexOf(day));
 }
 
 export function quarterLabel(day: ISODate, text = calendarTranslations()) {

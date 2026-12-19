@@ -2,6 +2,7 @@ import { Children, Fragment, isValidElement } from 'react';
 import type { ReactNode } from 'react';
 import type {
   KonaCalendarDaysViewProps,
+  KonaCalendarEvent,
   KonaCalendarProps,
   KonaCalendarView,
   KonaCalendarViewProps,
@@ -73,9 +74,21 @@ export function MonthlyView(_props: KonaCalendarViewOptions) {
   return null;
 }
 
+export type TimelineRowMarker = { icon: ReactNode; label: string } | { control: ReactNode };
+export type TimelineRowLabel = { title: ReactNode; detail?: ReactNode };
+export type TimelineRowGroup = { id: string; label: ReactNode };
+
 export type KonaCalendarTimelineViewOptions = KonaCalendarViewOptions & {
-  /** Timeline zoom level. Defaults to days. */
+  /** Control the zoom level. Omit for local zoom starting at days. */
   zoom?: KonaCalendarTimelineZoom;
+  /** Receive slider changes. A controlled zoom without this callback stays fixed. */
+  onZoomChange?: (zoom: KonaCalendarTimelineZoom) => void;
+  /** Replace the color dot with a labeled icon or an independently focusable control. */
+  getRowMarker?: (event: KonaCalendarEvent) => TimelineRowMarker | undefined;
+  /** Supply a custom title (such as a link) and optional detail beside the date range. */
+  getRowLabel?: (event: KonaCalendarEvent) => TimelineRowLabel | undefined;
+  /** Group rows by stable ID. Rows without a group appear first, without a header. */
+  getRowGroup?: (event: KonaCalendarEvent) => TimelineRowGroup | undefined;
 };
 
 /** Declares an all-day timeline with one row per event. */

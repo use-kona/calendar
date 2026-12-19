@@ -1,3 +1,96 @@
+.kona-scheduler[data-view='Timeline'] {
+  position: relative;
+}
+
+.kona-scheduler__timeline-zoom {
+  position: absolute;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem;
+  border: 1px solid var(--kona-menu-line);
+  border-radius: 0.625rem;
+  background: var(--kona-menu);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
+  direction: ltr;
+}
+
+.kona-scheduler__timeline-zoom button {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4375rem;
+  color: var(--kona-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kona-scheduler__timeline-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.kona-scheduler__timeline-zoom button:enabled:hover {
+  background: var(--kona-hover);
+}
+
+.kona-scheduler__timeline-zoom input {
+  appearance: none;
+  width: 6rem;
+  height: 1.875rem;
+  margin: 0;
+  background: linear-gradient(to right, var(--kona-accent) var(--kona-zoom-fill), var(--kona-line) 0)
+    center / 100% 0.25rem no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.kona-scheduler__timeline-zoom input::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--kona-accent);
+}
+
+.kona-scheduler__timeline-zoom input::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kona-accent);
+}
+
+.kona-scheduler__timeline-zoom span {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 0.375rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  background: var(--kona-text);
+  color: var(--kona-surface);
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.kona-scheduler__timeline-zoom input:is(:hover, :focus-visible, :active) + span {
+  display: block;
+}
+
+/* Leave room to scroll the last bar clear of the floating zoom control. */
+.kona-scheduler__timeline:has(+ .kona-scheduler__timeline-zoom) {
+  --kona-zoom-space: 3.5rem;
+  scroll-padding-bottom: var(--kona-zoom-space);
+}
+
 .kona-scheduler__timeline {
   --kona-timeline-header: 4.25rem;
   overflow-y: auto;
@@ -14,7 +107,9 @@
 .kona-scheduler__timeline-grid::after {
   position: sticky;
   left: 0;
+  z-index: 1;
   flex: 1;
+  min-block-size: var(--kona-zoom-space, 0);
   inline-size: var(--kona-time-gutter);
   background: var(--kona-surface);
   box-shadow: inset -1px 0 var(--kona-line);
@@ -24,7 +119,7 @@
 .kona-scheduler__timeline-header {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   block-size: var(--kona-timeline-header);
   background: var(--kona-surface);
   box-shadow: inset 0 -1px var(--kona-line);
@@ -36,7 +131,7 @@
 .kona-scheduler .kona-scheduler__timeline-label {
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   box-sizing: border-box;
   inline-size: var(--kona-time-gutter);
   block-size: 100%;
@@ -87,7 +182,7 @@
 }
 
 .kona-scheduler .kona-scheduler__timeline-heading:hover,
-.kona-scheduler .kona-scheduler__timeline-label:hover {
+.kona-scheduler .kona-scheduler__timeline-label:has(.kona-scheduler__timeline-reveal:hover) {
   background-color: var(--kona-hover);
 }
 
@@ -95,7 +190,16 @@
   position: absolute;
   inset-block: var(--kona-timeline-header) 0;
   display: flex;
-  box-shadow: inset -1px 0 var(--kona-line);
+}
+
+/* Keep the period boundary above weekend fills and drop previews. */
+.kona-scheduler__timeline-column::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 1px;
+  background: var(--kona-line);
+  pointer-events: none;
 }
 
 .kona-scheduler__timeline-column > div {
@@ -107,12 +211,72 @@
 }
 
 .kona-scheduler__timeline-column [data-today] {
+  position: relative;
   background: color-mix(in srgb, var(--kona-now-color) 5%, transparent);
-  box-shadow: inset 1px 0 var(--kona-now-color);
+}
+
+/* Paint above the row dividers, before the bars in the same layer. */
+.kona-scheduler__timeline-column [data-today]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 1px;
+  background: var(--kona-now-color);
+  pointer-events: none;
 }
 
 .kona-scheduler__timeline-column [data-kona-create-preview] {
   background: var(--kona-event-fill);
+}
+
+.kona-scheduler__timeline-section {
+  position: relative;
+  background: color-mix(in srgb, var(--kona-text) 4%, transparent);
+  box-shadow: inset 0 -1px var(--kona-line);
+  pointer-events: none;
+}
+
+.kona-scheduler .kona-scheduler__timeline-toggle {
+  position: sticky;
+  left: 0;
+  /* The date grid's scroll padding would pan the timeline when this pinned button gets focus. */
+  scroll-margin-inline-start: calc(0px - var(--kona-time-gutter));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.375rem;
+  inline-size: var(--kona-time-gutter);
+  block-size: 2.25rem;
+  padding: 0 0.875rem 0 0.625rem;
+  background: var(--kona-subtle);
+  box-shadow: inset -1px -1px var(--kona-line);
+  text-align: start;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.kona-scheduler__timeline-toggle:hover {
+  background: var(--kona-hover);
+}
+
+.kona-scheduler__timeline-toggle[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+
+.kona-scheduler__timeline-toggle > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kona-scheduler__timeline-toggle > small {
+  color: var(--kona-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .kona-scheduler__timeline-row {
@@ -126,43 +290,80 @@
 .kona-scheduler .kona-scheduler__timeline-label {
   grid-area: 1 / 1;
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
-  gap: 0.125rem;
-  padding-inline-start: 1.75rem;
+  gap: 0.125rem 0.5rem;
+  padding-inline-start: 0.75rem;
   font-size: 0.8125rem;
+}
+
+.kona-scheduler__timeline-summary {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  color: var(--kona-muted);
+  font-size: 0.75rem;
+}
+
+.kona-scheduler__timeline-summary:has(> :nth-child(2)) {
+  grid-column: 1 / -1;
+}
+
+.kona-scheduler .kona-scheduler__timeline-reveal {
+  min-width: 0;
+  padding: 0;
+  background: transparent;
   text-align: start;
 }
 
-.kona-scheduler__timeline-label::before {
+/* Extend the reveal button across the gutter, underneath any separate control. */
+.kona-scheduler__timeline-reveal::after {
+  content: '';
   position: absolute;
-  top: 1.125rem;
-  left: 0.75rem;
+  inset: 0;
+}
+
+.kona-scheduler__timeline-control,
+.kona-scheduler__timeline-title:has(> *),
+.kona-scheduler__timeline-summary > :not(.kona-scheduler__timeline-reveal) {
+  z-index: 1;
+}
+
+.kona-scheduler__timeline-control,
+.kona-scheduler__timeline-marker {
+  display: flex;
+  align-self: center;
+}
+
+.kona-scheduler__timeline-marker:empty {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: var(--kona-event-accent);
-  content: '';
 }
 
-.kona-scheduler__timeline-label span,
+.kona-scheduler__timeline-title,
 .kona-scheduler__timeline-label small {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.kona-scheduler__timeline-label > span {
-  width: fit-content;
+.kona-scheduler__timeline-title {
+  justify-self: start;
   max-width: 100%;
 }
 
 .kona-scheduler__timeline-label small {
-  color: var(--kona-muted);
-  font-size: 0.75rem;
+  display: block;
+  font-size: inherit;
 }
 
 .kona-scheduler__timeline-bars {
   position: absolute;
+  z-index: 1;
   inset: 0 0 0 var(--kona-time-gutter);
 }
 
@@ -219,6 +420,7 @@
 
 .kona-scheduler__timeline-shortcut {
   position: sticky;
+  z-index: 1;
   left: var(--kona-time-gutter);
   display: flex;
   align-items: center;

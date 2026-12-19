@@ -1,5 +1,6 @@
 import {
   addDays,
+  dateParts,
   daysBetween,
   firstDayOfWeek,
   formatDate,
@@ -8,21 +9,33 @@ import {
   weekday,
 } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useMemo, useState, type CSSProperties } from 'react';
-import type { KonaCalendarTimelineZoom } from '../CalendarViews.js';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import type { KonaCalendarTimelineViewOptions, KonaCalendarTimelineZoom } from '../CalendarViews.js';
 import type { KonaCalendarViewProps, KonaCalendarVisibleRange } from '../KonaCalendar.js';
 import { DateSnapTrack } from './DateSnapTrack.js';
-import { timelineEvents, timelinePeriods, shortDateRange } from './timelinePeriods.js';
+import { TimelineGroupHeader, useTimelineGroups } from './TimelineGroups.js';
+import { timelinePeriods, shortDateRange } from './timelinePeriods.js';
 import { TimelineRow, projectTimelineRow } from './TimelineRow.js';
+import { TimelineZoom } from './TimelineZoom.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
 import { useTimelineLabels } from './useTimelineLabels.js';
 import { useCalendarText } from '../translations.js';
 
-type TimelineProps = KonaCalendarViewProps & { zoom: KonaCalendarTimelineZoom };
+type TimelineProps = KonaCalendarViewProps &
+  Pick<
+    KonaCalendarTimelineViewOptions,
+    'zoom' | 'onZoomChange' | 'getRowMarker' | 'getRowLabel' | 'getRowGroup'
+  >;
 
-function columnLabel(zoom: KonaCalendarTimelineZoom, start: string, end: string, locale?: string) {
+function columnLabel(
+  zoom: KonaCalendarTimelineZoom,
+  start: string,
+  end: string,
+  text: ReturnType<typeof useCalendarText>,
+  locale?: string,
+) {
   switch (zoom) {
     case 'days':
       return (
@@ -33,42 +46,70 @@ function columnLabel(zoom: KonaCalendarTimelineZoom, start: string, end: string,
     case 'months':
       return formatDate(start, locale, { month: 'long' });
     case 'quarters':
-      return formatDate(start, locale, { month: 'short', day: 'numeric' });
+      return text.quarterColumn(Math.ceil(dateParts(start)!.month / 3));
   }
 }
 
 const gutter = 168;
 const maxVisibleColumns = 24;
-const weeksPerQuarter = 13;
 const fullGroupLabelWidth = 140;
 
 export function Timeline(props: TimelineProps) {
-  const { date, zoom, onVisibleRangeChange } = props;
+  const { date, onZoomChange, onVisibleRangeChange } = props;
+  const [localZoom, setLocalZoom] = useState<KonaCalendarTimelineZoom>('days');
+  const [previewZoom, setPreviewZoom] = useState<KonaCalendarTimelineZoom>();
+  const zoom = previewZoom ?? props.zoom ?? localZoom;
+  const scrollTop = useRef(0);
   const [navigation, setNavigation] = useState({ date, zoom, anchor: date });
   const [range, setRange] = useState<KonaCalendarVisibleRange>();
+  const rowGroups = useTimelineGroups(props.events, props.getRowGroup);
 
-  // Rebuild the column window at the scrolled date when the selection is off screen.
-  if (date !== navigation.date || zoom !== navigation.zoom) {
-    const offscreen = range && (date < range.start || date > range.end);
-    const anchor = date === navigation.date && offscreen ? range.start : date;
-    setNavigation({ date, zoom, anchor });
+  function changeZoom(next: KonaCalendarTimelineZoom) {
+    setPreviewZoom(undefined);
+    if (next === (props.zoom ?? localZoom)) return;
+    if (props.zoom === undefined) setLocalZoom(next);
+    onZoomChange?.(next);
+  }
+
+  if (date !== navigation.date) {
+    setNavigation({ date, zoom, anchor: date });
+  } else if (zoom !== navigation.zoom) {
+    // Keep the exact day across zoom steps, even when its column starts earlier.
+    const { anchor } = navigation;
+    const offscreen = range && (anchor < range.start || anchor > range.end);
+    setNavigation({ date, zoom, anchor: offscreen ? range.start : anchor });
   }
 
   return (
-    <TimelineGrid
-      key={zoom}
-      {...props}
-      anchorDate={navigation.anchor}
-      onVisibleRangeChange={(next) => {
-        setRange(next);
-        onVisibleRangeChange?.(next);
-      }}
-    />
+    <>
+      <TimelineGrid
+        key={zoom}
+        {...props}
+        zoom={zoom}
+        scrollTop={scrollTop}
+        rowGroups={rowGroups}
+        anchorDate={navigation.anchor}
+        onVisibleRangeChange={(next) => {
+          setRange(next);
+          onVisibleRangeChange?.(next);
+        }}
+      />
+      {(props.zoom === undefined || onZoomChange) && (
+        <TimelineZoom zoom={zoom} onPreview={setPreviewZoom} onChange={changeZoom} />
+      )}
+    </>
   );
 }
 
-function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
-  const { date, zoom, weekStartsOn, locale, events, eventDraft, onDateChange, onVisibleRangeChange } = props;
+interface TimelineGridProps extends TimelineProps {
+  zoom: KonaCalendarTimelineZoom;
+  scrollTop: RefObject<number>;
+  anchorDate: string;
+  rowGroups: ReturnType<typeof useTimelineGroups>;
+}
+
+function TimelineGrid(props: TimelineGridProps) {
+  const { date, zoom, weekStartsOn, locale, eventDraft, onDateChange, onVisibleRangeChange } = props;
   const text = useCalendarText();
   const firstWeekday = weekStartsOn ?? firstDayOfWeek(locale);
   const periods = useMemo(() => timelinePeriods(zoom, firstWeekday), [zoom, firstWeekday]);
@@ -79,24 +120,35 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
     firstIndex: periods.firstIndex,
     lastIndex: periods.lastIndex,
     minSize: periods.width,
-    visibleCount: zoom === 'quarters' ? weeksPerQuarter : maxVisibleColumns,
+    visibleCount: maxVisibleColumns,
     horizontal: true,
     inset: gutter,
   });
   const { items, visible, size, scroller, preservePosition } = viewport;
+  const { scrollTop } = props;
+  // Changing the time scale replaces the date grid, but the same rows should stay in view.
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    element.scrollTop = scrollTop.current;
+    return () => {
+      scrollTop.current = element.scrollTop;
+    };
+  }, [scroller, scrollTop]);
+
   const visibleStart = periods.range(visible?.first ?? anchor).start;
   const visibleEnd = periods.range(visible?.last ?? anchor).end;
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
 
-  const cards = useEventCards(props);
+  const { visibleEvents, items: rowItems, toggleGroup } = props.rowGroups;
+  const cards = useEventCards(props.getRowGroup ? { ...props, events: visibleEvents } : props);
   const {
     resizePreview,
     cardProps: { move },
   } = cards;
-  const allDay = useMemo(() => timelineEvents(events), [events]);
   const rows = useMemo(
-    () => allDay.map((event) => projectTimelineRow(event, move.preview, resizePreview)),
-    [allDay, move.preview, resizePreview],
+    () => visibleEvents.map((event) => projectTimelineRow(event, move.preview, resizePreview)),
+    [visibleEvents, move.preview, resizePreview],
   );
   const labels = useTimelineLabels(rows, periods, viewport, gutter);
   const { selection, onPointerDown } = useRangeCreation(props);
@@ -159,7 +211,7 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
                 onDateChange(start);
               }}
             >
-              {columnLabel(zoom, start, end, locale)}
+              {columnLabel(zoom, start, end, text, locale)}
             </Button>
           ))}
         </div>
@@ -183,16 +235,31 @@ function TimelineGrid(props: TimelineProps & { anchorDate: string }) {
             })}
           </div>
         ))}
-        {rows.map((row, index) => (
-          <TimelineRow
-            key={row.event.id}
-            row={row}
-            cards={cards}
-            periods={periods}
-            viewport={viewport}
-            label={labels[index]}
-          />
-        ))}
+        {rowItems.map((item) => {
+          if ('group' in item) {
+            return (
+              <TimelineGroupHeader
+                key={`group:${item.group.id}`}
+                {...item}
+                onToggle={() => toggleGroup(item.group.id)}
+              />
+            );
+          }
+
+          const row = rows[item.rowIndex];
+          return (
+            <TimelineRow
+              key={`event:${row.event.id}`}
+              row={row}
+              marker={props.getRowMarker?.(row.event)}
+              rowLabel={props.getRowLabel?.(row.event)}
+              cards={cards}
+              periods={periods}
+              viewport={viewport}
+              label={labels[item.rowIndex]}
+            />
+          );
+        })}
       </div>
     </div>
   );

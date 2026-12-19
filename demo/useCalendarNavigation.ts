@@ -7,7 +7,7 @@ import {
   type KonaCalendarVisibleRange,
 } from '../src/bundle.js';
 import { dailyViewDaysCount } from '../src/CalendarViews.js';
-import { quarterLabel, quarterStart } from '../src/views/timelinePeriods.js';
+import { quarterStart } from '../src/views/timelinePeriods.js';
 import { weekStartsOn } from './demoEvents.js';
 
 function headingFor(view: KonaCalendarView, date: string, locale: string, daysCount: KonaCalendarDaysCount) {
@@ -35,11 +35,8 @@ export function useCalendarNavigation(locale: string) {
     view === KonaCalendarView.Month && currentRange
       ? addDays(currentRange.start, 6)
       : (currentRange?.start ?? date);
-  const quarter = view === KonaCalendarView.Timeline && zoom === 'quarters';
-  const quarterDate = currentRange ? addDays(currentRange.start, 6) : date;
-  const heading = quarter
-    ? quarterLabel(quarterDate)
-    : currentRange && view !== KonaCalendarView.Month
+  const heading =
+    currentRange && view !== KonaCalendarView.Month
       ? formatDateRange(currentRange.start, currentRange.end, locale)
       : headingFor(view, visibleDate, locale, daysCount);
   const updateVisibleRange = useCallback(
@@ -55,11 +52,11 @@ export function useCalendarNavigation(locale: string) {
   }
 
   function navigate(direction: -1 | 1) {
-    if (quarter) {
-      jumpToDate(addMonths(quarterStart(quarterDate), direction * 3));
-      return;
-    }
     if (view === KonaCalendarView.Timeline) {
+      if (zoom === 'quarters') {
+        jumpToDate(addMonths(quarterStart(visibleDate), direction * 3));
+        return;
+      }
       const next =
         zoom === 'months'
           ? addMonths(visibleDate, direction)

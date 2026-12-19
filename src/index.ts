@@ -22,6 +22,7 @@ export type {
   KonaCalendarViewOptions,
   KonaCalendarDaysViewOptions,
   KonaCalendarTimelineViewOptions,
+  TimelineRowGroup,
 } from './CalendarViews.js';
 export type {
   KonaCalendarArea,

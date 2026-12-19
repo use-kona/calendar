@@ -213,7 +213,11 @@ export function KonaCalendar(props: KonaCalendarProps) {
   const {
     renderEventContextMenu = parentEventMenu,
     daysCount = KonaCalendarDaysCount.Day,
-    zoom = 'days',
+    zoom,
+    onZoomChange,
+    getRowMarker,
+    getRowLabel,
+    getRowGroup,
     ...options
   } = active?.props ?? {};
   const viewProps = { ...sharedProps, ...options };
@@ -286,7 +290,16 @@ export function KonaCalendar(props: KonaCalendarProps) {
           <RecurrencePreviewContext.Provider value={deletion.preview ?? editPreview}>
             {view === KonaCalendarView.Day && <DaysView {...sharedViewProps} daysCount={daysCount} />}
             {view === KonaCalendarView.Month && <MonthView {...sharedViewProps} />}
-            {view === KonaCalendarView.Timeline && <Timeline {...sharedViewProps} zoom={zoom} />}
+            {view === KonaCalendarView.Timeline && (
+              <Timeline
+                {...sharedViewProps}
+                zoom={zoom}
+                onZoomChange={onZoomChange}
+                getRowMarker={getRowMarker}
+                getRowLabel={getRowLabel}
+                getRowGroup={getRowGroup}
+              />
+            )}
           </RecurrencePreviewContext.Provider>
         </ExternalDropPreviewContext.Provider>
         {scopePicker && <RecurrenceScopePicker key={scopePicker.event.id} {...scopePicker} />}

@@ -106,17 +106,37 @@ For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two
 | `"days"` (default) | `Days` | Week number and dates | Days |
 | `"weeks"` | `Weeks` | Month | Week ranges |
 | `"months"` | `Months` | Calendar quarter | Months |
-| `"quarters"` | `Quarters` | Month | Week start dates, up to 13 weeks across |
+| `"quarters"` | `Quarters` | Year | Calendar quarters |
 
-Weeks follow `weekStartsOn` or the locale default. Each week belongs to the month of its first day. Days within a month column are sized to the length of that month. In the demo, the previous and next buttons move by a calendar quarter at Quarter zoom.
+Weeks follow `weekStartsOn` or the locale default. Each week belongs to the month of its first day. Days within month and quarter columns are sized to the actual length of that period.
+
+The bottom-right slider zooms from quarters to months, weeks and days. It also supports the minus and plus buttons and arrow keys. Omit `zoom` for local state, or pass `<TimelineView zoom={zoom} onZoomChange={setZoom} />` to synchronize it with your own controls. Dragging previews each level and reports the final choice on release. Supplying `zoom` alone keeps the scale fixed and hides the slider.
 
 Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. A title that does not fit inside the visible part of its bar appears beside it. When a bar is entirely off screen, the title appears next to a chevron at the corresponding edge. Click either the title or the chevron to jump to the bar. Click an empty date to create a one-day event or drag across dates for a longer event. Moving and resizing bars works in whole days at every zoom level.
 
-View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `renderHiddenHoursAction`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
+View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `renderHiddenHoursAction`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. `TimelineView` also accepts `zoom` and `getRowMarker(event)`. Return `{ icon, label }` to replace the color dot beside a row title with a non-interactive icon. The label appears on hover and in the row button’s accessible name. Return `{ control }` for a separately focusable action beside the title. Give the control its own accessible name. Return `undefined` to keep the dot. Use `getRowLabel(event)` to return a custom `title` such as a link and an optional `detail` beside the dates. The date range still reveals the event on the timeline. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
 Declare view components directly or inside fragments and arrays. Conditional children are supported; removing the active view falls back to the first remaining view, and an empty list renders no view. Declare each view at most once. These children configure the calendar and are not standalone views.
 
 Children are the only way to enable views; without a view child, the calendar displays no view. The child option types are exported as `KonaCalendarViewOptions`, `KonaCalendarDaysViewOptions`, and `KonaCalendarTimelineViewOptions`.
+
+### Grouping timeline rows
+
+Pass `getRowGroup(event)` to show collapsible sections with row counts. The callback returns a `TimelineRowGroup` with a stable string `id` and a non-interactive React `label`. For example, the host can look up a project by event ID.
+
+```tsx
+<TimelineView
+  zoom="weeks"
+  getRowGroup={({ id }) => {
+    const project = projectByEventId.get(id);
+    return project
+      ? { id: project.id, label: project.title }
+      : { id: 'unassigned', label: 'No project' };
+  }}
+/>
+```
+
+Groups appear in order of their earliest event, with rows ordered by start date inside each group. Return `undefined` for rows that should appear before the groups without a header. Groups start expanded and keep their state across zoom changes while the timeline stays mounted. Moving a bar edits its dates. The host determines group membership.
 
 ### Event details on click
 
