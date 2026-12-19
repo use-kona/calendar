@@ -1,6 +1,6 @@
 import { stackSpans, type VirtualItem } from '@ui-sdk/core';
 import { todayDate } from '@ui-sdk/core/date';
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import type {
   KonaCalendarArea,
   KonaCalendarDaysViewProps,
@@ -8,7 +8,7 @@ import type {
   KonaCalendarVisibleHours,
 } from '../KonaCalendar.js';
 import { AreaBlock } from './AreaBlock.js';
-import { EventBlock } from './EventBlock.js';
+import { EventBlock, type EventBlockProps } from './EventBlock.js';
 import {
   dateAtMinute,
   minutesPerDay,
@@ -18,7 +18,8 @@ import {
 } from './eventDates.js';
 import { timedResizeEdges } from './eventResize.js';
 import { clipTimeSpan, timeSpanPosition } from './timeGrid.js';
-import type { EventCards } from './useEventCards.js';
+import type { DayEventCards } from './useEventCards.js';
+import { useTrackMove } from './useEventMovePreview.js';
 
 export interface DayColumn {
   weekend: boolean;
@@ -35,7 +36,7 @@ interface TimeColumnProps extends Pick<
   'areas' | 'onAreaSelect' | 'onAreaChange' | 'renderArea' | 'renderAreaContextMenu' | 'creationMode'
 > {
   column: DayColumn;
-  cardProps: EventCards['cardProps'];
+  cards: DayEventCards;
   timeHours: KonaCalendarVisibleHours;
   allDayIndex: (day: string) => number;
   markerTop?: string;
@@ -49,7 +50,7 @@ const emptyAreas: readonly KonaCalendarArea[] = [];
 
 export function TimeColumn({
   column,
-  cardProps,
+  cards,
   timeHours,
   allDayIndex,
   markerTop,
@@ -64,8 +65,8 @@ export function TimeColumn({
   renderAreaContextMenu,
   creationMode,
 }: TimeColumnProps) {
-  const { day, events, item, tabbable, nextDay, left } = column;
-  const { move, formatEventTime } = cardProps;
+  const { day, item, tabbable, nextDay, left } = column;
+  const { formatEventTime } = cards.cardProps;
   const today = todayDate();
   const dayStart = dateAtMinute(day);
   const dayEnd = dateAtMinute(day, minutesPerDay);
@@ -79,12 +80,6 @@ export function TimeColumn({
   }
 
   const draftSpan = timedDraft && visibleSpan(timedDraft);
-
-  const spans = events.flatMap((event) => {
-    const span = 'startDateTime' in event && visibleSpan(event);
-    return span ? [{ id: move.keyFor(event), track: day, ...span, event }] : [];
-  });
-  const lanes = stackSpans(move.preview ? spans.filter(({ event }) => !move.isMoving(event)) : spans);
 
   const onAreaChange = creationMode === 'area' ? changeArea : undefined;
   const onAreaSelect = creationMode === 'area' ? selectArea : undefined;
@@ -184,28 +179,61 @@ export function TimeColumn({
             {formatEventTime(timedDraft)}
           </div>
         )}
-        {spans.map(({ event, id }) => {
-          const { lane, lanes: count } = lanes.get(id) ?? { lane: 0, lanes: 1 };
-          const style = {
-            '--kona-event-start': `${(lane * 100) / count}%`,
-            '--kona-event-width': `${100 / count}%`,
-          } as CSSProperties;
-          return (
-            <EventBlock
-              {...cardProps}
-              key={id}
-              event={event}
-              day={day}
-              surface="time"
-              allDayIndex={allDayIndex}
-              timeHours={timeHours}
-              style={style}
-              nextDay={nextDay}
-              tabbable={tabbable}
-            />
-          );
-        })}
+        <TimedEvents
+          column={column}
+          cards={cards}
+          timeHours={timeHours}
+          allDayIndex={allDayIndex}
+          visibleSpan={visibleSpan}
+        />
       </div>
     </div>
   );
 }
+
+type TimedEventsProps = Pick<TimeColumnProps, 'column' | 'cards' | 'timeHours' | 'allDayIndex'> & {
+  visibleSpan: (dates: TimedEventDates) => { start: number; end: number } | undefined;
+};
+
+function TimedEvents({ column, cards, timeHours, allDayIndex, visibleSpan }: TimedEventsProps) {
+  const { day, events, nextDay, tabbable } = column;
+  const { moves, cardProps, layout } = cards;
+  const move = useTrackMove(moves, (event) => 'startDateTime' in event && !!visibleSpan(event));
+  const layoutEvents = layout(events, move.preview);
+  const spans = layoutEvents.flatMap((event) => {
+    const span = 'startDateTime' in event && visibleSpan(event);
+    return span ? [{ id: move.keyFor(event), track: day, ...span, event }] : [];
+  });
+  const lanes = stackSpans(move.hasPreview ? spans.filter(({ event }) => !move.isMoving(event)) : spans);
+
+  return spans.map(({ event, id }) => (
+    <TimedEvent
+      {...cardProps}
+      key={id}
+      event={event}
+      moving={move.isMoving(event)}
+      movePreview={move.isPreview(event)}
+      day={day}
+      surface="time"
+      allDayIndex={allDayIndex}
+      timeHours={timeHours}
+      lane={lanes.get(id)?.lane ?? 0}
+      count={lanes.get(id)?.lanes ?? 1}
+      nextDay={nextDay}
+      tabbable={tabbable}
+    />
+  ));
+}
+
+// Only a changed lane or width should invalidate a neighboring event during a drag.
+const TimedEvent = memo(function TimedEvent({
+  lane,
+  count,
+  ...props
+}: EventBlockProps & { lane: number; count: number }) {
+  const style = {
+    '--kona-event-start': `${(lane * 100) / count}%`,
+    '--kona-event-width': `${100 / count}%`,
+  } as CSSProperties;
+  return <EventBlock {...props} style={style} />;
+});

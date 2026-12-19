@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { canChangeEvents } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,
@@ -8,9 +8,23 @@ import type {
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
 import { createClockFormat, createDurationFormat, createEventTimeFormat } from './timeDisplay.js';
 import { useCurrentMinute } from './useCurrentMinute.js';
-import { useEventMovePreview } from './useEventMovePreview.js';
+import { createEventMoves, createTrackLayout } from './useEventMovePreview.js';
 
-export function useEventCards({
+// Month and Timeline lay out the entire view together. Daily tracks subscribe independently.
+export function useEventCards(props: KonaCalendarViewProps) {
+  const cards = useCardState(props);
+  const { moves } = cards;
+  const move = useSyncExternalStore(moves.subscribe, moves.getSnapshot, moves.getSnapshot);
+  return { ...cards, cardProps: { ...cards.cardProps, move } };
+}
+
+export function useDayEventCards(props: KonaCalendarViewProps) {
+  const cards = useCardState(props);
+  const layout = useMemo(() => createTrackLayout(props.events), [props.events]);
+  return { ...cards, layout };
+}
+
+function useCardState({
   events,
   locale,
   timeFormat,
@@ -27,7 +41,7 @@ export function useEventCards({
   const formatDuration = useMemo(() => createDurationFormat(locale), [locale]);
   const formatEventTime = createEventTimeFormat(clock, formatDuration);
 
-  const move = useEventMovePreview();
+  const [moves] = useState(createEventMoves);
   const latest = useRef({ events, onEventsDuplicate });
   useLayoutEffect(() => {
     latest.current = { events, onEventsDuplicate };
@@ -53,7 +67,7 @@ export function useEventCards({
     now,
     locale,
     formatEventTime,
-    move,
+    move: moves.idle,
     selectedEvents,
     selectedEventIds,
     onSelectedEventIdsChange,
@@ -64,7 +78,8 @@ export function useEventCards({
     renderEventContextMenu,
   };
 
-  return { cardProps, resizePreview, previewResize, clock, formatDuration };
+  return { moves, cardProps, resizePreview, previewResize, clock, formatDuration };
 }
 
 export type EventCards = ReturnType<typeof useEventCards>;
+export type DayEventCards = ReturnType<typeof useDayEventCards>;

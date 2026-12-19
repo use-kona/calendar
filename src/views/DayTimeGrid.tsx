@@ -6,7 +6,7 @@ import { dateAtMinute, minuteOfDay, minutesPerDay } from './eventDates.js';
 import { TimeColumn, type DayColumn } from './TimeColumn.js';
 import { createClockFormat, type createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
-import type { EventCards } from './useEventCards.js';
+import type { DayEventCards } from './useEventCards.js';
 import { useCalendarText } from '../translations.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
@@ -22,7 +22,7 @@ interface DayTimeGridProps extends Pick<
   | 'renderArea'
   | 'renderAreaContextMenu'
 > {
-  cards: EventCards;
+  cards: DayEventCards;
   days: DayColumn[];
   timeLabelDay: string;
   zoneClocks: ReturnType<typeof createTimeZoneClocks>;
@@ -223,7 +223,7 @@ export function DayTimeGrid({
           <TimeColumn
             key={column.item.key}
             column={column}
-            cardProps={cardProps}
+            cards={cards}
             timeHours={timeHours}
             allDayIndex={allDayIndex}
             markerTop={markerTop}

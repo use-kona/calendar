@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { server } from './calendarServer.mjs';
 
 const { TimeColumn } = await server.ssrLoadModule('/src/views/TimeColumn.tsx');
+const { createEventMoves, createTrackLayout } = await server.ssrLoadModule('/src/views/useEventMovePreview.ts');
 const day = '2026-12-09';
 const area = {
   id: 'focus',
@@ -15,13 +16,18 @@ const area = {
 };
 
 function renderColumn(options = {}) {
+  const moves = createEventMoves();
   const stripes = [];
   const selected = [];
   const changes = [];
   const html = renderToString(
     createElement(TimeColumn, {
       column: { day, events: [], item: { key: day, size: 200 }, left: 0, tabbable: true },
-      cardProps: { move: {}, formatEventTime: () => '09:00 - 10:00' },
+      cards: {
+        moves,
+        layout: createTrackLayout([]),
+        cardProps: { move: moves.idle, formatEventTime: () => '09:00 - 10:00' },
+      },
       areas: [area],
       areaFormat: new Intl.DateTimeFormat('en'),
       timeHours: { startMinute: 480, endMinute: 1200 },

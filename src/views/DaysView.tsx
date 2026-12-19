@@ -10,7 +10,7 @@ import { DayTimeGrid, useDisplayedHours } from './DayTimeGrid.js';
 import { eventsOnDay, plannedMinutesOnDay } from './eventDates.js';
 import { createTimeZoneClocks } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
-import { useEventCards } from './useEventCards.js';
+import { useDayEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
 import { useCalendarText } from '../translations.js';
 
@@ -32,12 +32,8 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
     onVisibleRangeChange,
   } = props;
   const text = useCalendarText();
-  const cards = useEventCards(props);
-  const {
-    cardProps: { move },
-    clock,
-    formatDuration,
-  } = cards;
+  const cards = useDayEventCards(props);
+  const { clock, formatDuration } = cards;
   const today = todayDate();
   const englishWeekdays = clock.resolvedOptions().locale.split('-')[0] === 'en';
 
@@ -101,24 +97,10 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
   const draft = selection?.dates ?? (creationMode === 'area' ? areaDraft : eventDraft);
   const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
 
-  const { preview: movePreview } = move;
-  // Lay out the proposed schedule while keeping the original drag sources mounted.
-  const layoutEvents = useMemo(
-    () =>
-      movePreview
-        ? events.flatMap((event) => {
-            const projected = movePreview.get(event.id);
-            return projected ? [projected, event] : [event];
-          })
-        : events,
-    [events, movePreview],
-  );
-
   const dayEvents = items.map((item) => {
     const index = Number(item.key);
     const day = periods.dayAt(index);
-    const dayItems = eventsOnDay(layoutEvents, day);
-    const scheduled = movePreview ? dayItems.filter((event) => !move.isPreview(event)) : dayItems;
+    const dayItems = eventsOnDay(events, day);
     const weekday = formatDate(day, locale, { weekday: 'short' });
     return {
       day,
@@ -126,7 +108,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
       item,
       weekend: dayOfWeek(day) % 6 === 0,
       weekday: englishWeekdays ? weekday.slice(0, 2) : weekday,
-      planned: formatDuration(plannedMinutesOnDay(scheduled, day)),
+      planned: formatDuration(plannedMinutesOnDay(dayItems, day)),
       events: dayItems,
       tabbable: !!visible && index >= visible.first && index <= visible.last,
       nextDay: (direction: -1 | 1) => periods.dayAt(index + direction),
@@ -207,7 +189,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
             </div>
           ))}
 
-          <AllDayTrack cards={cards} periods={periods} viewport={viewport} events={layoutEvents} />
+          <AllDayTrack cards={cards} periods={periods} viewport={viewport} events={events} />
         </div>
         <DayTimeGrid
           displayedHours={displayedHours}

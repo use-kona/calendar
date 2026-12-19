@@ -55,6 +55,8 @@ export type EventBlockProps = Pick<
   nextDay?: (direction: -1 | 1, from?: ISODate) => ISODate;
   tabbable?: boolean;
   move: EventMovePreview;
+  moving?: boolean;
+  movePreview?: boolean;
   selectedEvents: readonly KonaCalendarEvent[];
   allDayResizeStart?: ISODate;
   allDayResizeEnd?: ISODate;
@@ -84,6 +86,8 @@ export function EventBlock(props: EventBlockProps) {
     onSelectedEventIdsChange,
     tabbable = true,
     move,
+    moving = move.isMoving(event),
+    movePreview = move.isPreview(event),
     allDayResizeStart,
     allDayResizeEnd,
     allDayResizeSource,
@@ -170,7 +174,6 @@ export function EventBlock(props: EventBlockProps) {
   } as CSSProperties;
 
   const text = useCalendarText();
-  const movePreview = move.isPreview(event);
   const preview = useContext(RecurrencePreviewContext);
   const recurrenceAction = preview?.eventIds.has(event.id) ? preview.action : undefined;
 
@@ -203,7 +206,7 @@ export function EventBlock(props: EventBlockProps) {
       data-kona-period={period}
       data-draggable={canMove || canDuplicate ? '' : undefined}
       data-kona-readonly={readOnly ? '' : undefined}
-      data-kona-moving={move.isMoving(event) ? '' : undefined}
+      data-kona-moving={moving ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}
       data-kona-month-span={surface === 'month' && allDayEvent ? '' : undefined}
       data-kona-all-day-resizable={canResizeAllDay ? '' : undefined}
