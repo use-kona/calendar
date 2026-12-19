@@ -46,9 +46,8 @@
   }
 
   .kona-scheduler__event:is([data-drag-preview], [data-kona-move-preview]) {
-    transition-property: translate, inset-block-start, inset-inline-start, inline-size, block-size, left, width, height, scale;
-    transition-duration: 160ms;
-    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Cloned cards also match the event transitions above. Keep both previews in sync with the pointer. */
+    transition: none;
   }
 }
 
