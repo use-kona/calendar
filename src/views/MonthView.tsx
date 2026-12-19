@@ -17,16 +17,7 @@ const weekHeight = 96;
 const weekdays = [0, 1, 2, 3, 4, 5, 6];
 
 export function MonthView(props: KonaCalendarViewProps) {
-  const {
-    date,
-    locale,
-    weekStartsOn,
-    events,
-    eventDraft,
-    onDateChange,
-    onVisibleRangeChange,
-    onEventCreate,
-  } = props;
+  const { date, locale, weekStartsOn, events, eventDraft, onDateChange, onVisibleRangeChange } = props;
 
   const text = useCalendarText();
   const externalPreviewId = useContext(ExternalDropPreviewContext);
@@ -53,7 +44,7 @@ export function MonthView(props: KonaCalendarViewProps) {
     [events, movePreview],
   );
 
-  const { selection, onPointerDown } = useRangeCreation({ onEventCreate });
+  const { selection, onPointerDown } = useRangeCreation(props);
   const selectedDates = selection?.dates ?? eventDraft;
   const draft = selectedDates && 'startDate' in selectedDates ? selectedDates : undefined;
 

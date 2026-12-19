@@ -26,12 +26,10 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
     creationMode = 'event',
     eventDraft,
     areaDraft,
-    onAreaCreate,
     timeFormat,
     timeZones,
     onDateChange,
     onVisibleRangeChange,
-    onEventCreate,
   } = props;
   const text = useCalendarText();
   const cards = useEventCards(props);
@@ -99,7 +97,7 @@ export function DaysView(props: KonaCalendarDaysViewProps) {
   }
 
   const displayedHours = useDisplayedHours(scroller, props.visibleHours);
-  const { selection, onPointerDown } = useRangeCreation({ creationMode, onEventCreate, onAreaCreate });
+  const { selection, onPointerDown } = useRangeCreation(props);
   const draft = selection?.dates ?? (creationMode === 'area' ? areaDraft : eventDraft);
   const allDayDraft = draft && 'startDate' in draft ? draft : undefined;
 

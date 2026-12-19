@@ -28,9 +28,17 @@ function timeAtPoint(cell: HTMLElement, y: number) {
   return Math.min(last, Math.max(first, minute));
 }
 
-type CreationOptions = Pick<KonaCalendarDaysViewProps, 'creationMode' | 'onEventCreate' | 'onAreaCreate'>;
+type CreationOptions = Pick<
+  KonaCalendarDaysViewProps,
+  'creationMode' | 'onEventCreate' | 'onAreaCreate' | 'selectedEventIds'
+>;
 
-export function useRangeCreation({ creationMode = 'event', onEventCreate, onAreaCreate }: CreationOptions) {
+export function useRangeCreation({
+  creationMode = 'event',
+  onEventCreate,
+  onAreaCreate,
+  selectedEventIds,
+}: CreationOptions) {
   const [selection, setSelection] = useState<EventSelection>();
   const stopDrag = useRef<() => void>(undefined);
   const callbacks = useRef({ onEventCreate, onAreaCreate });
@@ -68,10 +76,18 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
     if (creationMode === 'area' && surface !== 'time') return;
 
     let anchorMs = 0;
+    let slotStartMs = 0;
     if (surface === 'time') {
-      const { first, last } = timeSlots(timeColumnHours(source));
+      const hours = timeColumnHours(source);
+      const { first, last } = timeSlots(hours);
       if (last - first < eventTimeStep) return;
-      anchorMs = +dateAtMinute(day, Math.min(timeAtPoint(source, press.clientY), last - eventTimeStep));
+
+      // Clicks pick the slot under the pointer. Drags snap to the nearest boundary.
+      const minute = minuteAtPoint(press.clientY, source.getBoundingClientRect(), hours);
+      const startAt = (value: number) =>
+        +dateAtMinute(day, Math.max(first, Math.min(value, last - eventTimeStep)));
+      anchorMs = startAt(snapEventMinute(minute));
+      slotStartMs = startAt(Math.floor(minute / eventTimeStep) * eventTimeStep);
     }
 
     if (stopDrag.current) {
@@ -87,11 +103,13 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
       const cell = calendarCellAtPoint(viewport, x, y);
       const endDay = cell?.dataset.konaDropDay;
       if (!cell || !endDay || cell.dataset.konaDropSurface !== surface) return;
+      if (!started && cell !== source) return;
 
       if (surface === 'time') {
-        const endpointMs = +dateAtMinute(endDay, timeAtPoint(cell, y));
-        const startMs = Math.min(anchorMs, endpointMs);
-        const endMs = Math.max(anchorMs, endpointMs, startMs + eventTimeStep * millisecondsPerMinute);
+        const from = started ? anchorMs : slotStartMs;
+        const to = started ? +dateAtMinute(endDay, timeAtPoint(cell, y)) : slotStartMs;
+        const startMs = Math.min(from, to);
+        const endMs = Math.max(from, to, startMs + eventTimeStep * millisecondsPerMinute);
         return { surface, dates: { startDateTime: new Date(startMs), endDateTime: new Date(endMs) } };
       }
 
@@ -134,10 +152,15 @@ export function useRangeCreation({ creationMode = 'event', onEventCreate, onArea
           scroll.stop();
         }
       },
-      onEnd: ({ clientX, clientY }, canceled) => {
-        const result = started && !canceled ? resolve({ x: clientX, y: clientY }) : undefined;
+      onEnd: (event, canceled) => {
         cleanup();
         setSelection(undefined);
+        if (canceled) return;
+
+        // An empty click clears an existing selection. Touch requires a long press.
+        if (!started && (touch || selectedEventIds?.size || event.type !== 'pointerup')) return;
+
+        const result = resolve({ x: event.clientX, y: event.clientY });
         if (!result) return;
         if (creationMode === 'event') callbacks.current.onEventCreate?.(result.dates);
         else if (result.surface === 'time') callbacks.current.onAreaCreate?.(result.dates);

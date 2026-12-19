@@ -1,6 +1,6 @@
 # @use-kona/calendar
 
-React scheduling calendar built with Vite and UI SDK. In the local demo, choose **Event** or **Area**, drag across empty calendar space, then name and save the selected range.
+React scheduling calendar built with Vite and UI SDK. In the local demo, choose **Event** or **Area**, click or drag in empty calendar space, then name and save the selected range.
 
 ```sh
 pnpm install
@@ -110,7 +110,7 @@ For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two
 
 Weeks follow `weekStartsOn` or the locale default. Each week belongs to the month of its first day. Days within a month column are sized to the length of that month. In the demo, the previous and next buttons move by a calendar quarter at Quarter zoom.
 
-Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. A title that does not fit inside the visible part of its bar appears beside it. When a bar is entirely off screen, the title appears next to a chevron at the corresponding edge. Click either the title or the chevron to jump to the bar. Drag empty space to create an all-day event. Moving and resizing bars works in whole days at every zoom level.
+Scroll horizontally or focus the timeline and press Left or Right to move by one column. Click a row label to reveal the event’s start, or click a column heading to select its first date. A title that does not fit inside the visible part of its bar appears beside it. When a bar is entirely off screen, the title appears next to a chevron at the corresponding edge. Click either the title or the chevron to jump to the bar. Click an empty date to create a one-day event or drag across dates for a longer event. Moving and resizing bars works in whole days at every zoom level.
 
 View children inherit the calendar's shared presentation options and override the props they supply. All three views accept `renderEvent`, `renderEventContextMenu`, `locale`, `weekStartsOn`, and `timeFormat`. Daily-only props belong on `DailyView`: `daysCount`, `visibleHours`, `timeZones`, `creationMode`, `areas`, `areaDraft`, `onAreaCreate`, `onAreaSelect`, `onAreaChange`, `renderArea`, and `renderAreaContextMenu`. Only `TimelineView` accepts `zoom`. Event context menu callbacks on a child receive the same recurrence and deletion actions as callbacks on the calendar. Shared event data, selection, and event callbacks stay on `KonaCalendar`.
 
@@ -246,7 +246,7 @@ Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM
 
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Timeline snaps horizontally to the selected unit. Month scrolls vertically through weeks. All views use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
 
-On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
+On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by clicking or dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
 
 In Area mode (`creationMode="area"`), enable either or both of these callbacks on `DailyView`. In Event mode, neither callback runs.
 
@@ -268,7 +268,7 @@ In Area mode (`creationMode="area"`), enable either or both of these callbacks o
 
 With a stripe focused, Alt + arrow keys move the area. Shift + Up or Down adjusts its end. Alt + Shift + Up or Down adjusts its start.
 
-Daily views default to `creationMode="event"`. Month always creates events. Pass `onEventCreate={(dates) => …}` to enable event selection. With a mouse, drag in the time grid for a timed event in 15-minute increments, or in the all-day row or Month for an all-day event.
+Daily views default to `creationMode="event"`. Month always creates events. Pass `onEventCreate={(dates) => …}` to enable event selection. Click an empty time slot to create a 15-minute event or area. Click empty space in the all-day row or Month to create a one-day event. Drag to select a longer range. If events are selected, the first empty click clears the selection.
 
 On touchscreens, hold an empty slot for 450 ms to preview a 15-minute event or a single all-day event. Drag after the preview appears to extend the range. A quick tap leaves the grid unchanged, and swiping before the preview appears scrolls normally.
 
