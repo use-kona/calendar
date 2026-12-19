@@ -4,7 +4,7 @@ import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.
 import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
 import { dateAtMinute, minutesPerDay, timedEventSpan } from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
-import { moveEvent, moveTimedEventToAllDay } from './eventMovement.js';
+import { moveEvent, moveTimedEventToAllDay, originalDates, type EventDragAction } from './eventMovement.js';
 import { createPreviewPositioner } from './positionEventPreview.js';
 import { timeColumnHours } from './timeGrid.js';
 
@@ -19,6 +19,7 @@ export function bindEventMove({
   allDayIndex,
   formatEventTime,
   timedOnly,
+  canDuplicate,
   onMovePreview,
   onMovingChange,
   onFinish,
@@ -31,9 +32,10 @@ export function bindEventMove({
   allDayIndex?: (date: ISODate) => number;
   formatEventTime: (dates: TimedEventDates) => string;
   timedOnly?: boolean;
+  canDuplicate?: boolean;
   onMovePreview?: (dates?: KonaCalendarEventDates) => void;
-  onMovingChange?: (moving: boolean) => void;
-  onFinish: (dates?: KonaCalendarEventDates) => void;
+  onMovingChange?: (action?: EventDragAction) => void;
+  onFinish: (dates: KonaCalendarEventDates | undefined, action: EventDragAction) => void;
 }) {
   const viewport = element.closest<HTMLElement>('.kona-scheduler__days, .kona-scheduler__month');
   const monthSpan = surface === 'month' && 'startDate' in event;
@@ -42,6 +44,7 @@ export function bindEventMove({
 
   let pointer = from;
   let dragging = false;
+  let previewAction: EventDragAction | undefined;
   let previewStart: number | string | undefined;
   let preview: ReturnType<typeof bindDragPreview> | undefined;
   let scroll: ReturnType<typeof createAutoScroll> | undefined;
@@ -120,22 +123,36 @@ export function bindEventMove({
     }
   }
 
+  function dragAction(input: PointerEvent | KeyboardEvent) {
+    return canDuplicate && input.altKey ? 'copy' : 'move';
+  }
+
+  function updateAction(input: PointerEvent | KeyboardEvent) {
+    const action = dragAction(input);
+    if (previewAction === action) return;
+    previewAction = action;
+    element.setAttribute('data-kona-drag-source', action);
+    onMovingChange?.(action);
+  }
+
   function cleanup() {
     highlight();
     scroll?.stop();
     if (!dragging) return;
     dragging = false;
+    element.ownerDocument.removeEventListener('keydown', updateAction, { capture: true });
+    element.ownerDocument.removeEventListener('keyup', updateAction, { capture: true });
     onMovePreview?.();
     preview?.remove();
     preview = undefined;
     element.removeAttribute('data-kona-drag-source');
-    onMovingChange?.(false);
+    onMovingChange?.();
   }
 
   const stop = bindDrag(element, down, {
     threshold: dragThreshold,
     cancelOnEscape: true,
-    onStart: () => {
+    onStart: (input) => {
       dragging = true;
       if (positionPreview) {
         preview = bindDragPreview(element, from);
@@ -148,14 +165,19 @@ export function bindEventMove({
           getComputedStyle(element, '::before').backgroundColor,
         );
       }
-      element.setAttribute('data-kona-drag-source', '');
-      onMovingChange?.(true);
+      updateAction(input);
+      if (canDuplicate) {
+        // Focused event cards consume key presses before they bubble to the document.
+        element.ownerDocument.addEventListener('keydown', updateAction, { capture: true });
+        element.ownerDocument.addEventListener('keyup', updateAction, { capture: true });
+      }
       scroll = createAutoScroll({
         ignore: () => preview?.el,
         onScroll: updatePreview,
       });
     },
-    onMove: ({ x, y }) => {
+    onMove: ({ x, y, event: input }) => {
+      updateAction(input);
       pointer = { x, y };
       updatePreview();
       if (viewport && highlighted?.dataset.konaDropSurface === 'all-day') {
@@ -166,10 +188,13 @@ export function bindEventMove({
         scroll?.update(x, y);
       }
     },
-    onEnd: ({ clientX, clientY }, canceled) => {
-      const drop = !canceled && dragging ? resolveDrop(clientX, clientY) : undefined;
+    onEnd: (input, canceled) => {
+      const drop = !canceled && dragging ? resolveDrop(input.clientX, input.clientY) : undefined;
+      const action = dragAction(input);
+      // Returning to the original slot is still a valid copy after crossing the drag threshold.
+      const dates = drop && (drop.dates ?? (action === 'copy' ? originalDates(event) : undefined));
       cleanup();
-      onFinish(drop?.dates);
+      onFinish(dates, action);
     },
   });
 

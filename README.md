@@ -299,6 +299,12 @@ Moving an explicit selection sends one change per moved event, each with scope `
 
 A move or resize calls `onEventsChange(changes)` once. A single edit produces a one-item array, and a group move delivers its edits together. Each entry has the original `event`, proposed `dates`, and chosen `scope`. A series edit produces one entry for the chosen scope.
 
+### Duplicate events by dragging
+
+Pass `onEventsDuplicate(copies)` to enable Alt-drag (Option-drag on macOS). Hold the key at drop time to copy. Press or release it during a move to switch the preview. Alt-click still toggles selection. Dragging a selected event copies the whole editable selection with the same spacing and conversions as a move. Dragging an unselected event copies only that event.
+
+The callback runs once per drop with a readonly array of `{ event, dates }` pairs. Each pair contains the original occurrence and its proposed dates. Assign new IDs, persist the copies, and append them to `events`. Copies bypass the recurrence picker and `onEventsChange`. The demo creates standalone events even for recurring sources. Escape or dropping outside the calendar cancels the gesture.
+
 ### Drag tasks onto the calendar
 
 Wrap sources and calendars in `CalendarDragProvider`. Apply `useCalendarDraggable(item).dragProps` to a focusable task button (or a dedicated drag handle). It uses UI SDK pointer dragging, previews, autoscroll, and announcements; React DnD is not required.

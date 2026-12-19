@@ -4,13 +4,15 @@ import { bindEventMove } from './bindEventMove.js';
 import { bindTimedEventResize, bindAllDayEventResize } from './bindEventResize.js';
 import type { EventBlockProps } from './EventBlock.js';
 import type { ResizeEdge, TimedEventDates } from './eventDates.js';
+import type { EventDragAction } from './eventMovement.js';
 
 interface DragOptions {
   selected: boolean;
   group: readonly KonaCalendarEvent[];
   canMove: boolean;
+  canDuplicate: boolean;
   canModify: boolean;
-  commitMove: (dates: KonaCalendarEventDates) => void;
+  commitMove: (dates: KonaCalendarEventDates, action: EventDragAction) => void;
 }
 
 export function useEventDrag(
@@ -27,7 +29,7 @@ export function useEventDrag(
     renderEvent,
     move,
   }: EventBlockProps,
-  { selected, group, canMove, canModify, commitMove }: DragOptions,
+  { selected, group, canMove, canDuplicate, canModify, commitMove }: DragOptions,
 ) {
   const timedEvent = 'startDateTime' in event ? event : undefined;
   const allDayEvent = 'startDate' in event ? event : undefined;
@@ -36,11 +38,11 @@ export function useEventDrag(
   useEffect(() => () => stopDrag.current?.(), []);
 
   useLayoutEffect(() => {
-    if (canModify && canMove) return;
+    if (canMove || canDuplicate) return;
     stopDrag.current?.();
     stopDrag.current = undefined;
     setResizeDraft(undefined);
-  }, [canModify, canMove]);
+  }, [canDuplicate, canMove]);
 
   function startResize(press: PointerEvent<HTMLElement>, edge: ResizeEdge) {
     press.stopPropagation();
@@ -87,7 +89,11 @@ export function useEventDrag(
   }
 
   function startDrag(press: PointerEvent<HTMLElement>) {
-    if ((press.altKey && !selected) || !canMove || press.button !== 0 || !press.isPrimary) return;
+    if (press.button !== 0 || !press.isPrimary) return;
+    if (!canMove && !(canDuplicate && press.altKey)) return;
+    if (press.altKey && !canDuplicate && !selected) return;
+
+    const draggedEvents = group.length ? group : [event];
     stopDrag.current?.();
     setResizeDraft(undefined);
     stopDrag.current = bindEventMove({
@@ -96,20 +102,18 @@ export function useEventDrag(
       event,
       day,
       surface,
+      canDuplicate,
       allDayIndex,
       formatEventTime,
       // Re-render custom content with proposed dates instead of editing a cloned card's DOM.
       onMovePreview:
         group.length > 1 || renderEvent || surface === 'timeline'
-          ? (dates) => move.previewGroup(event, group.length > 1 ? group : [event], dates)
+          ? (dates) => move.previewGroup(event, draggedEvents, dates)
           : undefined,
-      onMovingChange: (active) =>
-        move.setMovingIds(
-          active ? new Set(group.length ? group.map((member) => member.id) : [event.id]) : undefined,
-        ),
-      onFinish: (dates) => {
+      onMovingChange: (action) => move.setDrag(action, draggedEvents),
+      onFinish: (dates, action) => {
         stopDrag.current = undefined;
-        if (dates) commitMove(dates);
+        if (dates) commitMove(dates, action);
       },
     });
   }

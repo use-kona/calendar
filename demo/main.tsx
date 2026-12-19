@@ -301,6 +301,16 @@ function App() {
               setStatus(`Scheduled ${item.title}: ${formatRange(dates)}`);
             }}
             onEventsChange={changeEvents}
+            onEventsDuplicate={(copies) => {
+              const additions = copies.map(({ event, dates }) => ({
+                id: createDemoId(),
+                title: event.title,
+                color: event.color,
+                ...dates,
+              }));
+              setEvents((current) => [...current, ...additions]);
+              setStatus(copies.length === 1 ? `Copied ${copies[0].event.title}` : `Copied ${copies.length} events`);
+            }}
             onEventsDelete={deleteEvents}
             renderEventContextMenu={(event, trigger, actions) => (
               <MenuContextTrigger

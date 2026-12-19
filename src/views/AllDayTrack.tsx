@@ -18,7 +18,7 @@ export function AllDayTrack({ events: layoutEvents, viewport, periods, cards }: 
   const { items, visible, size, reveal } = viewport;
   const { cardProps, resizePreview, previewResize } = cards;
   const { now, move, renderEvent } = cardProps;
-  const movePreview = move.preview;
+  const { preview: movePreview, copying } = move;
 
   const allDaySpans = useMemo(() => {
     const spans = layoutEvents.flatMap((event) => {
@@ -27,8 +27,8 @@ export function AllDayTrack({ events: layoutEvents, viewport, periods, cards }: 
       const end = periods.indexAtOrAfter(event.endDate);
       if (!(start < end)) return [];
       const projected = movePreview?.get(event.id);
-      const source = (!!projected && projected !== event) || resizePreview?.id === event.id;
-      const span = { id: event.id, track: 'all-day', start, end, event, source, preview: false };
+      const source = (!copying && !!projected && projected !== event) || resizePreview?.id === event.id;
+      const span = { id: move.keyFor(event), track: 'all-day', start, end, event, source, preview: false };
       if (resizePreview?.id !== event.id) return [span];
 
       // Keep the original button mounted until its drag ends.
@@ -40,7 +40,7 @@ export function AllDayTrack({ events: layoutEvents, viewport, periods, cards }: 
     });
     const lanes = stackSpans(spans.filter(({ source }) => !source));
     return spans.map((span) => ({ ...span, lane: lanes.get(span.id)?.lane ?? 0 }));
-  }, [layoutEvents, periods, resizePreview, movePreview]);
+  }, [layoutEvents, periods, resizePreview, movePreview, copying]);
 
   const firstItem = items[0];
   const windowStart = firstItem ? Number(firstItem.key) - firstItem.index : 0;

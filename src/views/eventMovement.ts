@@ -13,6 +13,8 @@ import {
   type TimedEventDates,
 } from './eventDates.js';
 
+export type EventDragAction = 'move' | 'copy';
+
 export function moveEvent(
   event: KonaCalendarEvent,
   fromDay: ISODate,
@@ -65,10 +67,17 @@ function startDay(dates: KonaCalendarEventDates) {
   return 'startDate' in dates ? dates.startDate : toISODate(dates.startDateTime)!;
 }
 
+export function originalDates(event: KonaCalendarEvent): KonaCalendarEventDates {
+  return 'startDate' in event
+    ? { startDate: event.startDate, endDate: event.endDate }
+    : { startDateTime: event.startDateTime, endDateTime: event.endDateTime };
+}
+
 export function groupMoveChanges(
   anchor: KonaCalendarEvent,
   dates: KonaCalendarEventDates,
   group: readonly KonaCalendarEvent[],
+  action: EventDragAction = 'move',
 ) {
   const from = startDay(anchor);
   const to = startDay(dates);
@@ -102,6 +111,7 @@ export function groupMoveChanges(
       }
     }
     if (moved) changes.push({ event, dates: moved });
+    else if (action === 'copy') changes.push({ event, dates: originalDates(event) });
   }
   return changes;
 }

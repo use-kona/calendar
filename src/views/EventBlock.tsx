@@ -21,7 +21,7 @@ import {
   type AllDayEventDates,
   type TimedEventDates,
 } from './eventDates.js';
-import { groupMoveChanges } from './eventMovement.js';
+import { groupMoveChanges, type EventDragAction } from './eventMovement.js';
 import { timedResizeEdges } from './eventResize.js';
 import { EventTitle } from './EventTitle.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
@@ -35,6 +35,7 @@ import { useCalendarText } from '../translations.js';
 export type EventBlockProps = Pick<
   KonaCalendarViewProps,
   | 'onEventsChange'
+  | 'onEventsDuplicate'
   | 'renderEvent'
   | 'renderEventContextMenu'
   | 'onEventSelect'
@@ -74,6 +75,7 @@ export function EventBlock(props: EventBlockProps) {
     style,
     locale,
     onEventsChange,
+    onEventsDuplicate,
     selectedEvents,
     onEventSelect,
     renderEvent,
@@ -104,11 +106,14 @@ export function EventBlock(props: EventBlockProps) {
   const selected = selectedEventIds?.has(event.id) ?? false;
   const group = selected ? selectedEvents : [];
   // Keep a mixed selection together rather than silently moving only its editable members.
-  const canMove = canModify && group.every(canModifyEvent);
+  const editable = !readOnly && group.every(canModifyEvent);
+  const canMove = editable && !!onEventsChange;
+  const canDuplicate = editable && !!onEventsDuplicate;
 
-  function commitMove(dates: KonaCalendarEventDates) {
-    if (!canMove) return;
-    onEventsChange?.(group.length > 1 ? groupMoveChanges(event, dates, group) : [{ event, dates }]);
+  function commitMove(dates: KonaCalendarEventDates, action: EventDragAction = 'move') {
+    const changes = groupMoveChanges(event, dates, group, action);
+    if (action === 'copy') onEventsDuplicate?.(changes);
+    else onEventsChange?.(changes);
   }
 
   function toggleSelection() {
@@ -122,6 +127,7 @@ export function EventBlock(props: EventBlockProps) {
     selected,
     group,
     canMove,
+    canDuplicate,
     canModify,
     commitMove,
   });
@@ -195,7 +201,7 @@ export function EventBlock(props: EventBlockProps) {
       data-kona-response={event.responseStatus}
       data-kona-event-day={day}
       data-kona-period={period}
-      data-draggable={canMove ? '' : undefined}
+      data-draggable={canMove || canDuplicate ? '' : undefined}
       data-kona-readonly={readOnly ? '' : undefined}
       data-kona-moving={move.isMoving(event) ? '' : undefined}
       data-resizing={resizeDraft ? '' : undefined}

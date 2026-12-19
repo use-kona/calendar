@@ -66,7 +66,6 @@ export function TimeColumn({
 }: TimeColumnProps) {
   const { day, events, item, tabbable, nextDay, left } = column;
   const { move, formatEventTime } = cardProps;
-  const movePreview = move.preview;
   const today = todayDate();
   const dayStart = dateAtMinute(day);
   const dayEnd = dateAtMinute(day, minutesPerDay);
@@ -83,13 +82,9 @@ export function TimeColumn({
 
   const spans = events.flatMap((event) => {
     const span = 'startDateTime' in event && visibleSpan(event);
-    return span ? [{ id: event.id, track: day, ...span, event }] : [];
+    return span ? [{ id: move.keyFor(event), track: day, ...span, event }] : [];
   });
-  const lanes = stackSpans(
-    movePreview
-      ? spans.filter(({ event }) => !movePreview.has(event.id) || movePreview.get(event.id) === event)
-      : spans,
-  );
+  const lanes = stackSpans(move.preview ? spans.filter(({ event }) => !move.isMoving(event)) : spans);
 
   const onAreaChange = creationMode === 'area' ? changeArea : undefined;
   const onAreaSelect = creationMode === 'area' ? selectArea : undefined;
@@ -189,8 +184,8 @@ export function TimeColumn({
             {formatEventTime(timedDraft)}
           </div>
         )}
-        {spans.map(({ event }) => {
-          const { lane, lanes: count } = lanes.get(event.id) ?? { lane: 0, lanes: 1 };
+        {spans.map(({ event, id }) => {
+          const { lane, lanes: count } = lanes.get(id) ?? { lane: 0, lanes: 1 };
           const style = {
             '--kona-event-start': `${(lane * 100) / count}%`,
             '--kona-event-width': `${100 / count}%`,
@@ -198,7 +193,7 @@ export function TimeColumn({
           return (
             <EventBlock
               {...cardProps}
-              key={move.keyFor(event)}
+              key={id}
               event={event}
               day={day}
               surface="time"

@@ -110,11 +110,18 @@ export function withMoveSources(
   return {
     ...projected,
     allDayBlocks: projected.allDayBlocks.concat(
-      original.allDayBlocks.filter(({ span }) => moves.has(span.id)),
+      original.allDayBlocks.filter(
+        ({ span }) =>
+          moves.has(span.id) && !projected.allDayBlocks.some((block) => block.span.event === span.event),
+      ),
     ),
     timedBlocks: projected.timedBlocks.concat(
-      original.timedBlocks.filter(({ event }) => moves.has(event.id)),
+      original.timedBlocks.filter(
+        ({ event }) => moves.has(event.id) && !projected.timedBlocks.some((block) => block.event === event),
+      ),
     ),
-    events: projected.events.concat(original.events.filter((event) => moves.has(event.id))),
+    events: projected.events.concat(
+      original.events.filter((event) => moves.has(event.id) && !projected.events.includes(event)),
+    ),
   };
 }

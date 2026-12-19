@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { withEventDates } from './eventDates.js';
-import { groupMoveChanges } from './eventMovement.js';
+import { groupMoveChanges, type EventDragAction } from './eventMovement.js';
 
 export function useEventMovePreview() {
-  const [movingIds, setMovingIds] = useState<ReadonlySet<string>>();
+  const [drag, setActiveDrag] = useState<{ action: EventDragAction; ids: Set<string> }>();
   const [preview, setPreview] = useState<ReadonlyMap<string, KonaCalendarEvent>>();
+
+  function setDrag(action: EventDragAction | undefined, group: readonly KonaCalendarEvent[]) {
+    setActiveDrag(action && { action, ids: new Set(group.map((member) => member.id)) });
+  }
 
   function previewGroup(
     anchor: KonaCalendarEvent,
@@ -17,16 +21,9 @@ export function useEventMovePreview() {
       return;
     }
 
-    const changes = groupMoveChanges(anchor, dates, group);
-    const placements = new Map(changes.map(({ event, dates }) => [event.id, dates]));
-
     // Even stationary members need their own preview identity during a group move.
-    const projected = new Map<string, KonaCalendarEvent>();
-    for (const member of group) {
-      const placement = placements.get(member.id);
-      projected.set(member.id, placement ? withEventDates(member, placement) : { ...member });
-    }
-    setPreview(projected);
+    const placements = groupMoveChanges(anchor, dates, group, 'copy');
+    setPreview(new Map(placements.map(({ event, dates }) => [event.id, withEventDates(event, dates)])));
   }
 
   function isPreview(event: KonaCalendarEvent) {
@@ -36,9 +33,11 @@ export function useEventMovePreview() {
   return {
     preview,
     previewGroup,
-    setMovingIds,
+    setDrag,
+    copying: drag?.action === 'copy',
     isPreview,
-    isMoving: (event: KonaCalendarEvent) => movingIds?.has(event.id) && !isPreview(event),
+    isMoving: (event: KonaCalendarEvent) =>
+      drag?.action === 'move' && drag.ids.has(event.id) && !isPreview(event),
     keyFor: (event: KonaCalendarEvent) => `${isPreview(event) ? 'move' : 'event'}:${event.id}`,
   };
 }

@@ -37,11 +37,15 @@ export function MonthView(props: KonaCalendarViewProps) {
   useVisibleRange(visibleStart, visibleEnd, !!visible, onVisibleRangeChange);
 
   const cards = useEventCards(props);
-  const movePreview = cards.cardProps.move.preview;
+  const { preview: movePreview, copying } = cards.cardProps.move;
   const original = useMemo(() => splitEvents(events), [events]);
   const projected = useMemo(
-    () => (movePreview ? splitEvents(events.map((event) => movePreview.get(event.id) ?? event)) : undefined),
-    [events, movePreview],
+    () => {
+      if (!movePreview) return;
+      if (copying) return splitEvents([...events, ...movePreview.values()]);
+      return splitEvents(events.map((event) => movePreview.get(event.id) ?? event));
+    },
+    [events, movePreview, copying],
   );
 
   const { selection, onPointerDown } = useRangeCreation(props);

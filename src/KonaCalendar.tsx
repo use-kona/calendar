@@ -123,6 +123,8 @@ export interface KonaCalendarViewProps {
   onVisibleRangeChange?: (range: KonaCalendarVisibleRange) => void;
   onEventCreate?: (dates: KonaCalendarEventDates) => void;
   onEventsChange?: (changes: readonly KonaCalendarOccurrenceChange[], gesture?: 'move' | 'resize') => void;
+  /** Alt/Option-drop requests independent copies. The consumer assigns IDs and persists them. */
+  onEventsDuplicate?: (copies: readonly KonaCalendarOccurrenceChange[]) => void;
   onEventsDelete?: (deletions: readonly KonaCalendarEventDeletion[]) => void;
   /** Customize each event segment and edit preview. Defaults to the built-in event card. */
   renderEvent?: KonaCalendarEventRenderer;

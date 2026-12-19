@@ -120,6 +120,10 @@
   pointer-events: none;
 }
 
+.kona-scheduler:has([data-kona-drag-source='copy']) {
+  cursor: copy;
+}
+
 .kona-scheduler__event[data-draggable] {
   touch-action: none;
 }
