@@ -170,9 +170,9 @@ export function useDateVirtualizer({
     }
   }
 
-  const viewportUpdates = useRef({ scroll: updateViewport, resize: updateSize });
+  const viewportUpdates = useRef({ scroll: updateViewport, resize: updateSize, syncPosition });
   useLayoutEffect(() => {
-    viewportUpdates.current = { scroll: updateViewport, resize: updateSize };
+    viewportUpdates.current = { scroll: updateViewport, resize: updateSize, syncPosition };
   });
 
   useLayoutEffect(() => {
@@ -197,7 +197,7 @@ export function useDateVirtualizer({
     };
   }, [horizontal, virtualizer]);
 
-  useLayoutEffect(() => {
+  function syncPosition() {
     const element = scroller.current;
     if (!element) return;
 
@@ -225,7 +225,11 @@ export function useDateVirtualizer({
     }
     if (priorSize !== itemSize || dateChanged) resizeOffset.current = undefined;
     if (dateChanged) selectedDate.current = undefined;
-  }, [anchor, date, firstIndex, lastIndex, itemSize, virtualizer]);
+  }
+
+  useLayoutEffect(() => {
+    viewportUpdates.current.syncPosition();
+  }, [anchor, date, firstIndex, lastIndex, itemSize, horizontal]);
 
   useLayoutEffect(() => {
     viewportUpdates.current.resize();

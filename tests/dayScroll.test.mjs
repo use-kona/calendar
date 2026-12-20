@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { server } from './calendarServer.mjs';
-
-const { bindDayScroll } = await server.ssrLoadModule('/src/views/dayScroll.ts');
+import { test } from 'bun:test';
+import { bindDayScroll } from '../src/views/dayScroll.ts';
+import { bindDateNavigation } from '../src/views/bindDateNavigation.ts';
 
 function viewport(timeline, touch = true) {
   const labels = Array.from({ length: 3 }, () => ({
@@ -60,8 +59,7 @@ test('without scroll timelines the gutter and both hour buttons follow the date 
   for (const label of labels) assert.equal(label.style.transform, undefined);
 });
 
-test('keyboard navigation scrolls hours independently from the focused date strip', async () => {
-  const { bindDateNavigation } = await server.ssrLoadModule('/src/views/bindDateNavigation.ts');
+test('keyboard navigation scrolls hours independently from the focused date strip', () => {
   const { days } = viewport(true);
   const hours = {
     clientHeight: 500,
@@ -90,8 +88,7 @@ test('keyboard navigation scrolls hours independently from the focused date stri
   dispose();
 });
 
-test('desktop paging skips the sticky header and date navigation preserves the hour', async () => {
-  const { bindDateNavigation } = await server.ssrLoadModule('/src/views/bindDateNavigation.ts');
+test('desktop paging skips the sticky header and date navigation preserves the hour', () => {
   const { days } = viewport(true, false);
   Object.assign(days, {
     clientHeight: 590,

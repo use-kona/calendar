@@ -123,8 +123,8 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
                   />
                 ) : (
                   <EventBlock
-                    {...eventProps}
                     key={move.keyFor(event)}
+                    {...eventProps}
                     event={event}
                     style={style}
                     allDayResizeStart={event.startDate === day ? day : undefined}
@@ -137,8 +137,8 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
               })}
               {timedBlocks.map(({ event, row }) => (
                 <EventBlock
-                  {...eventProps}
                   key={move.keyFor(event)}
+                  {...eventProps}
                   event={event}
                   style={{ '--kona-month-event-row': row } as CSSProperties}
                   tabbable={tabbable}
@@ -175,7 +175,7 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
                     {formatDate(day, locale, { month: 'short', day: 'numeric' })}
                   </PopoverTitle>
                   {overflowEvents.map((event) => (
-                    <EventBlock {...eventProps} key={move.keyFor(event)} event={event} />
+                    <EventBlock key={move.keyFor(event)} {...eventProps} event={event} />
                   ))}
                 </PopoverContent>
               </Popover>

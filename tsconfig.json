@@ -9,8 +9,7 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "types": ["vite/client", "node"]
+    "noEmit": true
   },
-  "include": ["src", "demo", "vite.config.ts"]
+  "include": ["src", "demo"]
 }

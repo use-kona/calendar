@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { server } from './calendarServer.mjs';
-
-const { timelineEvents, timelinePeriods } = await server.ssrLoadModule('/src/views/timelinePeriods.ts');
+import { test } from 'bun:test';
+import { timelineEvents, timelinePeriods, quarterStart, quarterLabel } from '../src/views/timelinePeriods.ts';
+import { timelineDirection, timelineLabel } from '../src/views/useTimelineLabels.ts';
 
 test('Timeline rows contain only non-empty all-day occurrences, ordered by start', () => {
   const first = { id: 'one', startDate: '2026-12-01', endDate: '2026-12-15' };
@@ -69,8 +68,7 @@ test('quarter columns follow calendar boundaries and group by year', () => {
   assert.equal(periods.groupLabel('2028-01-01', 'en'), '2028');
 });
 
-test('month groups and quarter navigation use calendar boundaries', async () => {
-  const { quarterStart, quarterLabel } = await server.ssrLoadModule('/src/views/timelinePeriods.ts');
+test('month groups and quarter navigation use calendar boundaries', () => {
   const months = timelinePeriods('months', 1);
   assert.equal(quarterStart('2028-02-29'), '2028-01-01');
   assert.equal(months.groupStart('2028-03-01'), '2028-01-01');
@@ -79,8 +77,7 @@ test('month groups and quarter navigation use calendar boundaries', async () => 
   assert.equal(quarterLabel('2027-01-01'), 'Q1 2027');
 });
 
-test('shortcuts appear only when the entire bar is outside the visible time span', async () => {
-  const { timelineDirection } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
+test('shortcuts appear only when the entire bar is outside the visible time span', () => {
   assert.equal(timelineDirection(1, 2, 2, 4), 'left');
   assert.equal(timelineDirection(4, 5, 2, 4), 'right');
   assert.equal(timelineDirection(1, 2.1, 2, 4), undefined);
@@ -89,8 +86,7 @@ test('shortcuts appear only when the entire bar is outside the visible time span
   assert.equal(timelineDirection(3.6, 3.8, 2, 3.5), 'right');
 });
 
-test('timeline titles fit the visible part of a bar or sit beside it', async () => {
-  const { timelineLabel } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
+test('timeline titles fit the visible part of a bar or sit beside it', () => {
   assert.equal(timelineLabel(40, 120, 400, 50), 'inside');
   assert.equal(timelineLabel(40, 120, 400, 90), 'after');
   assert.equal(timelineLabel(320, 365, 400, 90), 'before');
@@ -99,8 +95,7 @@ test('timeline titles fit the visible part of a bar or sit beside it', async () 
   assert.equal(timelineLabel(-120, 600, 400, 90), 'inside');
 });
 
-test('long titles use the largest space and fully hidden events use the shortcut', async () => {
-  const { timelineLabel } = await server.ssrLoadModule('/src/views/useTimelineLabels.ts');
+test('long titles use the largest space and fully hidden events use the shortcut', () => {
   assert.equal(timelineLabel(20, 40, 180, 300), 'after');
   assert.equal(timelineLabel(120, 160, 180, 300), 'before');
   assert.equal(timelineLabel(30, 150, 180, 300), 'inside');

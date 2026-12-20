@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement, Fragment } from 'react';
 import { renderToString } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
-
-const { KonaCalendar } = await server.ssrLoadModule('/src/KonaCalendar.tsx');
-const { DailyView, MonthlyView, TimelineView, KonaCalendarDaysCount, KonaCalendarTimelineZoom } =
-  await server.ssrLoadModule('/src/CalendarViews.tsx');
-const { monthWeekEvents, withMoveSources } = await server.ssrLoadModule('/src/views/monthWeekEvents.ts');
+import { KonaCalendar } from '../src/KonaCalendar.tsx';
+import {
+  DailyView,
+  MonthlyView,
+  TimelineView,
+  KonaCalendarDaysCount,
+  KonaCalendarTimelineZoom,
+} from '../src/CalendarViews.tsx';
+import { monthWeekEvents, withMoveSources } from '../src/views/monthWeekEvents.ts';
 
 function renderCalendar(view, ...children) {
   return renderToString(

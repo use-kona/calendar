@@ -27,7 +27,7 @@ export function useEventDeletion(
   useLayoutEffect(() => {
     deletionContext.current = { events, onEventsDelete };
     if (deletion && !deleteScopes.length) setDeletion(undefined);
-  });
+  }, [events, onEventsDelete, deletion, deleteScopes.length]);
 
   const deletePreview = useMemo<RecurrencePreview | undefined>(() => {
     if (!pendingDelete || !deleteScope || !onEventsDelete) return;

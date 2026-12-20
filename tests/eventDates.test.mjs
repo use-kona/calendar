@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { server } from './calendarServer.mjs';
-
-const { dateAtMinute, eventsOnDay, plannedMinutesOnDay, withEventDates } =
-  await server.ssrLoadModule('/src/views/eventDates.ts');
-const { groupMoveChanges, moveEvent, moveTimedEventToAllDay } = await server.ssrLoadModule(
-  '/src/views/eventMovement.ts',
-);
-const { resizeAllDayEvent, resizeTimedEvent } = await server.ssrLoadModule('/src/views/eventResize.ts');
-const { scopedChanges, previewRecurringEdit } = await server.ssrLoadModule('/src/views/recurringChanges.ts');
-const { createDatePeriods } = await server.ssrLoadModule('/src/views/datePeriods.ts');
+import { onTestFinished, test } from 'bun:test';
+import { dateAtMinute, eventsOnDay, plannedMinutesOnDay, withEventDates } from '../src/views/eventDates.ts';
+import { groupMoveChanges, moveEvent, moveTimedEventToAllDay } from '../src/views/eventMovement.ts';
+import { resizeAllDayEvent, resizeTimedEvent } from '../src/views/eventResize.ts';
+import { scopedChanges, previewRecurringEdit } from '../src/views/recurringChanges.ts';
+import { createDatePeriods } from '../src/views/datePeriods.ts';
 
 const monday = '2026-12-07';
 const tuesday = '2026-12-08';
@@ -111,17 +106,17 @@ test('work weeks clip weekend boundaries and skip weekends in both directions', 
   assert.equal(periods.dayAt(periods.indexOf(monday) - 1), '2026-12-04');
 });
 
-function useMadridTime(context) {
+function useMadridTime() {
   const priorZone = process.env.TZ;
   process.env.TZ = 'Europe/Madrid';
-  context.after(() => {
+  onTestFinished(() => {
     if (priorZone === undefined) delete process.env.TZ;
     else process.env.TZ = priorZone;
   });
 }
 
-test('group moves preserve local start times and elapsed durations across daylight saving', (context) => {
-  useMadridTime(context);
+test('group moves preserve local start times and elapsed durations across daylight saving', () => {
+  useMadridTime();
 
   const saturday = '2026-03-28';
   const sunday = '2026-03-29';
@@ -135,8 +130,8 @@ test('group moves preserve local start times and elapsed durations across daylig
   });
 });
 
-test('resizing within the repeated hour retains the original UTC offset', (context) => {
-  useMadridTime(context);
+test('resizing within the repeated hour retains the original UTC offset', () => {
+  useMadridTime();
 
   const event = {
     startDateTime: new Date('2026-10-25T02:00:00+01:00'),

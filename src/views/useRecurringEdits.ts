@@ -49,7 +49,7 @@ export function useRecurringEdits(
     if (requested && (!pending || draft)) setPending(undefined);
     if (draft && !draft.savingScope && !pending) draft.onCancel();
     if (!pending && hoveredScope) setHoveredScope(undefined);
-  });
+  }, [suppliedEvents, onEventsChange, requested, pending, draft, hoveredScope]);
 
   const projection = useMemo<{ events: readonly KonaCalendarEvent[]; preview?: RecurrencePreview }>(() => {
     if (!pending) return { events };

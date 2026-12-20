@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
-
-const {
+import {
   Calendar,
   KonaCalendar,
   DailyView,
@@ -12,7 +10,9 @@ const {
   TimelineView,
   CalendarDragProvider,
   useCalendarDraggable,
-} = await server.ssrLoadModule('/src/index.ts');
+} from '../src/index.ts';
+import { RecurrenceScopePicker } from '../src/views/RecurrenceScopePicker.tsx';
+import { CalendarTextContext, calendarTranslations } from '../src/translations.ts';
 
 function render(view, props) {
   return renderToStaticMarkup(
@@ -58,9 +58,7 @@ test('draggable sources use the provider language', () => {
   assert.match(html, /aria-description="Перетащите/);
 });
 
-test('recurring deletion offers translated scopes and preserves the event title', async () => {
-  const { RecurrenceScopePicker } = await server.ssrLoadModule('/src/views/RecurrenceScopePicker.tsx');
-  const { CalendarTextContext, calendarTranslations } = await server.ssrLoadModule('/src/translations.ts');
+test('recurring deletion offers translated scopes and preserves the event title', () => {
   const event = { id: 'one', title: 'Review', startDate: '2026-12-17', endDate: '2026-12-18' };
   const html = renderToStaticMarkup(
     h(

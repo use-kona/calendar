@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { afterAll, beforeAll, onTestFinished, test, vi } from 'bun:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
+import { EventBlock } from '../src/views/EventBlock.tsx';
 
-const { EventBlock } = await server.ssrLoadModule('/src/views/EventBlock.tsx');
-globalThis.requestAnimationFrame = () => 1;
-globalThis.cancelAnimationFrame = () => {};
+beforeAll(() => {
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+});
+
+afterAll(() => vi.unstubAllGlobals());
+
 const day = '2026-12-10';
 const at = (time) => new Date(day + 'T' + time);
 const meeting = {
@@ -19,7 +23,7 @@ const meeting = {
 const lunch = { id: 'lunch', title: 'Lunch', startDateTime: at('12:00'), endDateTime: at('12:30') };
 const holiday = { id: 'holiday', title: 'Holiday', startDate: day, endDate: '2026-12-11' };
 
-function gesture(t, selection = [], options = {}) {
+function gesture(selection = [], options = {}) {
   const calls = [];
   let card;
   renderToString(
@@ -72,7 +76,7 @@ function gesture(t, selection = [], options = {}) {
       isPrimary: true,
       button: 0,
     });
-  t.after(() => doc.dispatchEvent(pointer('pointercancel', 550, false)));
+  onTestFinished(() => doc.dispatchEvent(pointer('pointercancel', 550, false)));
   return {
     calls,
     action: () => attributes.get('data-kona-drag-source'),
@@ -87,8 +91,8 @@ function gesture(t, selection = [], options = {}) {
   };
 }
 
-test('Alt-click toggles selection while Alt-drag copies only the grabbed unselected occurrence', (t) => {
-  const drag = gesture(t, [lunch]);
+test('Alt-click toggles selection while Alt-drag copies only the grabbed unselected occurrence', () => {
+  const drag = gesture([lunch]);
   drag.press();
   drag.drop(true, 550);
   drag.click();
@@ -103,8 +107,8 @@ test('Alt-click toggles selection while Alt-drag copies only the grabbed unselec
   assert.equal(drag.calls.length, 2);
 });
 
-test('Alt at drop copies the selection once, including stationary all-day members', (t) => {
-  const drag = gesture(t, [lunch, holiday, meeting]);
+test('Alt at drop copies the selection once, including stationary all-day members', () => {
+  const drag = gesture([lunch, holiday, meeting]);
   drag.press(false);
   drag.move(false);
   assert.equal(drag.action(), 'move');
@@ -125,8 +129,8 @@ test('Alt at drop copies the selection once, including stationary all-day member
   assert.equal(drag.action(), undefined);
 });
 
-test('releasing Alt before drop restores the move gesture', (t) => {
-  const drag = gesture(t);
+test('releasing Alt before drop restores the move gesture', () => {
+  const drag = gesture();
   drag.press();
   drag.move();
   drag.key('keyup', 'Alt', false);
@@ -138,8 +142,8 @@ test('releasing Alt before drop restores the move gesture', (t) => {
   );
 });
 
-test('Escape, invalid drops and protected selections never persist copies or moves', (t) => {
-  const drag = gesture(t);
+test('Escape, invalid drops and protected selections never persist copies or moves', () => {
+  const drag = gesture();
   drag.press();
   drag.move();
   drag.key('keydown', 'Escape', true);
@@ -149,15 +153,15 @@ test('Escape, invalid drops and protected selections never persist copies or mov
   drag.drop(true, -10);
   assert.deepEqual(drag.calls, []);
 
-  const blocked = gesture(t, [meeting, { ...lunch, permissions: { canModify: false } }]);
+  const blocked = gesture([meeting, { ...lunch, permissions: { canModify: false } }]);
   blocked.press();
   blocked.move();
   blocked.drop();
   assert.deepEqual(blocked.calls, []);
 });
 
-test('copying can be enabled independently of editing', (t) => {
-  const drag = gesture(t, [], { onEventsChange: undefined });
+test('copying can be enabled independently of editing', () => {
+  const drag = gesture([], { onEventsChange: undefined });
   drag.press();
   drag.move();
   drag.drop(true, 550);

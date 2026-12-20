@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
-
-const { Calendar, KonaCalendar, DailyView, MonthlyView, TimelineView } =
-  await server.ssrLoadModule('/src/index.ts');
+import { Calendar, KonaCalendar, DailyView, MonthlyView, TimelineView } from '../src/index.ts';
 
 function render(view, colorScheme) {
   return renderToStaticMarkup(

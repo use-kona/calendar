@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
-
-const {
+import {
   googleCalendarEventPermissions,
   canChangeEvents,
   canDeleteEvents,
   eventDeletionAction,
   permittedRecurrenceScopes,
-} = await server.ssrLoadModule('/src/eventPermissions.ts');
-const { EventBlock } = await server.ssrLoadModule('/src/views/EventBlock.tsx');
+} from '../src/eventPermissions.ts';
+import { EventBlock } from '../src/views/EventBlock.tsx';
 
 const own = googleCalendarEventPermissions({ accessRole: 'owner', event: { organizer: { self: true } } });
 const guest = googleCalendarEventPermissions({

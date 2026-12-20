@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
-
-const { calendarCellAtPoint, calendarDropSlot } = await server.ssrLoadModule(
-  '/src/views/calendarDropTarget.ts',
-);
-const { externalDropDates } = await server.ssrLoadModule('/src/views/useExternalDrop.ts');
-const { monthWeekEvents } = await server.ssrLoadModule('/src/views/monthWeekEvents.ts');
-const { CalendarDragProvider, useCalendarDraggable } = await server.ssrLoadModule('/src/CalendarDrag.tsx');
-const { KonaCalendar } = await server.ssrLoadModule('/src/KonaCalendar.tsx');
-const { DailyView } = await server.ssrLoadModule('/src/CalendarViews.tsx');
+import { calendarCellAtPoint, calendarDropSlot } from '../src/views/calendarDropTarget.ts';
+import { externalDropDates } from '../src/views/useExternalDrop.ts';
+import { monthWeekEvents } from '../src/views/monthWeekEvents.ts';
+import { CalendarDragProvider, useCalendarDraggable } from '../src/CalendarDrag.tsx';
+import { KonaCalendar } from '../src/KonaCalendar.tsx';
+import { DailyView } from '../src/CalendarViews.tsx';
 
 function cell(surface = 'time', startMinute = 480, endMinute = 1200) {
   return {

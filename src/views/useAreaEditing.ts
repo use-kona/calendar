@@ -36,6 +36,8 @@ export function useAreaEditing({
   const stopDrag = useRef<() => void>(undefined);
   const latest = useRef({ area, onAreaChange });
   const enabled = !!onAreaChange;
+  const startTime = area.startDateTime.getTime();
+  const endTime = area.endDateTime.getTime();
 
   useLayoutEffect(() => {
     latest.current = { area, onAreaChange };
@@ -46,7 +48,7 @@ export function useAreaEditing({
       stopDrag.current?.();
       stopDrag.current = undefined;
     };
-  }, [enabled, area.id, +area.startDateTime, +area.endDateTime]);
+  }, [enabled, area.id, startTime, endTime]);
 
   function commit(dates: KonaCalendarEventDates) {
     if ('startDateTime' in dates) latest.current.onAreaChange?.({ area: latest.current.area, dates });

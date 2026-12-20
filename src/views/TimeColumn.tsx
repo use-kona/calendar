@@ -208,8 +208,8 @@ function TimedEvents({ column, cards, timeHours, allDayIndex, visibleSpan }: Tim
 
   return spans.map(({ event, id }) => (
     <TimedEvent
-      {...cardProps}
       key={id}
+      {...cardProps}
       event={event}
       moving={move.isMoving(event)}
       movePreview={move.isPreview(event)}

@@ -1,18 +1,53 @@
 # @use-kona/calendar
 
-React scheduling calendar built with Vite and UI SDK. In the local demo, choose **Event** or **Area**, click or drag in empty calendar space, then name and save the selected range.
+A React calendar for scheduling events by day, week, month or timeline. Users can drag and resize events, edit recurring series and schedule tasks from outside the calendar. The package also includes a standalone date picker.
+
+## Installation
+
+Use with React 19 and React DOM 19. The package ships as an ES module with TypeScript declarations.
 
 ```sh
-pnpm install
-pnpm dev
-pnpm typecheck
-pnpm build
+bun add @use-kona/calendar
 ```
 
-The ESM library, TypeScript declarations, and stylesheet are built into `dist/`.
-Run `pnpm build:demo` to compile the demo into `dist-demo/`.
+## Quick start
+
+Import the stylesheet once in your app. This example opens a week view with one meeting from 10 to 11 AM local time.
+
+```tsx
+import { useState } from 'react';
+import { DailyView, KonaCalendar, KonaCalendarDaysCount } from '@use-kona/calendar';
+import '@use-kona/calendar/style.css';
+
+const events = [
+  {
+    id: 'kickoff',
+    title: 'Project kickoff',
+    startDateTime: new Date('2026-04-06T10:00:00'),
+    endDateTime: new Date('2026-04-06T11:00:00'),
+  },
+];
+
+export default function Schedule() {
+  const [date, setDate] = useState('2026-04-06');
+
+  return (
+    <KonaCalendar date={date} onDateChange={setDate} events={events}>
+      <DailyView daysCount={KonaCalendarDaysCount.Week} />
+    </KonaCalendar>
+  );
+}
+```
+
+Your app owns the events. To enable editing, handle [event creation and changes](#create-move-and-resize-events) and pass the updated events back to the calendar.
+
+## Calendar API
+
+### Dates and events
 
 `KonaCalendar` hosts a daily time grid, a month view, and an all-day timeline. Declare the available views as children. The parent controls the ISO `date` (`YYYY-MM-DD`), the `events` array, and optionally the active `view`. Events use local `Date` objects (`startDateTime`, `endDateTime`) for timed ranges or ISO dates (`startDate`, `endDate`) for all-day ranges. Both use exclusive ends. Set an event’s optional `color` to a CSS color to tint its accent and background.
+
+### Recurring events
 
 For recurring events, supply one `events` entry per occurrence, with a unique, stable `id`, the shared `recurringEventId`, and the actual dates for that occurrence. The calendar displays a repeat icon next to its title. Moving an unselected occurrence or resizing an occurrence previews its proposed dates and opens a scope picker. Choose this event only, this and following events, or the whole series. Moving a timed series sets the affected occurrences to the chosen local start time on their respective dates, including occurrences with earlier individual time edits. Escape or an outside click cancels the edit. Handle edits in `onEventsChange(changes)`. For each entry, check `event.recurringEventId` to decide whether to update a series or a single event. For a series, use the anchor occurrence and the chosen scope (`this`, `following`, or `all`) to persist the operation once, including occurrences outside the loaded range. Supply `originalStart` (a local Date for timed events or an ISO date for all-day events) for rescheduled instances so “following” uses series order. The demo includes a weekday Team check-in and lets you create a finite daily or weekly series in the event form.
 
@@ -152,7 +187,7 @@ Use `onEventSelect` to open your app’s own event details popup. Clicking an ev
 </KonaCalendar>
 ```
 
-Your app implements `openEventDetails` and controls what the popup shows. [The demo](./demo/main.tsx) uses a shared popover for timed and all-day events.
+Your app implements `openEventDetails` and controls what the popup shows. [The demo](https://github.com/use-kona/calendar/blob/master/demo/main.tsx) uses a shared popover for timed and all-day events.
 
 ### Custom events and areas
 
@@ -209,7 +244,7 @@ For example, with a menu component that accepts a trigger element and payload:
 </Menu>
 ```
 
-The example uses menu components from `@ui-sdk/react/menu`. [The demo](./demo/main.tsx) shows both renderers sharing one menu with different items for events and areas.
+The example uses menu components from `@ui-sdk/react/menu`. [The demo](https://github.com/use-kona/calendar/blob/master/demo/main.tsx) shows both renderers sharing one menu with different items for events and areas.
 
 Pass `onEventsDelete(deletions)` to make `actions.deleteEvent` available to your event menu. It deletes a one-off or explicitly selected occurrence immediately and opens the scope picker for an unselected recurring occurrence. Escape or an outside click cancels the picker. The callback receives an array of `{ event, scope, action }` entries. Use `event.id` for one-off deletions and `event.recurringEventId` with the chosen scope to persist series deletions.
 
@@ -258,6 +293,8 @@ The demo includes an editable recurring series you organize (Team check-in), ord
 
 For Google invitations, pass the current attendee’s `responseStatus` on the event. When reading the user’s own calendar, use `googleEvent.attendees?.find(attendee => attendee.self)?.responseStatus`. Unanswered invitations (`needsAction`) have a dashed border, tentative invitations have diagonal stripes, and declined invitations have a muted fill and a struck-through title. A small icon in the bottom-right corner shows the response: a clock for unanswered, a question mark for tentative, a cross for declined, or a checkmark for accepted. Events without RSVP data use the standard fill and omit the icon.
 
+### Areas and visible hours
+
 Pass `areas` to `DailyView` to show named time ranges, such as work projects. Each `KonaCalendarArea` has an `id`, `title`, `startDateTime`, `endDateTime`, and optional CSS `color`. The dates use the same local-time and exclusive-end rules as timed events. Areas appear as translucent, diagonal stripes in separate lanes to the left of the timed events. The parent stores areas in the `areas` array.
 
 Pass `visibleHours={{ startMinute: 480, endMinute: 1200 }}` to `DailyView` to initially show 8:00 AM through 8:00 PM. Times are local minutes since midnight, with `0` for the start of the day and `1440` for the end. Users can independently expand or collapse earlier and later hours with the controls in the grid. Omit `visibleHours` for a full-day grid. The demo's **Settings** dialog saves the range in the browser, and uses `00:00` in the end field for the end of the day.
@@ -276,6 +313,8 @@ Use `renderHiddenHoursAction` to place any React content on the right of each hi
 Pass `timeFormat="12-hour"` or `timeFormat="24-hour"` to choose between `1:00 PM` and `13:00`. Omit it to use the locale’s default. Timed event cards show the start, end, and duration, for example `12:00 - 13:00 (1h)` in 24-hour mode. Pass `timeZones={[{ name: 'Europe/Moscow', label: 'MSK' }, 'Asia/Tokyo']}` to `DailyView` to add columns next to Local in the hour gutter. The shared hour labels use the first visible date for time-zone offsets. The current-time marker shows the current time in each column. The demo saves both preferences in **Settings**.
 
 Day-based views scroll horizontally and snap to day boundaries. With the day grid focused, Left and Right move by one date. Timeline snaps horizontally to the selected unit. Month scrolls vertically through weeks. All views use UI SDK virtualization and keep the viewport anchored when the date window extends. `onVisibleRangeChange` reports the first and last visible dates, inclusive, for headings or event queries. Scrolling leaves the selected `date` intact.
+
+### Create and edit areas
 
 On `DailyView`, set `creationMode="area"` and pass `onAreaCreate={(dates) => …}` to create areas by clicking or dragging in the time grid. The callback receives a timed range snapped to 15-minute increments. Pass it back as `areaDraft` on `DailyView` to keep the striped selection visible while naming the area. Clear the draft on cancel or save, and append the named area to `areas` on save. The all-day row and Month view support event creation only.
 
@@ -299,17 +338,21 @@ In Area mode (`creationMode="area"`), enable either or both of these callbacks o
 
 With a stripe focused, Alt + arrow keys move the area. Shift + Up or Down adjusts its end. Alt + Shift + Up or Down adjusts its start.
 
+### Create, move and resize events
+
 Daily views default to `creationMode="event"`. Month always creates events. Pass `onEventCreate={(dates) => …}` to enable event selection. Click an empty time slot to create a 15-minute event or area. Click empty space in the all-day row or Month to create a one-day event. Drag to select a longer range. If events are selected, the first empty click clears the selection.
 
 On touchscreens, hold an empty slot for 450 ms to preview a 15-minute event or a single all-day event. Drag after the preview appears to extend the range. A quick tap leaves the grid unchanged, and swiping before the preview appears scrolls normally.
 
 Release to receive the dates, or press Escape to cancel. Pass those dates as `eventDraft` to keep the dashed preview visible while the event form is open. Clear the draft on cancel or save. On save, supply the event's ID and title and add it to `events`.
 
-Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. See [the demo](./demo/main.tsx) for controlled state and navigation.
+Pass `onEventsChange` to enable event moves and resizing and persist the proposed dates. On the time grid, drag a timed event by its top or bottom edge to resize it in 15-minute increments with a 15-minute minimum duration. With the event focused, Shift + Up or Down adjusts the end and Alt + Shift + Up or Down adjusts the start. Timed events also snap to 15 minutes when moved on the time grid and retain their time of day when moved in Month. All-day events move by whole days. See [the demo](https://github.com/use-kona/calendar/blob/master/demo/main.tsx) for controlled state and navigation.
 
 In day-based views, drop a timed event in the all-day row to keep its span in calendar days, with the grabbed day aligned to the drop date. Drop an all-day event in the time grid to schedule it for one hour at the nearest 15-minute slot. In both cases, the change entry contains the destination section’s date fields and the original event.
 
 All-day events span their occupied dates and wrap onto the next week in Month view. Drag either end of an all-day event to resize it in whole days, with a one-day minimum. With the event focused, Shift + Left or Right adjusts the end and Alt + Shift + Left or Right adjusts the start. In Month view, use the week that contains the edge you want to resize.
+
+### Select multiple events
 
 Option-click on macOS or Alt-click on Windows to add an event to the selection or remove it. With an event focused, Alt+Enter does the same. Press Escape or click an empty calendar cell to clear the selection. A plain event click clears the selection and calls `onEventSelect`. Selection is shared across calendar views. To control it from the parent, pass `selectedEventIds` and `onSelectedEventIdsChange` using a set of event IDs.
 
@@ -367,7 +410,9 @@ For keyboard scheduling, focus a source and press Space or Enter. The first enab
 
 This API handles sources within the same page. Operating-system file drops and dragging between browser windows use separate browser APIs.
 
-`Calendar` provides the standalone date picker.
+## Standalone date picker
+
+Use `Calendar` on its own to let users pick a date.
 
 ```tsx
 import { Calendar } from '@use-kona/calendar';
@@ -375,3 +420,27 @@ import '@use-kona/calendar/style.css';
 
 <Calendar onChange={(date) => console.log(date)} />;
 ```
+
+## Local development
+
+Use Bun 1.5.0 for development. From the repository root, install the dependencies and start the demo.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Choose **Event** or **Area**, click or drag in empty calendar space, then name and save the selected range.
+
+| Command | Purpose |
+| --- | --- |
+| `bun lint` | Lint the library, demo and tests. |
+| `bun check` | Type-check the library and demo. |
+| `bun test` | Run the test suite. |
+| `bun run build` | Generate the library, declarations and stylesheet in `dist/`. |
+| `bun run build:demo` | Build the demo in `dist-demo/`. |
+| `bun pm pack` | Rebuild the library via `prepack` and create a local tarball. |
+
+## License
+
+[MIT](https://github.com/use-kona/calendar/blob/master/LICENSE) © 2026 Kona

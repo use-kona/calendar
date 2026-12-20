@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { server } from './calendarServer.mjs';
-
-const { createEventMoves, createTrackLayout } = await server.ssrLoadModule(
-  '/src/views/useEventMovePreview.ts',
-);
+import { test } from 'bun:test';
+import { createEventMoves, createTrackLayout } from '../src/views/useEventMovePreview.ts';
 
 function slot(day, hour) {
   const startDateTime = new Date(2026, 11, day, hour);

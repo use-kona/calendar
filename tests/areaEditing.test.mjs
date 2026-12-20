@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { server } from './calendarServer.mjs';
+import { TimeColumn } from '../src/views/TimeColumn.tsx';
+import { createEventMoves, createTrackLayout } from '../src/views/useEventMovePreview.ts';
 
-const { TimeColumn } = await server.ssrLoadModule('/src/views/TimeColumn.tsx');
-const { createEventMoves, createTrackLayout } = await server.ssrLoadModule('/src/views/useEventMovePreview.ts');
 const day = '2026-12-09';
 const area = {
   id: 'focus',

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { server } from './calendarServer.mjs';
+import { afterEach, test, vi } from 'bun:test';
+import { bindRangeDrag } from '../src/views/bindRangeDrag.ts';
 
-const { bindRangeDrag } = await server.ssrLoadModule('/src/views/bindRangeDrag.ts');
+afterEach(() => vi.useRealTimers());
 
-function gesture(t, pointerType = 'touch') {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+function gesture(pointerType = 'touch') {
+  vi.useFakeTimers();
   const doc = Object.assign(new EventTarget(), {
     defaultView: Object.assign(new EventTarget(), {
       requestAnimationFrame: () => 1,
@@ -26,16 +26,16 @@ function gesture(t, pointerType = 'touch') {
     stop,
     pan: () => viewport.dispatchEvent(new Event('touchmove', { cancelable: true })),
     send: (type, x) => doc.dispatchEvent(pointer(type, x)),
-    hold: () => t.mock.timers.tick(450),
+    hold: () => vi.advanceTimersByTime(450),
   };
 }
 
-test('holding previews one slot and releasing ignores small finger movements', (t) => {
-  const { log, pan, send } = gesture(t);
-  t.mock.timers.tick(449);
+test('holding previews one slot and releasing ignores small finger movements', () => {
+  const { log, pan, send } = gesture();
+  vi.advanceTimersByTime(449);
   send('pointermove', 23);
   assert.deepEqual(log, []);
-  t.mock.timers.tick(1);
+  vi.advanceTimersByTime(1);
   assert.deepEqual(log, ['preview']);
   assert.equal(pan(), false);
   send('pointerup', 23);
@@ -43,8 +43,8 @@ test('holding previews one slot and releasing ignores small finger movements', (
   assert.equal(pan(), true);
 });
 
-test('swipes leave scrolling available and cancel the hold timer', (t) => {
-  const { log, send, hold, pan } = gesture(t);
+test('swipes leave scrolling available and cancel the hold timer', () => {
+  const { log, send, hold, pan } = gesture();
   assert.equal(pan(), true);
   send('pointermove', 34);
   hold();
@@ -53,15 +53,15 @@ test('swipes leave scrolling available and cancel the hold timer', (t) => {
   assert.equal(pan(), true);
 });
 
-test('lifting before the hold ends never starts a selection', (t) => {
-  const { log, send, hold } = gesture(t);
+test('lifting before the hold ends never starts a selection', () => {
+  const { log, send, hold } = gesture();
   send('pointerup');
   hold();
   assert.deepEqual(log, ['cancel']);
 });
 
-test('a drag after the hold extends the selection to the release point', (t) => {
-  const { log, send, hold } = gesture(t);
+test('a drag after the hold extends the selection to the release point', () => {
+  const { log, send, hold } = gesture();
   hold();
   send('pointermove', 45);
   send('pointerup', 47);
@@ -69,8 +69,8 @@ test('a drag after the hold extends the selection to the release point', (t) => 
 });
 
 for (const type of ['pointercancel', 'pointerdown']) {
-  test(`${type} during a hold cancels the preview and restores scrolling`, (t) => {
-    const { log, send, hold, pan } = gesture(t);
+  test(`${type} during a hold cancels the preview and restores scrolling`, () => {
+    const { log, send, hold, pan } = gesture();
     hold();
     send(type);
     send('pointerup');
@@ -79,16 +79,16 @@ for (const type of ['pointercancel', 'pointerdown']) {
   });
 }
 
-test('disposing a pending hold removes the timer and listeners', (t) => {
-  const { log, send, hold, stop } = gesture(t);
+test('disposing a pending hold removes the timer and listeners', () => {
+  const { log, send, hold, stop } = gesture();
   stop();
   hold();
   send('pointerup');
   assert.deepEqual(log, []);
 });
 
-test('mouse drags still begin on movement without waiting for a hold', (t) => {
-  const { log, send } = gesture(t, 'mouse');
+test('mouse drags still begin on movement without waiting for a hold', () => {
+  const { log, send } = gesture('mouse');
   send('pointermove', 24);
   send('pointerup', 24);
   assert.deepEqual(log, ['preview', ['move', 24], ['create', 24]]);
