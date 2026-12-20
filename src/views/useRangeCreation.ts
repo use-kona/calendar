@@ -2,22 +2,22 @@ import { createAutoScroll } from '@ui-sdk/core';
 import { addDays } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
+
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
 import { bindRangeDrag } from './bindRangeDrag.js';
 import { calendarCellAtPoint } from './calendarDropTarget.js';
 import {
   dateAtMinute,
   eventTimeStep,
+  millisecondsPerMinute,
   sameEventDates,
   snapEventMinute,
-  millisecondsPerMinute,
 } from './eventDates.js';
 import type { AllDayEventDates, TimedEventDates } from './eventDates.js';
 import { minuteAtPoint, timeColumnHours, timeSlots } from './timeGrid.js';
 
 type EventSelection =
-  | { surface: 'time'; dates: TimedEventDates }
-  | { surface: 'all-day' | 'month'; dates: AllDayEventDates };
+  { surface: 'time'; dates: TimedEventDates } | { surface: 'all-day' | 'month'; dates: AllDayEventDates };
 
 const surfaceSelector = '[data-kona-drop-surface]';
 
@@ -84,8 +84,10 @@ export function useRangeCreation({
 
       // Clicks pick the slot under the pointer. Drags snap to the nearest boundary.
       const minute = minuteAtPoint(press.clientY, source.getBoundingClientRect(), hours);
-      const startAt = (value: number) =>
-        +dateAtMinute(day, Math.max(first, Math.min(value, last - eventTimeStep)));
+      const startAt = (value: number) => {
+        const slot = Math.max(first, Math.min(value, last - eventTimeStep));
+        return dateAtMinute(day, slot).getTime();
+      };
       anchorMs = startAt(snapEventMinute(minute));
       slotStartMs = startAt(Math.floor(minute / eventTimeStep) * eventTimeStep);
     }
@@ -107,7 +109,7 @@ export function useRangeCreation({
 
       if (surface === 'time') {
         const from = started ? anchorMs : slotStartMs;
-        const to = started ? +dateAtMinute(endDay, timeAtPoint(cell, y)) : slotStartMs;
+        const to = started ? dateAtMinute(endDay, timeAtPoint(cell, y)).getTime() : slotStartMs;
         const startMs = Math.min(from, to);
         const endMs = Math.max(from, to, startMs + eventTimeStep * millisecondsPerMinute);
         return { surface, dates: { startDateTime: new Date(startMs), endDateTime: new Date(endMs) } };

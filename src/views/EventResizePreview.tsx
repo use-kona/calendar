@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+
 import type { KonaCalendarEvent, KonaCalendarEventRenderer } from '../KonaCalendar.js';
 import { eventAppearance } from './eventAppearance.js';
 import { withEventDates } from './eventDates.js';

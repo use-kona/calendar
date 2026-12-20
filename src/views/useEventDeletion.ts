@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import { canDeleteEvents, eventDeletionAction, permittedRecurrenceScopes } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,

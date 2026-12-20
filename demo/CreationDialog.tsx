@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
+
 import type { KonaCalendarAreaDates, KonaCalendarEventDates } from '../src/bundle.js';
 
 function positionCreationDialog(dialog: HTMLDialogElement) {
@@ -35,8 +36,7 @@ function positionCreationDialog(dialog: HTMLDialogElement) {
 }
 
 export type CreationDraft =
-  | { kind: 'event'; dates: KonaCalendarEventDates }
-  | { kind: 'area'; dates: KonaCalendarAreaDates };
+  { kind: 'event'; dates: KonaCalendarEventDates } | { kind: 'area'; dates: KonaCalendarAreaDates };
 
 interface CreationDialogProps {
   draft: CreationDraft;

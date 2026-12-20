@@ -1,12 +1,13 @@
 import type { KonaCalendarTimeFormat, KonaCalendarTimeZone } from '../KonaCalendar.js';
-import { millisecondsPerMinute, type TimedEventDates } from './eventDates.js';
+import { eventDurationMs, millisecondsPerMinute, type TimedEventDates } from './eventDates.js';
 
 export function createEventTimeFormat(
   clock: Intl.DateTimeFormat,
   formatDuration: (minutes: number) => string,
 ) {
-  return ({ startDateTime, endDateTime }: TimedEventDates) => {
-    const minutes = Math.round((endDateTime.getTime() - startDateTime.getTime()) / millisecondsPerMinute);
+  return (dates: TimedEventDates) => {
+    const { startDateTime, endDateTime } = dates;
+    const minutes = Math.round(eventDurationMs(dates) / millisecondsPerMinute);
     return `${clock.format(startDateTime)} - ${clock.format(endDateTime)} (${formatDuration(minutes)})`;
   };
 }

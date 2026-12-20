@@ -1,12 +1,14 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
+
 import {
-  googleCalendarEventPermissions,
   canChangeEvents,
   canDeleteEvents,
   eventDeletionAction,
+  googleCalendarEventPermissions,
   permittedRecurrenceScopes,
 } from '../src/eventPermissions.ts';
 import { EventBlock } from '../src/views/EventBlock.tsx';

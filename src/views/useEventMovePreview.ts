@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
+
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { sameEventDates, withEventDates } from './eventDates.js';
-import { groupMoveChanges, type EventDragAction } from './eventMovement.js';
+import { type EventDragAction, groupMoveChanges } from './eventMovement.js';
 
 type Preview = ReadonlyMap<string, KonaCalendarEvent>;
 type Drag = { action: EventDragAction; group: readonly KonaCalendarEvent[]; ids: Set<string> };

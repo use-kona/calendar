@@ -1,18 +1,20 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+
 import {
   Calendar,
-  KonaCalendar,
+  CalendarDragProvider,
   DailyView,
+  KonaCalendar,
   MonthlyView,
   TimelineView,
-  CalendarDragProvider,
   useCalendarDraggable,
 } from '../src/index.ts';
-import { RecurrenceScopePicker } from '../src/views/RecurrenceScopePicker.tsx';
 import { CalendarTextContext, calendarTranslations } from '../src/translations.ts';
+import { RecurrenceScopePicker } from '../src/views/RecurrenceScopePicker.tsx';
 
 function render(view, props) {
   return renderToStaticMarkup(
@@ -33,7 +35,7 @@ test('Russian locale translates daily controls and regional variants', () => {
 test('overrides compose with view locale and stay local to each calendar', () => {
   const html = render(h(DailyView, { ...day.props, locale: 'ru' }), {
     locale: 'en',
-    translations: { showHoursBefore: (time) => 'Start ' + time },
+    translations: { showHoursBefore: (time) => `Start ${time}` },
   });
   assert.match(html, /Start 08:00/);
   assert.match(html, /Показать часы после 20:00/);

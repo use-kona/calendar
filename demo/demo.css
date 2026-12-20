@@ -19,7 +19,8 @@ main {
   cursor: default;
 }
 
-h1, h2 {
+h1,
+h2 {
   margin: 0;
 }
 
@@ -234,7 +235,7 @@ output {
   box-shadow: 0 3px 14px rgb(0 0 0 / 16%);
 }
 
-.demo-context-menu :is([role="menuitem"], [role="menuitemradio"]) {
+.demo-context-menu :is([role='menuitem'], [role='menuitemradio']) {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -262,7 +263,7 @@ output {
   font-weight: 600;
 }
 
-.demo-context-menu [role="separator"] {
+.demo-context-menu [role='separator'] {
   margin: 0.25rem 0;
   border-block-start: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
 }

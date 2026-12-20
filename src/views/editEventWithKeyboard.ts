@@ -1,9 +1,10 @@
 import { keepFocus } from '@ui-sdk/core';
 import { addDays, type ISODate } from '@ui-sdk/core/date';
 import type { KeyboardEvent } from 'react';
+
 import type { KonaCalendarEventDates } from '../KonaCalendar.js';
 import type { EventBlockProps } from './EventBlock.js';
-import { dateAtMinute, eventTimeStep, minutesPerDay, minuteOfDay, timedEventSpan } from './eventDates.js';
+import { dateAtMinute, eventTimeStep, minuteOfDay, minutesPerDay, timedEventSpan } from './eventDates.js';
 import { moveEvent } from './eventMovement.js';
 import { resizeAllDayEvent, resizeTimedEvent } from './eventResize.js';
 import { clipTimeSpan, fullDayHours } from './timeGrid.js';

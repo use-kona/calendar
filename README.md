@@ -15,8 +15,8 @@ bun add @use-kona/calendar
 Import the stylesheet once in your app. This example opens a week view with one meeting from 10 to 11 AM local time.
 
 ```tsx
-import { useState } from 'react';
 import { DailyView, KonaCalendar, KonaCalendarDaysCount } from '@use-kona/calendar';
+import { useState } from 'react';
 import '@use-kona/calendar/style.css';
 
 const events = [
@@ -68,7 +68,7 @@ const colors = {
 <KonaCalendar date={date} onDateChange={setDate} colorScheme={colors}>
   <DailyView />
   <MonthlyView />
-</KonaCalendar>
+</KonaCalendar>;
 ```
 
 Colors apply only to that instance. `defaultEventBackgroundColor` sets the fill for uncolored events and drafts. An event's own `color` still defines its accent and blends with the calendar surface.
@@ -89,7 +89,7 @@ const translations: Partial<KonaCalendarTranslations> = {
 
 <KonaCalendar date={date} onDateChange={setDate} locale="fr" translations={translations}>
   <DailyView visibleHours={{ startMinute: 480, endMinute: 1200 }} />
-</KonaCalendar>
+</KonaCalendar>;
 ```
 
 The standalone `Calendar` date picker and `CalendarDragProvider` also accept `locale` and `translations`. Set them on the drag provider for keyboard instructions and announcements outside the calendar.
@@ -99,7 +99,14 @@ The standalone `Calendar` date picker and `CalendarDragProvider` also accept `lo
 Declare available views as children and configure their rendering independently:
 
 ```tsx
-import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, MonthlyView, TimelineView } from '@use-kona/calendar';
+import {
+  DailyView,
+  KonaCalendar,
+  KonaCalendarDaysCount,
+  KonaCalendarView,
+  MonthlyView,
+  TimelineView,
+} from '@use-kona/calendar';
 
 <KonaCalendar
   date={date}
@@ -117,31 +124,31 @@ import { KonaCalendar, KonaCalendarDaysCount, KonaCalendarView, DailyView, Month
   />
   <MonthlyView renderEvent={renderMonthlyEvent} />
   <TimelineView zoom="weeks" />
-</KonaCalendar>
+</KonaCalendar>;
 ```
 
 The exported view components are `DailyView` (`KonaCalendarView.Day`), `MonthlyView` (`KonaCalendarView.Month`), and `TimelineView` (`KonaCalendarView.Timeline`). Only declared views are available. `view` selects the active one; if omitted or unavailable, the first declared view is displayed. The parent can switch views with its own controls by updating `view`.
 
 `DailyView.daysCount` defaults to `KonaCalendarDaysCount.Day` and accepts only `KonaCalendarDaysCount` enum values:
 
-| Preset | Value | Display |
-| --- | --- | --- |
-| `Day` | `'day'` | One day, starting at `date` |
-| `TwoDays` | `'twoDays'` | Two consecutive days, starting at `date` |
-| `ThreeDays` | `'threeDays'` | Three consecutive days, starting at `date` |
-| `Week` | `'week'` | Seven days, initially aligned to `weekStartsOn` or the locale's week start |
-| `WorkWeek` | `'workWeek'` | Monday through Friday, skipping weekends when scrolling |
+| Preset      | Value         | Display                                                                    |
+| ----------- | ------------- | -------------------------------------------------------------------------- |
+| `Day`       | `'day'`       | One day, starting at `date`                                                |
+| `TwoDays`   | `'twoDays'`   | Two consecutive days, starting at `date`                                   |
+| `ThreeDays` | `'threeDays'` | Three consecutive days, starting at `date`                                 |
+| `Week`      | `'week'`      | Seven days, initially aligned to `weekStartsOn` or the locale's week start |
+| `WorkWeek`  | `'workWeek'`  | Monday through Friday, skipping weekends when scrolling                    |
 
 For example, `<DailyView daysCount={KonaCalendarDaysCount.TwoDays} />` shows two consecutive calendar days. `<DailyView daysCount={KonaCalendarDaysCount.WorkWeek} />` shows five working days and always starts on Monday, including in Sunday-first locales. Raw numbers are rejected by TypeScript and runtime validation. Change `daysCount` to adjust the existing daily view. On narrow screens the grid preserves its minimum day width and scrolls to the remaining days.
 
 `TimelineView` shows one row per all-day event, ordered by start date. Timed events and areas are omitted. Use a string or the corresponding `KonaCalendarTimelineZoom` constant to set `zoom`.
 
-| Zoom | Constant | Upper heading | Columns |
-| --- | --- | --- | --- |
-| `"days"` (default) | `Days` | Week number and dates | Days |
-| `"weeks"` | `Weeks` | Month | Week ranges |
-| `"months"` | `Months` | Calendar quarter | Months |
-| `"quarters"` | `Quarters` | Year | Calendar quarters |
+| Zoom               | Constant   | Upper heading         | Columns           |
+| ------------------ | ---------- | --------------------- | ----------------- |
+| `"days"` (default) | `Days`     | Week number and dates | Days              |
+| `"weeks"`          | `Weeks`    | Month                 | Week ranges       |
+| `"months"`         | `Months`   | Calendar quarter      | Months            |
+| `"quarters"`       | `Quarters` | Year                  | Calendar quarters |
 
 Weeks follow `weekStartsOn` or the locale default. Each week belongs to the month of its first day. Days within month and quarter columns are sized to the actual length of that period.
 
@@ -164,9 +171,7 @@ Pass `getRowGroup(event)` to show collapsible sections with row counts. The call
   zoom="weeks"
   getRowGroup={({ id }) => {
     const project = projectByEventId.get(id);
-    return project
-      ? { id: project.id, label: project.title }
-      : { id: 'unassigned', label: 'No project' };
+    return project ? { id: project.id, label: project.title } : { id: 'unassigned', label: 'No project' };
   }}
 />
 ```
@@ -178,10 +183,7 @@ Groups appear in order of their earliest event, with rows ordered by start date 
 Use `onEventSelect` to open your app’s own event details popup. Clicking an event or activating its button with Enter or Space passes the occurrence and the activated element, including in the Month overflow list. The element anchors the popup to the exact segment the user clicked.
 
 ```tsx
-<KonaCalendar
-  {...calendarProps}
-  onEventSelect={(event, anchor) => openEventDetails({ event, anchor })}
->
+<KonaCalendar {...calendarProps} onEventSelect={(event, anchor) => openEventDetails({ event, anchor })}>
   <DailyView />
   <MonthlyView />
 </KonaCalendar>
@@ -198,19 +200,28 @@ import { cloneElement } from 'react';
 
 <KonaCalendar
   {...calendarProps}
-  renderEvent={(event, element) => cloneElement(element, {
-    className: `${element.props.className} my-event`,
-    children: <>{element.props.children}<span className="my-event-badge">{event.id}</span></>,
-  })}
+  renderEvent={(event, element) =>
+    cloneElement(element, {
+      className: `${element.props.className} my-event`,
+      children: (
+        <>
+          {element.props.children}
+          <span className="my-event-badge">{event.id}</span>
+        </>
+      ),
+    })
+  }
 >
   <DailyView
-    renderArea={(area, element) => cloneElement(element, {
-      className: `${element.props.className} my-area`,
-      title: area.title,
-    })}
+    renderArea={(area, element) =>
+      cloneElement(element, {
+        className: `${element.props.className} my-area`,
+        title: area.title,
+      })
+    }
   />
   <MonthlyView />
-</KonaCalendar>
+</KonaCalendar>;
 ```
 
 Preserve the supplied element's props and ref on the same DOM root, including its positioning style, data attributes, accessibility attributes, and event handlers. Retain its interaction children (event resize handles and selection border) when replacing the content. The default event element is a button; all-day resize previews use a noninteractive div. Avoid adding a wrapper that changes the positioned root or nesting interactive controls inside the event button. Custom area content should retain `element.props.children` to keep the hover label and resize handles.
@@ -229,17 +240,19 @@ For example, with a menu component that accepts a trigger element and payload:
 <Menu>
   <KonaCalendar
     {...calendarProps}
-    renderEventContextMenu={(event, trigger) => (
-      <MenuContextTrigger render={trigger} payload={event} />
-    )}
+    renderEventContextMenu={(event, trigger) => <MenuContextTrigger render={trigger} payload={event} />}
   >
     <DailyView />
     <MonthlyView />
   </KonaCalendar>
   <MenuContent<KonaCalendarEvent> aria-label="Event actions">
-    {({ payload }) => payload && (
-      <MenuItem value="edit" onSelect={() => openEditor(payload)}>Edit event</MenuItem>
-    )}
+    {({ payload }) =>
+      payload && (
+        <MenuItem value="edit" onSelect={() => openEditor(payload)}>
+          Edit event
+        </MenuItem>
+      )
+    }
   </MenuContent>
 </Menu>
 ```
@@ -256,7 +269,7 @@ Set each event's `permissions` to the current viewer's capabilities:
 const permissions = {
   canModify: false, // Move, resize, or change shared event details.
   canDelete: false, // Cancel the organizer's event for everyone.
-  canRemove: true,  // Remove only this calendar's copy.
+  canRemove: true, // Remove only this calendar's copy.
   canRespond: true, // RSVP on behalf of this calendar's attendee (app-owned UI).
 };
 ```
@@ -305,7 +318,9 @@ Use `renderHiddenHoursAction` to place any React content on the right of each hi
 <DailyView
   visibleHours={{ startMinute: 480, endMinute: 1200 }}
   renderHiddenHoursAction={() => (
-    <button type="button" onClick={openSettings}>Calendar settings</button>
+    <button type="button" onClick={openSettings}>
+      Calendar settings
+    </button>
   )}
 />
 ```
@@ -329,9 +344,7 @@ In Area mode (`creationMode="area"`), enable either or both of these callbacks o
   areas={areas}
   onAreaSelect={openAreaEditor}
   onAreaChange={({ area, dates }) =>
-    setAreas((current) =>
-      current.map((item) => (item.id === area.id ? { ...item, ...dates } : item)),
-    )
+    setAreas((current) => current.map((item) => (item.id === area.id ? { ...item, ...dates } : item)))
   }
 />
 ```
@@ -384,7 +397,11 @@ function Task({ task }) {
     durationMinutes: task.durationMinutes,
     payload: task,
   });
-  return <button {...dragProps} data-dragging={isDragging || undefined}>{task.title}</button>;
+  return (
+    <button {...dragProps} data-dragging={isDragging || undefined}>
+      {task.title}
+    </button>
+  );
 }
 
 <CalendarDragProvider>
@@ -399,7 +416,7 @@ function Task({ task }) {
   >
     <DailyView />
   </KonaCalendar>
-</CalendarDragProvider>
+</CalendarDragProvider>;
 ```
 
 `KonaCalendarExternalItem` requires `id` and `title`, and accepts optional `color`, `durationMinutes`, and an application-owned `payload` of type `unknown`. The callback receives the original item and `KonaCalendarEventDates`. The parent persists the result and supplies it through `events`; dragging does not remove the source task. A calendar accepts external drops only when it has `onExternalDrop`.
@@ -432,14 +449,17 @@ bun run dev
 
 Choose **Event** or **Area**, click or drag in empty calendar space, then name and save the selected range.
 
-| Command | Purpose |
-| --- | --- |
-| `bun lint` | Lint the library, demo and tests. |
-| `bun check` | Type-check the library and demo. |
-| `bun test` | Run the test suite. |
-| `bun run build` | Generate the library, declarations and stylesheet in `dist/`. |
-| `bun run build:demo` | Build the demo in `dist-demo/`. |
-| `bun pm pack` | Rebuild the library via `prepack` and create a local tarball. |
+| Command              | Purpose                                                       |
+| -------------------- | ------------------------------------------------------------- |
+| `bun lint`           | Lint the library, demo and tests.                             |
+| `bun lint --fix`     | Apply automatic lint fixes.                                   |
+| `bun fmt`            | Format files and sort imports.                                |
+| `bun fmt --check`    | Check formatting and import order without writing files.      |
+| `bun check`          | Type-check the library and demo.                              |
+| `bun test`           | Run the test suite.                                           |
+| `bun run build`      | Generate the library, declarations and stylesheet in `dist/`. |
+| `bun run build:demo` | Build the demo in `dist-demo/`.                               |
+| `bun pm pack`        | Rebuild the library via `prepack` and create a local tarball. |
 
 ## License
 

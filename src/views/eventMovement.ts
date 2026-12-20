@@ -1,16 +1,19 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
+
 import type {
   KonaCalendarEvent,
-  KonaCalendarOccurrenceChange,
   KonaCalendarEventDates,
+  KonaCalendarOccurrenceChange,
 } from '../KonaCalendar.js';
 import {
-  dateAtMinute,
-  minuteOfDay,
-  millisecondsPerMinute,
   type AllDayEventDates,
+  dateAtMinute,
+  eventDurationMs,
+  millisecondsPerMinute,
+  minuteOfDay,
   type TimedEventDates,
+  timedRange,
 } from './eventDates.js';
 
 export type EventDragAction = 'move' | 'copy';
@@ -25,29 +28,25 @@ export function moveEvent(
 
   if ('startDate' in event) {
     if (minute !== undefined) {
-      const startDateTime = dateAtMinute(toDay, minute);
-      return { startDateTime, endDateTime: new Date(+startDateTime + 60 * millisecondsPerMinute) };
+      return timedRange(dateAtMinute(toDay, minute), 60 * millisecondsPerMinute);
     }
     if (dayOffset === 0) return;
     return { startDate: addDays(event.startDate, dayOffset), endDate: addDays(event.endDate, dayOffset) };
   }
 
+  const originalStartMs = event.startDateTime.getTime();
   let start: Date;
   if (minute === undefined) {
     if (dayOffset === 0) return;
     start = new Date(event.startDateTime);
     start.setDate(start.getDate() + dayOffset);
   } else {
-    const segmentStartMs = Math.max(+dateAtMinute(fromDay), +event.startDateTime);
-    const grabbedSegmentOffsetMs = segmentStartMs - +event.startDateTime;
-    start = new Date(+dateAtMinute(toDay, minute) - grabbedSegmentOffsetMs);
+    const grabbedSegmentOffsetMs = Math.max(0, dateAtMinute(fromDay).getTime() - originalStartMs);
+    start = new Date(dateAtMinute(toDay, minute).getTime() - grabbedSegmentOffsetMs);
   }
 
-  if (+start === +event.startDateTime) return;
-  return {
-    startDateTime: start,
-    endDateTime: new Date(+start + (+event.endDateTime - +event.startDateTime)),
-  };
+  if (start.getTime() === originalStartMs) return;
+  return timedRange(start, eventDurationMs(event));
 }
 
 export function moveTimedEventToAllDay(
@@ -56,7 +55,7 @@ export function moveTimedEventToAllDay(
   toDay: ISODate,
 ): AllDayEventDates | undefined {
   const first = toISODate(event.startDateTime);
-  const last = toISODate(new Date(+event.endDateTime - 1));
+  const last = toISODate(new Date(event.endDateTime.getTime() - 1));
   if (!first || !last) return;
 
   const dayOffset = daysBetween(fromDay, toDay);
@@ -86,7 +85,7 @@ export function groupMoveChanges(
   const anchorAfterDayMove = moveEvent(anchor, from, to) ?? anchor;
   const timeOffsetMs =
     'startDateTime' in dates && 'startDateTime' in anchorAfterDayMove
-      ? +dates.startDateTime - +anchorAfterDayMove.startDateTime
+      ? dates.startDateTime.getTime() - anchorAfterDayMove.startDateTime.getTime()
       : 0;
 
   const changes: KonaCalendarOccurrenceChange[] = [{ event: anchor, dates }];
@@ -105,8 +104,8 @@ export function groupMoveChanges(
       const shifted = moved ?? event;
       if (timeOffsetMs && 'startDateTime' in shifted) {
         moved = {
-          startDateTime: new Date(+shifted.startDateTime + timeOffsetMs),
-          endDateTime: new Date(+shifted.endDateTime + timeOffsetMs),
+          startDateTime: new Date(shifted.startDateTime.getTime() + timeOffsetMs),
+          endDateTime: new Date(shifted.endDateTime.getTime() + timeOffsetMs),
         };
       }
     }

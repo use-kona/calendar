@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from 'react';
+
 import type {
   KonaCalendarArea,
   KonaCalendarAreaDates,

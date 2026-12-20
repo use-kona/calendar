@@ -1,5 +1,6 @@
 import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import type { ISODate } from '@ui-sdk/core/date';
+
 import { dateAtMinute, minuteOfDay, minutesPerDay, sameEventDates } from './eventDates.js';
 import type { AllDayEventDates, ResizeEdge, TimedEventDates } from './eventDates.js';
 import { resizeAllDayEvent, resizeTimedEvent } from './eventResize.js';
@@ -75,18 +76,19 @@ function bindResize<Dates extends TimedEventDates | AllDayEventDates>(
   };
 }
 
+function resizeEdgeMinute(dates: TimedEventDates, day: ISODate, edge: ResizeEdge) {
+  if (edge === 'start') return minuteOfDay(dates.startDateTime);
+  if (dates.endDateTime >= dateAtMinute(day, minutesPerDay)) return minutesPerDay;
+  return minuteOfDay(dates.endDateTime);
+}
+
 export function bindTimedEventResize(gesture: ResizeGesture<TimedEventDates> & { day: ISODate }) {
   const { element, down, dates, day, edge } = gesture;
   const column = element.closest<HTMLElement>('.kona-scheduler__time-column');
   const viewport = column?.closest<HTMLElement>('.kona-scheduler__days');
   if (!column || !viewport) return;
 
-  const edgeMinute =
-    edge === 'start'
-      ? minuteOfDay(dates.startDateTime)
-      : dates.endDateTime >= dateAtMinute(day, minutesPerDay)
-        ? minutesPerDay
-        : minuteOfDay(dates.endDateTime);
+  const edgeMinute = resizeEdgeMinute(dates, day, edge);
   const hours = timeColumnHours(column);
   const { first, last } = timeSlots(hours);
   if (first > last) return;

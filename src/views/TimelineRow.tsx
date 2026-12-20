@@ -1,8 +1,10 @@
 import { addDays } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import type { CSSProperties } from 'react';
+
 import type { TimelineRowLabel, TimelineRowMarker } from '../CalendarViews.js';
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import { EventBlock } from './EventBlock.js';
 import type { AllDayEventDates } from './eventDates.js';
 import { EventResizePreview } from './EventResizePreview.js';
@@ -10,7 +12,6 @@ import { shortDateRange, type timelinePeriods } from './timelinePeriods.js';
 import { periodCount, type useDateVirtualizer } from './useDateVirtualizer.js';
 import type { EventCards } from './useEventCards.js';
 import type { TimelineLabel } from './useTimelineLabels.js';
-import { useCalendarText } from '../translations.js';
 
 type TimelineEvent = KonaCalendarEvent & AllDayEventDates;
 

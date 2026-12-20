@@ -1,8 +1,10 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Calendar, KonaCalendar, DailyView, MonthlyView, TimelineView } from '../src/index.ts';
+
+import { Calendar, DailyView, KonaCalendar, MonthlyView, TimelineView } from '../src/index.ts';
 
 function render(view, colorScheme) {
   return renderToStaticMarkup(

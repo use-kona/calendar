@@ -1,4 +1,5 @@
 import { addDays, daysBetween, toISODate } from '@ui-sdk/core/date';
+
 import type {
   KonaCalendarEvent,
   KonaCalendarOccurrenceChange,
@@ -7,9 +8,11 @@ import type {
 } from '../KonaCalendar.js';
 import {
   dateAtMinute,
+  eventDurationMs,
   eventTimeStep,
   millisecondsPerMinute,
   sameEventDates,
+  timedRange,
   withEventDates,
 } from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
@@ -17,7 +20,7 @@ import { groupMoveChanges } from './eventMovement.js';
 
 function occurrenceStart(event: KonaCalendarEvent) {
   const start = event.originalStart ?? ('startDate' in event ? event.startDate : event.startDateTime);
-  return typeof start === 'string' ? +dateAtMinute(start) : +start;
+  return typeof start === 'string' ? dateAtMinute(start).getTime() : start.getTime();
 }
 
 export function scopeIncludes(
@@ -26,8 +29,9 @@ export function scopeIncludes(
   scope: KonaCalendarRecurrenceScope,
 ) {
   if (event.id === anchor.id) return true;
-  if (scope === 'this' || !anchor.recurringEventId || event.recurringEventId !== anchor.recurringEventId)
+  if (scope === 'this' || !anchor.recurringEventId || event.recurringEventId !== anchor.recurringEventId) {
     return false;
+  }
 
   return scope === 'all' || occurrenceStart(event) >= occurrenceStart(anchor);
 }
@@ -38,28 +42,24 @@ function retimeOccurrence(
   occurrence: TimedEventDates,
 ): TimedEventDates {
   const minimumDurationMs = eventTimeStep * millisecondsPerMinute;
-  if (+edited.startDateTime === +original.startDateTime) {
+  if (edited.startDateTime.getTime() === original.startDateTime.getTime()) {
     // An end-only resize leaves this occurrence's start in place.
-    const deltaMs = +edited.endDateTime - +original.endDateTime;
-    return {
-      startDateTime: occurrence.startDateTime,
-      endDateTime: new Date(
-        Math.max(+occurrence.startDateTime + minimumDurationMs, +occurrence.endDateTime + deltaMs),
-      ),
-    };
+    const deltaMs = edited.endDateTime.getTime() - original.endDateTime.getTime();
+    const durationMs = Math.max(minimumDurationMs, eventDurationMs(occurrence) + deltaMs);
+    return timedRange(occurrence.startDateTime, durationMs);
   }
 
   const daysApart = daysBetween(toISODate(original.startDateTime)!, toISODate(occurrence.startDateTime)!);
   const startDateTime = new Date(edited.startDateTime);
   if (daysApart) startDateTime.setDate(startDateTime.getDate() + daysApart);
-  if (+edited.endDateTime === +original.endDateTime) {
+  if (edited.endDateTime.getTime() === original.endDateTime.getTime()) {
+    const earliestEndMs = startDateTime.getTime() + minimumDurationMs;
     return {
       startDateTime,
-      endDateTime: new Date(Math.max(+startDateTime + minimumDurationMs, +occurrence.endDateTime)),
+      endDateTime: new Date(Math.max(earliestEndMs, occurrence.endDateTime.getTime())),
     };
   }
-  const durationMs = +occurrence.endDateTime - +occurrence.startDateTime;
-  return { startDateTime, endDateTime: new Date(+startDateTime + durationMs) };
+  return timedRange(startDateTime, eventDurationMs(occurrence));
 }
 
 export function scopedChanges(
@@ -140,12 +140,13 @@ export function previewRecurringEdit(
       continue;
     }
     const offset = daysBetween(anchorDay, occurrenceDay(event));
-    const shifted = 'startDate' in dates
-      ? { startDate: addDays(dates.startDate, offset), endDate: addDays(dates.endDate, offset) }
-      : {
-          startDateTime: shiftDays(dates.startDateTime, offset),
-          endDateTime: shiftDays(dates.endDateTime, offset),
-        };
+    const shifted =
+      'startDate' in dates
+        ? { startDate: addDays(dates.startDate, offset), endDate: addDays(dates.endDate, offset) }
+        : {
+            startDateTime: shiftDays(dates.startDateTime, offset),
+            endDateTime: shiftDays(dates.endDateTime, offset),
+          };
     projected.push(withEventDates(updated, shifted));
   }
   return { events: projected, preview: { action: 'edit' as const, editSourceId: anchor.id, eventIds } };

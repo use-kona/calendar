@@ -1,6 +1,7 @@
 import type { ISODate } from '@ui-sdk/core/date';
 import type { ComponentPropsWithRef, HTMLAttributes, ReactElement, ReactNode, RefAttributes } from 'react';
 import { useMemo, useState } from 'react';
+
 import type { KonaCalendarExternalDrop } from './CalendarDrag.js';
 import { ExternalDropPreviewContext } from './CalendarDrag.js';
 import { calendarViewDeclarations, KonaCalendarDaysCount } from './CalendarViews.js';
@@ -8,12 +9,12 @@ import { calendarStyle, type KonaCalendarColorScheme } from './colorScheme.js';
 import type { KonaCalendarEventPermissions } from './eventPermissions.js';
 import { CalendarTextContext, calendarTranslations, type KonaCalendarTranslations } from './translations.js';
 import { DaysView } from './views/DaysView.js';
-import { Timeline } from './views/Timeline.js';
 import { MonthView } from './views/MonthView.js';
 import { RecurrencePreviewContext } from './views/RecurrencePreviewContext.js';
 import { RecurrenceScopePicker } from './views/RecurrenceScopePicker.js';
+import { Timeline } from './views/Timeline.js';
 import { useEventDeletion } from './views/useEventDeletion.js';
-import { useExternalDrop, externalPreviewRenderer } from './views/useExternalDrop.js';
+import { externalPreviewRenderer, useExternalDrop } from './views/useExternalDrop.js';
 import { useRecurringEdits } from './views/useRecurringEdits.js';
 
 export const KonaCalendarView = {
@@ -25,8 +26,7 @@ export const KonaCalendarView = {
 export type KonaCalendarView = (typeof KonaCalendarView)[keyof typeof KonaCalendarView];
 
 export type KonaCalendarEventDates =
-  | { startDate: ISODate; endDate: ISODate }
-  | { startDateTime: Date; endDateTime: Date };
+  { startDate: ISODate; endDate: ISODate } | { startDateTime: Date; endDateTime: Date };
 
 export type KonaCalendarResponseStatus = 'needsAction' | 'tentative' | 'declined' | 'accepted';
 

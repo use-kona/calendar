@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
 import { useMemo, useState } from 'react';
+
 import type { KonaCalendarTimelineViewOptions, TimelineRowGroup } from '../CalendarViews.js';
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import { timelineEvents } from './timelinePeriods.js';

@@ -1,11 +1,12 @@
 import { addDays, startOfWeek } from '@ui-sdk/core/date';
+
 import {
   googleCalendarEventPermissions,
   type KonaCalendarArea,
   type KonaCalendarEvent,
   type KonaCalendarEventDates,
 } from '../src/bundle.js';
-import { dateAtMinute } from '../src/views/eventDates.js';
+import { dateAtMinute, eventDurationMs, timedRange } from '../src/views/eventDates.js';
 
 export const weekStartsOn = 1;
 
@@ -28,15 +29,24 @@ export const eventColors = {
   green: '#569341',
 } as const;
 
+interface RecurringEvent {
+  recurringEventId: string;
+  title: string;
+  color: string;
+  dates: KonaCalendarEventDates;
+  intervalDays: number;
+  count: number;
+}
+
 // The demo supplies occurrences in the same shape as a calendar provider.
-export function createOccurrences(
-  recurringEventId: string,
-  title: string,
-  dates: KonaCalendarEventDates,
-  intervalDays: number,
-  count: number,
-  color: string,
-): KonaCalendarEvent[] {
+export function createOccurrences({
+  recurringEventId,
+  title,
+  color,
+  dates,
+  intervalDays,
+  count,
+}: RecurringEvent): KonaCalendarEvent[] {
   return Array.from({ length: count }, (_, index) => {
     const event = { id: `${recurringEventId}-${index + 1}`, recurringEventId, title, color };
     const offset = index * intervalDays;
@@ -49,9 +59,21 @@ export function createOccurrences(
     }
     const startDateTime = new Date(dates.startDateTime);
     if (offset) startDateTime.setDate(startDateTime.getDate() + offset);
-    const durationMs = dates.endDateTime.getTime() - dates.startDateTime.getTime();
-    return { ...event, startDateTime, endDateTime: new Date(startDateTime.getTime() + durationMs) };
+    return { ...event, ...timedRange(startDateTime, eventDurationMs(dates)) };
   });
+}
+
+function timed(day: string, startMinute: number, endMinute: number) {
+  return {
+    startDateTime: dateAtMinute(day, startMinute),
+    endDateTime: dateAtMinute(day, endMinute),
+  };
+}
+
+function accessRole(id: string) {
+  if (id === 'arts-weekend') return 'reader';
+  if (id === 'planning') return 'writer';
+  return 'owner';
 }
 
 export function createDemoEvents(date: string): KonaCalendarEvent[] {
@@ -64,58 +86,54 @@ export function createDemoEvents(date: string): KonaCalendarEvent[] {
   const sunday = addDays(monday, 6);
   const { blue, teal, violet, amber, rose, green } = eventColors;
 
-  function timed(
-    id: string,
-    title: string,
-    day: string,
-    startMinute: number,
-    endMinute: number,
-    color: string,
-    responseStatus?: KonaCalendarEvent['responseStatus'],
-  ): KonaCalendarEvent {
-    return {
-      id,
-      title,
-      startDateTime: dateAtMinute(day, startMinute),
-      endDateTime: dateAtMinute(day, endMinute),
-      color,
-      responseStatus,
-    };
-  }
-
   return (
     [
-      ...createOccurrences(
-        'check-in',
-        'Team check-in',
-        {
-          startDateTime: dateAtMinute(monday, 570),
-          endDateTime: dateAtMinute(monday, 615),
-        },
-        1,
-        5,
-        teal,
-      ),
-      timed('early-walk', 'Morning walk', monday, 420, 465, green),
-      timed('kickoff', 'Project kickoff', monday, 540, 600, blue, 'accepted'),
-      timed('lunch', 'Lunch with Sam', monday, 735, 795, amber),
-      timed('wireframes', 'Sketch onboarding screens', monday, 840, 930, violet),
-      timed('review', 'Design review', tuesday, 630, 690, violet, 'needsAction'),
-      timed('interview', 'Customer interview', tuesday, 810, 855, rose),
-      timed('dinner', 'Dinner', tuesday, 1170, 1230, amber),
-      timed('copy', 'Write release notes', wednesday, 630, 705, blue),
-      timed('planning', 'Sprint planning', wednesday, 720, 810, teal, 'tentative'),
-      timed('swim', 'Lap swim', wednesday, 945, 990, green),
-      timed('reading', 'Reading', wednesday, 1260, 1305, violet),
-      timed('prototype', 'Prototype review', thursday, 645, 705, violet),
-      timed('feedback', 'Customer feedback', thursday, 780, 840, rose),
-      timed('handoff', 'Engineering handoff', thursday, 885, 930, blue),
-      timed('retro', 'Team retrospective', friday, 675, 720, teal),
-      timed('coffee', 'Coffee with Jo', friday, 840, 885, amber),
-      timed('market', 'Farmers market', saturday, 600, 675, green),
-      timed('matinee', 'Cinema matinee', saturday, 840, 945, rose),
-      timed('trail', 'Trail walk', sunday, 555, 645, green),
-      timed('brunch', 'Sunday brunch', sunday, 705, 795, amber),
+      ...createOccurrences({
+        recurringEventId: 'check-in',
+        title: 'Team check-in',
+        color: teal,
+        dates: timed(monday, 570, 615),
+        intervalDays: 1,
+        count: 5,
+      }),
+      { id: 'early-walk', title: 'Morning walk', ...timed(monday, 420, 465), color: green },
+      {
+        id: 'kickoff',
+        title: 'Project kickoff',
+        ...timed(monday, 540, 600),
+        color: blue,
+        responseStatus: 'accepted',
+      },
+      { id: 'lunch', title: 'Lunch with Sam', ...timed(monday, 735, 795), color: amber },
+      { id: 'wireframes', title: 'Sketch onboarding screens', ...timed(monday, 840, 930), color: violet },
+      {
+        id: 'review',
+        title: 'Design review',
+        ...timed(tuesday, 630, 690),
+        color: violet,
+        responseStatus: 'needsAction',
+      },
+      { id: 'interview', title: 'Customer interview', ...timed(tuesday, 810, 855), color: rose },
+      { id: 'dinner', title: 'Dinner', ...timed(tuesday, 1170, 1230), color: amber },
+      { id: 'copy', title: 'Write release notes', ...timed(wednesday, 630, 705), color: blue },
+      {
+        id: 'planning',
+        title: 'Sprint planning',
+        ...timed(wednesday, 720, 810),
+        color: teal,
+        responseStatus: 'tentative',
+      },
+      { id: 'swim', title: 'Lap swim', ...timed(wednesday, 945, 990), color: green },
+      { id: 'reading', title: 'Reading', ...timed(wednesday, 1260, 1305), color: violet },
+      { id: 'prototype', title: 'Prototype review', ...timed(thursday, 645, 705), color: violet },
+      { id: 'feedback', title: 'Customer feedback', ...timed(thursday, 780, 840), color: rose },
+      { id: 'handoff', title: 'Engineering handoff', ...timed(thursday, 885, 930), color: blue },
+      { id: 'retro', title: 'Team retrospective', ...timed(friday, 675, 720), color: teal },
+      { id: 'coffee', title: 'Coffee with Jo', ...timed(friday, 840, 885), color: amber },
+      { id: 'market', title: 'Farmers market', ...timed(saturday, 600, 675), color: green },
+      { id: 'matinee', title: 'Cinema matinee', ...timed(saturday, 840, 945), color: rose },
+      { id: 'trail', title: 'Trail walk', ...timed(sunday, 555, 645), color: green },
+      { id: 'brunch', title: 'Sunday brunch', ...timed(sunday, 705, 795), color: amber },
       {
         id: 'launch',
         title: 'Launch window',
@@ -185,11 +203,10 @@ export function createDemoEvents(date: string): KonaCalendarEvent[] {
     // Sample Google calendar copies: invitations, a shared writable calendar,
     // a locked copy, and a read-only subscription alongside personal events.
     const guest = ['kickoff', 'review', 'offsite'].includes(event.id);
-    const readOnly = event.id === 'arts-weekend';
     return {
       ...event,
       permissions: googleCalendarEventPermissions({
-        accessRole: readOnly ? 'reader' : event.id === 'planning' ? 'writer' : 'owner',
+        accessRole: accessRole(event.id),
         event: {
           organizer: { self: !guest },
           attendees: guest ? [{ self: true }] : undefined,

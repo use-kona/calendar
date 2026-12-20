@@ -1,7 +1,8 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
-import { bindDayScroll } from '../src/views/dayScroll.ts';
+import assert from 'node:assert/strict';
+
 import { bindDateNavigation } from '../src/views/bindDateNavigation.ts';
+import { bindDayScroll } from '../src/views/dayScroll.ts';
 
 function viewport(timeline, touch = true) {
   const labels = Array.from({ length: 3 }, () => ({
@@ -70,9 +71,16 @@ test('keyboard navigation scrolls hours independently from the focused date stri
     },
   };
   bindDayScroll(days);
-  days.querySelector = (selector) => selector === '.kona-scheduler__time-grid' ? hours : null;
-  days.scrollTo = ({ left }) => { days.scrollLeft = left; };
-  const dispose = bindDateNavigation(days, true, () => 100, () => {});
+  days.querySelector = (selector) => (selector === '.kona-scheduler__time-grid' ? hours : null);
+  days.scrollTo = ({ left }) => {
+    days.scrollLeft = left;
+  };
+  const dispose = bindDateNavigation(
+    days,
+    true,
+    () => 100,
+    () => {},
+  );
   function press(key) {
     days.dispatchEvent(Object.assign(new Event('keydown'), { key }));
   }
@@ -93,7 +101,7 @@ test('desktop paging skips the sticky header and date navigation preserves the h
   Object.assign(days, {
     clientHeight: 590,
     scrollTop: 100,
-    querySelector: (selector) => selector === '.kona-scheduler__day-header' ? { offsetHeight: 90 } : {},
+    querySelector: (selector) => (selector === '.kona-scheduler__day-header' ? { offsetHeight: 90 } : {}),
     scrollBy({ top }) {
       this.scrollTop += top;
     },
@@ -102,7 +110,12 @@ test('desktop paging skips the sticky header and date navigation preserves the h
     },
   });
   bindDayScroll(days);
-  const dispose = bindDateNavigation(days, true, () => 100, () => {});
+  const dispose = bindDateNavigation(
+    days,
+    true,
+    () => 100,
+    () => {},
+  );
   days.dispatchEvent(Object.assign(new Event('keydown'), { key: 'PageDown' }));
   assert.equal(days.scrollTop, 600);
   days.dispatchEvent(Object.assign(new Event('keydown'), { key: 'ArrowRight' }));

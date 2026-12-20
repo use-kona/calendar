@@ -1,13 +1,15 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { calendarCellAtPoint, calendarDropSlot } from '../src/views/calendarDropTarget.ts';
-import { externalDropDates } from '../src/views/useExternalDrop.ts';
-import { monthWeekEvents } from '../src/views/monthWeekEvents.ts';
+
 import { CalendarDragProvider, useCalendarDraggable } from '../src/CalendarDrag.tsx';
-import { KonaCalendar } from '../src/KonaCalendar.tsx';
 import { DailyView } from '../src/CalendarViews.tsx';
+import { KonaCalendar } from '../src/KonaCalendar.tsx';
+import { calendarCellAtPoint, calendarDropSlot } from '../src/views/calendarDropTarget.ts';
+import { monthWeekEvents } from '../src/views/monthWeekEvents.ts';
+import { externalDropDates } from '../src/views/useExternalDrop.ts';
 
 function cell(surface = 'time', startMinute = 480, endMinute = 1200) {
   return {
@@ -48,7 +50,7 @@ test('timed drops preserve task duration, including across midnight', () => {
   const dates = externalDropDates(slot, { id: 'task', title: 'Release notes', durationMinutes: 45 });
   assert.equal(dates.startDateTime.getHours(), 23);
   assert.equal(dates.startDateTime.getMinutes(), 45);
-  assert.equal(+dates.endDateTime - +dates.startDateTime, 45 * 60_000);
+  assert.equal(dates.endDateTime.getTime() - dates.startDateTime.getTime(), 45 * 60_000);
   assert.equal(dates.endDateTime.getDate(), 10);
 });
 
@@ -59,7 +61,7 @@ test('missing or invalid task durations use 30 minutes', () => {
       title: 'Task',
       durationMinutes,
     });
-    assert.equal(+dates.endDateTime - +dates.startDateTime, 30 * 60_000);
+    assert.equal(dates.endDateTime.getTime() - dates.startDateTime.getTime(), 30 * 60_000);
   }
 });
 
@@ -96,7 +98,7 @@ test('the external preview remains visible in a month cell full of spanning even
     endDate: '2026-12-14',
   }));
   const preview = { id: 'preview', title: 'Task', startDate: days[2], endDate: days[3] };
-  const cells = monthWeekEvents(days, [...busy, preview], [], undefined, preview.id);
+  const cells = monthWeekEvents(days, { allDay: [...busy, preview], timed: [] }, undefined, preview.id);
   const block = cells[2].allDayBlocks.find((block) => block.span.id === preview.id);
   assert.equal(block.row, 0);
   assert.equal(block.preview, true);

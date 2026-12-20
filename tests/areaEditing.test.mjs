@@ -1,7 +1,9 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
+
 import { TimeColumn } from '../src/views/TimeColumn.tsx';
 import { createEventMoves, createTrackLayout } from '../src/views/useEventMovePreview.ts';
 
@@ -10,8 +12,8 @@ const area = {
   id: 'focus',
   title: 'Focus',
   color: '#548af4',
-  startDateTime: new Date(day + 'T09:00'),
-  endDateTime: new Date(day + 'T10:00'),
+  startDateTime: new Date(`${day}T09:00`),
+  endDateTime: new Date(`${day}T10:00`),
 };
 
 function renderColumn(options = {}) {
@@ -91,13 +93,13 @@ test('keyboard resizing reports one changed edge and leaves the supplied area in
   stripe.onKeyDown(key('ArrowDown', { shiftKey: true }));
   stripe.onKeyDown(key('ArrowUp', { shiftKey: true, altKey: true }));
   assert.deepEqual(changes, [
-    { area, dates: { startDateTime: area.startDateTime, endDateTime: new Date(day + 'T10:15') } },
-    { area, dates: { startDateTime: new Date(day + 'T08:45'), endDateTime: area.endDateTime } },
+    { area, dates: { startDateTime: area.startDateTime, endDateTime: new Date(`${day}T10:15`) } },
+    { area, dates: { startDateTime: new Date(`${day}T08:45`), endDateTime: area.endDateTime } },
   ]);
 });
 
 test('clipped edges and multi-day continuations have no resize handle or keyboard resize', () => {
-  const clipped = { ...area, startDateTime: new Date(day + 'T07:30') };
+  const clipped = { ...area, startDateTime: new Date(`${day}T07:30`) };
   const overnight = { ...area, endDateTime: new Date('2026-12-10T09:00') };
   for (const [item, edge] of [
     [clipped, 'start'],
@@ -116,7 +118,7 @@ test('clipped edges and multi-day continuations have no resize handle or keyboar
 });
 
 test('the preview replaces the source lane and custom renderers see the proposed dates', () => {
-  const areaPreview = { ...area, endDateTime: new Date(day + 'T10:30') };
+  const areaPreview = { ...area, endDateTime: new Date(`${day}T10:30`) };
   const {
     html,
     stripes: [source, preview],

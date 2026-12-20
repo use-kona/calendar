@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+
 import { CalendarDragContext } from '../CalendarDrag.js';
 import type {
   ExternalPlacement,
@@ -15,14 +16,14 @@ import type {
   KonaCalendarExternalItem,
 } from '../CalendarDrag.js';
 import type {
-  KonaCalendarEventRenderer,
   KonaCalendarEvent,
   KonaCalendarEventDates,
+  KonaCalendarEventRenderer,
 } from '../KonaCalendar.js';
 import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
 import type { CalendarDropSlot } from './calendarDropTarget.js';
 import { hourViewport } from './dayScroll.js';
-import { dateAtMinute, eventTimeStep, millisecondsPerMinute } from './eventDates.js';
+import { dateAtMinute, eventTimeStep, millisecondsPerMinute, timedRange } from './eventDates.js';
 import { timeColumnHours, timePosition } from './timeGrid.js';
 
 export function externalDropDates(
@@ -38,7 +39,7 @@ export function externalDropDates(
       ? item.durationMinutes
       : 30;
   const startDateTime = dateAtMinute(slot.destination, slot.minute);
-  return { startDateTime, endDateTime: new Date(+startDateTime + durationMinutes * millisecondsPerMinute) };
+  return timedRange(startDateTime, durationMinutes * millisecondsPerMinute);
 }
 
 function placementAt(
@@ -68,6 +69,14 @@ function visibleCell(viewport: HTMLElement, surface: string) {
   );
 }
 
+function keyboardDayOffset(key: string, rtl: boolean) {
+  if (key === 'ArrowUp') return -7;
+  if (key === 'ArrowDown') return 7;
+
+  const direction = key === 'ArrowLeft' ? -1 : 1;
+  return rtl ? -direction : direction;
+}
+
 function keyboardPlacement(
   viewport: HTMLElement,
   item: KonaCalendarExternalItem,
@@ -76,7 +85,8 @@ function keyboardPlacement(
 ) {
   const month = viewport.classList.contains('kona-scheduler__month');
   const timeline = viewport.classList.contains('kona-scheduler__timeline');
-  let surface = current?.targetSurface ?? (month ? 'month' : timeline ? 'all-day' : 'time');
+  const defaultSurface = timeline ? 'all-day' : 'time';
+  let surface = current?.targetSurface ?? (month ? 'month' : defaultSurface);
   if (!month && !timeline && key?.toLowerCase() === 'a') surface = surface === 'time' ? 'all-day' : 'time';
   let cell = current
     ? viewport.querySelector<HTMLElement>(
@@ -89,8 +99,7 @@ function keyboardPlacement(
   if (key === 'ArrowLeft' || key === 'ArrowRight' || (month && (key === 'ArrowUp' || key === 'ArrowDown'))) {
     const cells = Array.from(viewport.querySelectorAll<HTMLElement>(`[data-kona-drop-surface="${surface}"]`));
     const rtl = month && getComputedStyle(viewport).direction === 'rtl';
-    const delta =
-      key === 'ArrowUp' ? -7 : key === 'ArrowDown' ? 7 : (key === 'ArrowLeft' ? -1 : 1) * (rtl ? -1 : 1);
+    const delta = keyboardDayOffset(key, rtl);
     cell = cells[cells.indexOf(cell) + delta];
     if (!cell) return;
   } else if (surface === 'time' && (key === 'ArrowUp' || key === 'ArrowDown')) {

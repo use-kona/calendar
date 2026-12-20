@@ -139,7 +139,9 @@
   inline-size: var(--kona-time-gutter);
   background: var(--kona-surface);
   /* Cover the day column's border when it lines up with the gutter. */
-  box-shadow: 1px 0 var(--kona-line), 1px 0 var(--kona-surface);
+  box-shadow:
+    1px 0 var(--kona-line),
+    1px 0 var(--kona-surface);
 }
 
 .kona-scheduler__all-day-label {
@@ -216,7 +218,9 @@
   }
 
   @keyframes kona-pin-hours {
-    to { transform: translateX(calc(var(--kona-grid-width) - 100cqi)); }
+    to {
+      transform: translateX(calc(var(--kona-grid-width) - 100cqi));
+    }
   }
 }
 
@@ -234,8 +238,12 @@
 }
 
 @keyframes kona-hours-highlight {
-  from { background-color: color-mix(in srgb, var(--kona-event-accent) 20%, transparent); }
-  to { background-color: transparent; }
+  from {
+    background-color: color-mix(in srgb, var(--kona-event-accent) 20%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
 }
 
 .kona-scheduler__hours-panel {
@@ -329,7 +337,9 @@
   block-size: 0.8125rem;
   border: 1px solid currentColor;
   border-radius: 50%;
-  font: bold 0.5625rem/1 Georgia, serif;
+  font:
+    bold 0.5625rem/1 Georgia,
+    serif;
 }
 
 .kona-scheduler .kona-scheduler__date[aria-current='date'] {

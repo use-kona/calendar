@@ -7,7 +7,9 @@ function eventElapsedPercent(dates: KonaCalendarEventDates, now: Date | undefine
   const end = 'endDate' in dates ? dateAtMinute(dates.endDate) : dates.endDateTime;
   if (now >= end) return '100%';
   if (now <= start) return '0%';
-  return `${(100 * (+now - +start)) / (+end - +start)}%`;
+  const elapsedMs = now.getTime() - start.getTime();
+  const durationMs = end.getTime() - start.getTime();
+  return `${(100 * elapsedMs) / durationMs}%`;
 }
 
 export function eventProgressStyle(dates: KonaCalendarEventDates, now: Date | undefined) {

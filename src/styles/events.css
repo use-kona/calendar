@@ -41,7 +41,9 @@
       inline-size 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .kona-scheduler__event[data-kona-event]:active:not(:focus-visible):not([data-kona-drag-source]):not(:has(.kona-scheduler__resize-handle:active)) {
+  .kona-scheduler__event[data-kona-event]:active:not(:focus-visible):not([data-kona-drag-source]):not(
+      :has(.kona-scheduler__resize-handle:active)
+    ) {
     scale: 0.98;
   }
 
@@ -80,7 +82,11 @@
   inline-size: 3px;
   border-radius: 1.5px;
   background-color: var(--kona-event-accent);
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 40%) var(--kona-event-elapsed, 0%), black var(--kona-event-elapsed, 0%));
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 40%) var(--kona-event-elapsed, 0%),
+    black var(--kona-event-elapsed, 0%)
+  );
   pointer-events: none;
 }
 
@@ -147,7 +153,9 @@
 }
 
 @keyframes kona-selection-dashes {
-  to { stroke-dashoffset: -7; }
+  to {
+    stroke-dashoffset: -7;
+  }
 }
 
 .kona-scheduler__event[data-kona-recurrence-preview='delete'] {
@@ -170,13 +178,26 @@
 }
 
 @keyframes kona-edit-wiggle {
-  from, to { translate: -2px; }
-  50% { translate: 2px; }
+  from,
+  to {
+    translate: -2px;
+  }
+  50% {
+    translate: 2px;
+  }
 }
 
 @keyframes kona-delete-exit {
-  from { transform: scale(1); opacity: 1; visibility: visible; }
-  to { transform: scale(0.5); opacity: 0; visibility: hidden; }
+  from {
+    transform: scale(1);
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    transform: scale(0.5);
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 [data-kona-preview-surface='all-day'] small {

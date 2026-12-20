@@ -1,13 +1,14 @@
 import { Button } from '@ui-sdk/react/button';
-import { useId, useLayoutEffect, useMemo, useState, type CSSProperties, type RefObject } from 'react';
+import { type CSSProperties, type RefObject, useId, useLayoutEffect, useMemo, useState } from 'react';
+
 import type { KonaCalendarArea, KonaCalendarDaysViewProps, KonaCalendarEventDates } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import { bindDayScroll, hourViewport } from './dayScroll.js';
 import { dateAtMinute, minuteOfDay, minutesPerDay } from './eventDates.js';
-import { TimeColumn, type DayColumn } from './TimeColumn.js';
+import { type DayColumn, TimeColumn } from './TimeColumn.js';
 import { createClockFormat, type createTimeZoneClocks, timeFormatOptions } from './timeDisplay.js';
 import { fullDayHours, timePosition, validVisibleHours } from './timeGrid.js';
 import type { DayEventCards } from './useEventCards.js';
-import { useCalendarText } from '../translations.js';
 
 const hourMinutes = Array.from({ length: 24 }, (_, hour) => hour * 60);
 

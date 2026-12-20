@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
+
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import type { AllDayEventDates } from './eventDates.js';
 import type { timelinePeriods } from './timelinePeriods.js';

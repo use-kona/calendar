@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
-import { useRef, type CSSProperties } from 'react';
+import { type CSSProperties, useRef } from 'react';
+
 import { KonaCalendarTimelineZoom } from '../CalendarViews.js';
 import { useCalendarText } from '../translations.js';
 

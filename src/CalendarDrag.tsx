@@ -1,5 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+
 import type { KonaCalendarEventDates } from './KonaCalendar.js';
 import { calendarTranslations, type KonaCalendarTranslations } from './translations.js';
 import type { CalendarDropSlot } from './views/calendarDropTarget.js';
@@ -67,6 +68,7 @@ export function useCalendarDraggable(
   if (!context) throw new Error('useCalendarDraggable requires CalendarDragProvider.');
   const { drag, text, locale } = context;
   const [isDragging, setDragging] = useState(false);
+  const source = { item, changed: setDragging, text, locale };
   const stop = useRef<() => void>(undefined);
   useLayoutEffect(() => () => stop.current?.(), [drag, disabled, item.id]);
   return {
@@ -80,7 +82,7 @@ export function useCalendarDraggable(
       },
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (disabled || event.button !== 0 || !event.isPrimary) return;
-        stop.current = drag.start(event.currentTarget, item, setDragging, text, locale, event.nativeEvent);
+        stop.current = drag.start(event.currentTarget, source, event.nativeEvent);
       },
       onKeyDown(event: KeyboardEvent<HTMLElement>) {
         if (
@@ -90,10 +92,11 @@ export function useCalendarDraggable(
           event.ctrlKey ||
           event.metaKey ||
           (event.key !== ' ' && event.key !== 'Enter')
-        )
+        ) {
           return;
+        }
         event.preventDefault();
-        stop.current = drag.start(event.currentTarget, item, setDragging, text, locale);
+        stop.current = drag.start(event.currentTarget, source);
       },
     },
   };

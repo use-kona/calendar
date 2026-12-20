@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
+
 import type { KonaCalendarTimeFormat, KonaCalendarVisibleHours } from '../src/bundle.js';
 import { minutesPerDay } from '../src/views/eventDates.js';
 import { createTimeZoneClocks, timeZoneLabel } from '../src/views/timeDisplay.js';
@@ -47,7 +48,7 @@ export function readCalendarSettings(): CalendarSettings {
     const saved: Partial<CalendarSettings> | null = JSON.parse(
       localStorage.getItem(calendarSettingsKey) ?? 'null',
     );
-    if (saved)
+    if (saved) {
       return {
         enabled: typeof saved.enabled === 'boolean' ? saved.enabled : defaultCalendarSettings.enabled,
         hours: saved.hours && validVisibleHours(saved.hours) ? saved.hours : defaultCalendarSettings.hours,
@@ -60,6 +61,7 @@ export function readCalendarSettings(): CalendarSettings {
             ).map(({ name }) => name)
           : defaultCalendarSettings.timeZones,
       };
+    }
   } catch {
     // The demo can run with storage disabled.
   }

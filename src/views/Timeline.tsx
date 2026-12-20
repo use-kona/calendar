@@ -9,19 +9,20 @@ import {
   weekday,
 } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import type { KonaCalendarTimelineViewOptions, KonaCalendarTimelineZoom } from '../CalendarViews.js';
 import type { KonaCalendarViewProps, KonaCalendarVisibleRange } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import { DateSnapTrack } from './DateSnapTrack.js';
 import { TimelineGroupHeader, useTimelineGroups } from './TimelineGroups.js';
-import { timelinePeriods, shortDateRange } from './timelinePeriods.js';
-import { TimelineRow, projectTimelineRow } from './TimelineRow.js';
+import { shortDateRange, timelinePeriods } from './timelinePeriods.js';
+import { projectTimelineRow, TimelineRow } from './TimelineRow.js';
 import { TimelineZoom } from './TimelineZoom.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
 import { useTimelineLabels } from './useTimelineLabels.js';
-import { useCalendarText } from '../translations.js';
 
 type TimelineProps = KonaCalendarViewProps &
   Pick<
@@ -31,16 +32,15 @@ type TimelineProps = KonaCalendarViewProps &
 
 function columnLabel(
   zoom: KonaCalendarTimelineZoom,
-  start: string,
-  end: string,
+  { start, end }: KonaCalendarVisibleRange,
   text: ReturnType<typeof useCalendarText>,
   locale?: string,
 ) {
   switch (zoom) {
-    case 'days':
-      return (
-        formatDate(start, locale, { weekday: 'short' }) + ' ' + formatDate(start, locale, { day: 'numeric' })
-      );
+    case 'days': {
+      const weekdayLabel = formatDate(start, locale, { weekday: 'short' });
+      return `${weekdayLabel} ${formatDate(start, locale, { day: 'numeric' })}`;
+    }
     case 'weeks':
       return shortDateRange(start, end, locale);
     case 'months':
@@ -211,7 +211,7 @@ function TimelineGrid(props: TimelineGridProps) {
                 onDateChange(start);
               }}
             >
-              {columnLabel(zoom, start, end, text, locale)}
+              {columnLabel(zoom, { start, end }, text, locale)}
             </Button>
           ))}
         </div>

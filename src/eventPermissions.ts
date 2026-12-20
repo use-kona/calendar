@@ -19,12 +19,7 @@ export interface KonaCalendarEventPermissions {
 }
 
 export type GoogleCalendarAccessRole =
-  | 'none'
-  | 'freeBusyReader'
-  | 'reader'
-  | 'writerWithoutPrivateAccess'
-  | 'writer'
-  | 'owner';
+  'none' | 'freeBusyReader' | 'reader' | 'writerWithoutPrivateAccess' | 'writer' | 'owner';
 
 /** A structural subset of Google's CalendarList and Event resources. */
 export interface GoogleCalendarEventAccess {

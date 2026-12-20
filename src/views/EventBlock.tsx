@@ -1,7 +1,8 @@
 import { addDays, formatDate, formatDateRange } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useContext, type CSSProperties, type KeyboardEvent } from 'react';
+import { type CSSProperties, type KeyboardEvent, useContext } from 'react';
+
 import { canModifyEvent } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,
@@ -9,19 +10,20 @@ import type {
   KonaCalendarViewProps,
   KonaCalendarVisibleHours,
 } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import type { EventSurface } from './bindEventMove.js';
 import { editEventWithKeyboard } from './editEventWithKeyboard.js';
 import { eventAppearance } from './eventAppearance.js';
 import {
+  type AllDayEventDates,
   dateAtMinute,
   eventTimeStep,
   minutesPerDay,
+  type TimedEventDates,
   timedEventSpan,
   withEventDates,
-  type AllDayEventDates,
-  type TimedEventDates,
 } from './eventDates.js';
-import { groupMoveChanges, type EventDragAction } from './eventMovement.js';
+import { type EventDragAction, groupMoveChanges } from './eventMovement.js';
 import { timedResizeEdges } from './eventResize.js';
 import { EventTitle } from './EventTitle.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
@@ -30,7 +32,6 @@ import { ResponseIcon } from './ResponseIcon.js';
 import { clipTimeSpan, fullDayHours, timeSpanPosition } from './timeGrid.js';
 import { useEventDrag } from './useEventDrag.js';
 import type { EventMovePreview } from './useEventMovePreview.js';
-import { useCalendarText } from '../translations.js';
 
 export type EventBlockProps = Pick<
   KonaCalendarViewProps,

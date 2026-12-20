@@ -5,15 +5,16 @@ import { createPopoverController, Popover, PopoverContent } from '@ui-sdk/react/
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
+
 import {
   CalendarDragProvider,
   DailyView,
-  MonthlyView,
-  TimelineView,
   KonaCalendar,
   KonaCalendarDaysCount,
   KonaCalendarTimelineZoom,
   KonaCalendarView,
+  MonthlyView,
+  TimelineView,
 } from '../src/bundle.js';
 import type {
   KonaCalendarArea,
@@ -23,7 +24,7 @@ import type {
   KonaCalendarEventDates,
   KonaCalendarEventDeletion,
 } from '../src/bundle.js';
-import { withEventDates } from '../src/views/eventDates.js';
+import { eventDurationMs, withEventDates } from '../src/views/eventDates.js';
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
 import { createClockFormat, timeFormatOptions } from '../src/views/timeDisplay.js';
 import './demo.css';
@@ -31,15 +32,15 @@ import { AreaEditor } from './AreaEditor.js';
 import { CalendarMenu, type DemoMenuTarget } from './CalendarMenu.js';
 import { CreationDialog, type CreationDraft } from './CreationDialog.js';
 import {
-  createDemoEvents,
   createDemoAreas,
+  createDemoEvents,
   createOccurrences,
   eventColors,
   projectGroup,
   weekStartsOn,
 } from './demoEvents.js';
 import { EventDetails } from './EventDetails.js';
-import { SettingsDialog, readCalendarSettings, timeZoneColumnLabels } from './SettingsDialog.js';
+import { readCalendarSettings, SettingsDialog, timeZoneColumnLabels } from './SettingsDialog.js';
 import { useCalendarNavigation } from './useCalendarNavigation.js';
 
 const compactEventInfo = window.matchMedia('(max-width: 480px)');
@@ -133,7 +134,7 @@ function App() {
     if (
       'startDateTime' in dates &&
       'startDateTime' in event &&
-      +dates.endDateTime - +dates.startDateTime !== +event.endDateTime - +event.startDateTime
+      eventDurationMs(dates) !== eventDurationMs(event)
     ) {
       setStatus({ title: event.title, start: dates.startDateTime, end: dates.endDateTime });
       return;
@@ -187,11 +188,30 @@ function App() {
       const additions =
         repeat === 'once'
           ? [{ id, title, color, ...draft.dates }]
-          : createOccurrences(id, title, draft.dates, repeat === 'weekly' ? 7 : 1, count, color);
+          : createOccurrences({
+              recurringEventId: id,
+              title,
+              color,
+              dates: draft.dates,
+              intervalDays: repeat === 'weekly' ? 7 : 1,
+              count,
+            });
       setEvents((current) => [...current, ...additions]);
     }
 
     setStatus(`Added ${title}`);
+  }
+
+  function statusMessage() {
+    if (typeof status === 'string') return status;
+    if (status.end) return `${status.title} resized to ${clock.formatRange(status.start, status.end)}`;
+
+    const destination = new Intl.DateTimeFormat(locale, {
+      ...timeFormatOptions(timeFormat),
+      dateStyle: 'full',
+      timeStyle: 'short',
+    }).format(status.start);
+    return `${status.title} moved to ${destination}`;
   }
 
   return (
@@ -308,10 +328,7 @@ function App() {
             onEventCreate={(dates) => setDraft({ kind: 'event', dates })}
             onExternalDrop={({ item, dates }) => {
               const id = createDemoId();
-              setEvents((current) => [
-                ...current,
-                { id, title: item.title, color: item.color, ...dates },
-              ]);
+              setEvents((current) => [...current, { id, title: item.title, color: item.color, ...dates }]);
               setStatus(`Scheduled ${item.title}: ${formatRange(dates)}`);
             }}
             onEventsChange={changeEvents}
@@ -323,7 +340,9 @@ function App() {
                 ...dates,
               }));
               setEvents((current) => [...current, ...additions]);
-              setStatus(copies.length === 1 ? `Copied ${copies[0].event.title}` : `Copied ${copies.length} events`);
+              setStatus(
+                copies.length === 1 ? `Copied ${copies[0].event.title}` : `Copied ${copies.length} events`,
+              );
             }}
             onEventsDelete={deleteEvents}
             renderEventContextMenu={(event, trigger, actions) => (
@@ -388,17 +407,7 @@ function App() {
           }
         </PopoverContent>
       </Popover>
-      <output>
-        {typeof status === 'string'
-          ? status
-          : status.end
-            ? `${status.title} resized to ${clock.formatRange(status.start, status.end)}`
-            : `${status.title} moved to ${new Intl.DateTimeFormat(locale, {
-                ...timeFormatOptions(timeFormat),
-                dateStyle: 'full',
-                timeStyle: 'short',
-              }).format(status.start)}`}
-      </output>
+      <output>{statusMessage()}</output>
 
       {settingsOpen && (
         <SettingsDialog settings={settings} onSave={setSettings} onClose={() => setSettingsOpen(false)} />

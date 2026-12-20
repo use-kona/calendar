@@ -1,5 +1,6 @@
 import type { bindDragPreview } from '@ui-sdk/core';
 import { daysBetween, type ISODate } from '@ui-sdk/core/date';
+
 import type { KonaCalendarEventDates } from '../KonaCalendar.js';
 import type { EventSurface } from './bindEventMove.js';
 import type { CalendarDropSlot } from './calendarDropTarget.js';
@@ -8,8 +9,8 @@ import {
   dateAtMinute,
   eventTimeStep,
   minutesPerDay,
-  timedEventSpan,
   type TimedEventDates,
+  timedEventSpan,
 } from './eventDates.js';
 import { clipTimeSpan, timePosition } from './timeGrid.js';
 

@@ -1,4 +1,4 @@
-import { bindDrag, dragThreshold, type BindDragOptions } from '@ui-sdk/core';
+import { bindDrag, type BindDragOptions, dragThreshold } from '@ui-sdk/core';
 
 const holdDelay = 450;
 const touchSlop = 8;

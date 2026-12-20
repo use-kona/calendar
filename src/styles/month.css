@@ -1,9 +1,13 @@
 .kona-scheduler__month-grid {
   --kona-month-date-height: 1.375rem;
   --kona-month-day-header-height: calc(var(--kona-month-date-height) + 0.25rem);
-  --kona-month-event-row-height: min(1.25rem, calc(
-    (var(--kona-month-week-height) - var(--kona-month-day-header-height) - 0.25rem - 1px) / var(--kona-month-event-rows)
-  ));
+  --kona-month-event-row-height: min(
+    1.25rem,
+    calc(
+      (var(--kona-month-week-height) - var(--kona-month-day-header-height) - 0.25rem - 1px) /
+        var(--kona-month-event-rows)
+    )
+  );
   position: relative;
   isolation: isolate;
   min-inline-size: 37rem;
@@ -109,7 +113,10 @@
 
 .kona-scheduler .kona-scheduler__month-more {
   position: absolute;
-  inset-block-start: calc(var(--kona-month-day-header-height) + (var(--kona-month-event-rows) - 1) * var(--kona-month-event-row-height));
+  inset-block-start: calc(
+    var(--kona-month-day-header-height) + (var(--kona-month-event-rows) - 1) *
+      var(--kona-month-event-row-height)
+  );
   inset-inline: 0.125rem;
   block-size: var(--kona-month-event-row-height);
   padding: 0 0.125rem;
@@ -163,7 +170,12 @@
   white-space: nowrap;
 }
 
-.kona-scheduler__event:is([data-kona-moving], [data-kona-move-preview], [data-kona-all-day-resize-source], [data-kona-all-day-resize-preview]) {
+.kona-scheduler__event:is(
+  [data-kona-moving],
+  [data-kona-move-preview],
+  [data-kona-all-day-resize-source],
+  [data-kona-all-day-resize-preview]
+) {
   pointer-events: none;
 }
 

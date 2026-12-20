@@ -6,9 +6,10 @@ import {
   MenuRadioItem,
   MenuSeparator,
 } from '@ui-sdk/react/menu';
+
 import type {
-  KonaCalendarEvent,
   KonaCalendarArea,
+  KonaCalendarEvent,
   KonaCalendarEventMenuActions,
   KonaCalendarResponseStatus,
 } from '../src/bundle.js';
@@ -50,6 +51,7 @@ export function CalendarMenu({ onEditArea, onDeleteArea, onRespond }: CalendarMe
           );
         }
         const { deleteEvent, deleteSelectedEvents, deletionAction } = payload.actions;
+        const deleteLabel = deleteSelectedEvents ? 'Delete this event' : 'Delete event';
         const { event } = payload;
         return (
           <>
@@ -80,11 +82,7 @@ export function CalendarMenu({ onEditArea, onDeleteArea, onRespond }: CalendarMe
             )}
             {deleteEvent && (
               <MenuItem value="delete" destructive onSelect={deleteEvent}>
-                {deletionAction === 'remove'
-                  ? 'Remove from this calendar'
-                  : deleteSelectedEvents
-                    ? 'Delete this event'
-                    : 'Delete event'}
+                {deletionAction === 'remove' ? 'Remove from this calendar' : deleteLabel}
               </MenuItem>
             )}
             {!deleteEvent && !event.permissions?.canModify && (

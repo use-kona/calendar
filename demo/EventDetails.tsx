@@ -3,7 +3,14 @@ import { PopoverClose, PopoverDescription, PopoverTitle } from '@ui-sdk/react/po
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { KonaCalendarEvent, KonaCalendarResponseStatus, KonaCalendarTimeFormat } from '../src/bundle.js';
+
+import type {
+  KonaCalendarEvent,
+  KonaCalendarEventPermissions,
+  KonaCalendarResponseStatus,
+  KonaCalendarTimeFormat,
+} from '../src/bundle.js';
+import { eventDurationMs, millisecondsPerMinute } from '../src/views/eventDates.js';
 import { timeFormatOptions } from '../src/views/timeDisplay.js';
 import './EventDetails.css';
 
@@ -127,7 +134,7 @@ function eventSchedule(event: KonaCalendarEvent, locale: string, timeFormat: Kon
     locale,
     sameDay ? { ...options, timeStyle: 'short' } : { ...options, dateStyle: 'medium', timeStyle: 'short' },
   ).formatRange(start, end);
-  const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
+  const minutes = Math.round(eventDurationMs(event) / millisecondsPerMinute);
   const duration = [
     minutes >= 60 && `${Math.floor(minutes / 60)} hr`,
     minutes % 60 > 0 && `${minutes % 60} min`,
@@ -135,6 +142,12 @@ function eventSchedule(event: KonaCalendarEvent, locale: string, timeFormat: Kon
     .filter(Boolean)
     .join(' ');
   return { date, time: `${time}${duration ? ` · ${duration}` : ''}` };
+}
+
+function permissionLabel({ canModify, canDelete, canRespond }: KonaCalendarEventPermissions) {
+  if (canModify) return canDelete ? 'You can edit this event' : 'The organizer allows guests to edit';
+  if (canRespond) return 'You can respond, but cannot change this event';
+  return canDelete ? 'Event details are locked' : 'Read-only calendar';
 }
 
 export function EventDetails({
@@ -183,19 +196,7 @@ export function EventDetails({
           <PopoverDescription className="demo-info-date">{schedule.date}</PopoverDescription>
           <p className="demo-info-secondary">{schedule.time}</p>
           {event.recurringEventId && <p className="demo-info-secondary">Recurring event</p>}
-          {event.permissions && (
-            <p className="demo-info-secondary">
-              {event.permissions.canModify
-                ? event.permissions.canDelete
-                  ? 'You can edit this event'
-                  : 'The organizer allows guests to edit'
-                : event.permissions.canRespond
-                  ? 'You can respond, but cannot change this event'
-                  : event.permissions.canDelete
-                    ? 'Event details are locked'
-                    : 'Read-only calendar'}
-            </p>
-          )}
+          {event.permissions && <p className="demo-info-secondary">{permissionLabel(event.permissions)}</p>}
         </div>
       </div>
       {details?.meeting && (

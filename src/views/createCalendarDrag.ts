@@ -7,9 +7,17 @@ import {
   prepareAnnouncements,
 } from '@ui-sdk/core';
 import { formatDate } from '@ui-sdk/core/date';
+
+import type { CalendarDropTarget, ExternalPlacement, KonaCalendarExternalItem } from '../CalendarDrag.js';
 import type { KonaCalendarTranslations } from '../translations.js';
-import type { KonaCalendarExternalItem, CalendarDropTarget, ExternalPlacement } from '../CalendarDrag.js';
 import { sameEventDates } from './eventDates.js';
+
+interface DragSource {
+  item: KonaCalendarExternalItem;
+  changed: (active: boolean) => void;
+  text: KonaCalendarTranslations;
+  locale?: string;
+}
 
 export function createCalendarDrag() {
   const targets = new Set<CalendarDropTarget>();
@@ -26,8 +34,9 @@ export function createCalendarDrag() {
       active.target === target &&
       placement &&
       sameEventDates(active.placement.dates, placement.dates)
-    )
+    ) {
       return;
+    }
     if (active?.target !== target || !placement) active?.target.preview();
     active = target && placement ? { target, placement } : undefined;
     if (active) active.target.preview(active.placement, item);
@@ -35,10 +44,7 @@ export function createCalendarDrag() {
 
   function start(
     element: HTMLElement,
-    item: KonaCalendarExternalItem,
-    changed: (active: boolean) => void,
-    text: KonaCalendarTranslations,
-    locale?: string,
+    { item, changed, text, locale }: DragSource,
     down?: globalThis.PointerEvent,
   ) {
     cancel?.();

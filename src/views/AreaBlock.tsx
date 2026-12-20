@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
 import { useCalendarText } from '../translations.js';
 import type { ResizeEdge } from './eventDates.js';
 import { openContextMenuWithKeyboard } from './openContextMenuWithKeyboard.js';
-import { useAreaEditing, type AreaEditingProps } from './useAreaEditing.js';
+import { type AreaEditingProps, useAreaEditing } from './useAreaEditing.js';
 
 interface AreaBlockProps
   extends AreaEditingProps, Pick<KonaCalendarDaysViewProps, 'renderArea' | 'renderAreaContextMenu'> {
@@ -118,6 +119,7 @@ export function AreaBlock(props: AreaBlockProps) {
     );
   }
 
+  const stripeRole = onAreaChange ? 'group' : 'img';
   const stripe = (
     <div
       className="kona-scheduler__area"
@@ -128,7 +130,7 @@ export function AreaBlock(props: AreaBlockProps) {
       data-kona-area={preview ? undefined : area.id}
       data-kona-area-preview={preview ? '' : undefined}
       data-draggable={onAreaChange ? '' : undefined}
-      role={onAreaSelect ? 'button' : onAreaChange ? 'group' : 'img'}
+      role={onAreaSelect ? 'button' : stripeRole}
       aria-description={instructions}
       aria-label={description}
       aria-keyshortcuts={renderAreaContextMenu ? 'Shift+F10' : undefined}

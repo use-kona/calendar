@@ -1,8 +1,10 @@
 import { firstDayOfWeek, formatDate, startOfWeek, todayDate, weekday as dayOfWeek } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
+import { type CSSProperties, useLayoutEffect, useMemo, useState } from 'react';
+
 import { dailyViewDaysCount, KonaCalendarDaysCount } from '../CalendarViews.js';
 import type { KonaCalendarDaysViewProps } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import { AllDayTrack } from './AllDayTrack.js';
 import { createDatePeriods } from './datePeriods.js';
 import { DateSnapTrack } from './DateSnapTrack.js';
@@ -12,7 +14,6 @@ import { createTimeZoneClocks } from './timeDisplay.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useDayEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
-import { useCalendarText } from '../translations.js';
 
 const minDayWidth = 108;
 

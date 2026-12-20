@@ -1,6 +1,7 @@
 import { createVirtualizer } from '@ui-sdk/core';
 import type { VirtualItem } from '@ui-sdk/core';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+
 import type { KonaCalendarVisibleRange } from '../KonaCalendar.js';
 import { bindDateNavigation } from './bindDateNavigation.js';
 

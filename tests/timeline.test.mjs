@@ -1,6 +1,7 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
-import { timelineEvents, timelinePeriods, quarterStart, quarterLabel } from '../src/views/timelinePeriods.ts';
+import assert from 'node:assert/strict';
+
+import { quarterLabel, quarterStart, timelineEvents, timelinePeriods } from '../src/views/timelinePeriods.ts';
 import { timelineDirection, timelineLabel } from '../src/views/useTimelineLabels.ts';
 
 test('Timeline rows contain only non-empty all-day occurrences, ordered by start', () => {

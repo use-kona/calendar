@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+
 import { canChangeEvents, permittedRecurrenceScopes } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,
@@ -39,7 +40,8 @@ export function useRecurringEdits(
     currentEvent && (external || onEventsChange)
       ? permittedRecurrenceScopes(currentEvent, suppliedEvents, 'modify')
       : [];
-  const pending = scopes.length ? (draft ? external : requested) : undefined;
+  const edit = draft ? external : requested;
+  const pending = scopes.length ? edit : undefined;
   const scope = draft?.savingScope ?? hoveredScope;
   const previewScope = scope && scopes.includes(scope) ? scope : 'this';
 
@@ -104,12 +106,15 @@ export function useRecurringEdits(
       events: projection.events,
       onEventsChange: onEventsChange ? requestEdit : undefined,
     },
-    picker: pending && !draft?.savingScope ? {
-      ...pending.change,
-      scopes,
-      onPreview: setHoveredScope,
-      onChoose: choose,
-      onCancel: pending.draft?.onCancel ?? (() => setPending(undefined)),
-    } : undefined,
+    picker:
+      pending && !draft?.savingScope
+        ? {
+            ...pending.change,
+            scopes,
+            onPreview: setHoveredScope,
+            onChoose: choose,
+            onCancel: pending.draft?.onCancel ?? (() => setPending(undefined)),
+          }
+        : undefined,
   };
 }

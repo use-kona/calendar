@@ -1,9 +1,10 @@
 import { stackSpans } from '@ui-sdk/core';
-import { memo, useMemo, type CSSProperties } from 'react';
+import { type CSSProperties, memo, useMemo } from 'react';
+
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import type { createDatePeriods } from './datePeriods.js';
-import type { AllDayEventDates } from './eventDates.js';
 import { EventBlock } from './EventBlock.js';
+import type { AllDayEventDates } from './eventDates.js';
 import { EventResizePreview } from './EventResizePreview.js';
 import { periodCount, type useDateVirtualizer } from './useDateVirtualizer.js';
 import type { DayEventCards } from './useEventCards.js';

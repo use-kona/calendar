@@ -1,7 +1,8 @@
-import { useRef, useState, useEffect, useLayoutEffect, type PointerEvent } from 'react';
+import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { bindEventMove } from './bindEventMove.js';
-import { bindTimedEventResize, bindAllDayEventResize } from './bindEventResize.js';
+import { bindAllDayEventResize, bindTimedEventResize } from './bindEventResize.js';
 import type { EventBlockProps } from './EventBlock.js';
 import type { ResizeEdge, TimedEventDates } from './eventDates.js';
 import type { EventDragAction } from './eventMovement.js';

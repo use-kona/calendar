@@ -1,7 +1,9 @@
-import assert from 'node:assert/strict';
 import { afterAll, beforeAll, onTestFinished, test, vi } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
+
 import { EventBlock } from '../src/views/EventBlock.tsx';
 
 beforeAll(() => {
@@ -12,7 +14,7 @@ beforeAll(() => {
 afterAll(() => vi.unstubAllGlobals());
 
 const day = '2026-12-10';
-const at = (time) => new Date(day + 'T' + time);
+const at = (time) => new Date(`${day}T${time}`);
 const meeting = {
   id: 'meeting',
   title: 'Meeting',

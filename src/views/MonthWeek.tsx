@@ -1,15 +1,16 @@
 import type { VirtualItem } from '@ui-sdk/core';
-import { addDays, formatDate, weekday, type ISODate } from '@ui-sdk/core/date';
+import { addDays, formatDate, type ISODate, weekday } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover';
 import type { CSSProperties, KeyboardEvent } from 'react';
+
+import { useCalendarText } from '../translations.js';
 import type { createDatePeriods } from './datePeriods.js';
 import { EventBlock } from './EventBlock.js';
 import type { AllDayEventDates } from './eventDates.js';
 import { EventResizePreview } from './EventResizePreview.js';
-import { monthWeekEvents, withMoveSources, type splitEvents } from './monthWeekEvents.js';
+import { monthWeekEvents, type splitEvents, withMoveSources } from './monthWeekEvents.js';
 import type { EventCards } from './useEventCards.js';
-import { useCalendarText } from '../translations.js';
 
 interface MonthWeekProps {
   item: VirtualItem;
@@ -47,8 +48,8 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
   const days = Array.from({ length: 7 }, (_, column) =>
     periods.hasDay(index, column) ? periods.dayAt(index, column) : undefined,
   );
-  const cells = monthWeekEvents(days, original.allDay, original.timed, resizePreview, externalPreviewId);
-  const previewCells = projected && monthWeekEvents(days, projected.allDay, projected.timed);
+  const cells = monthWeekEvents(days, original, resizePreview, externalPreviewId);
+  const previewCells = projected && monthWeekEvents(days, projected);
 
   return (
     <div
@@ -156,8 +157,9 @@ export function MonthWeek({ item, periods, schedule, navigation, today, dateNumb
                     !open &&
                     target instanceof Element &&
                     target.closest('.kona-scheduler__recurrence-picker')
-                  )
+                  ) {
                     details.cancel();
+                  }
                 }}
               >
                 <PopoverTrigger

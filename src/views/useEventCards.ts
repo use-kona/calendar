@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+
 import { canChangeEvents } from '../eventPermissions.js';
 import type {
   KonaCalendarEvent,

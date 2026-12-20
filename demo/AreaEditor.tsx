@@ -1,6 +1,7 @@
 import { toISODate } from '@ui-sdk/core/date';
 import { Button } from '@ui-sdk/react/button';
-import { useLayoutEffect, useRef, type FormEvent } from 'react';
+import { type FormEvent, useLayoutEffect, useRef } from 'react';
+
 import type { KonaCalendarArea } from '../src/bundle.js';
 import { eventColors } from './demoEvents.js';
 

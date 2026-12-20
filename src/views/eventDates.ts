@@ -1,5 +1,6 @@
 import { addDays } from '@ui-sdk/core/date';
 import type { ISODate } from '@ui-sdk/core/date';
+
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 
 export const minutesPerDay = 24 * 60;
@@ -10,6 +11,14 @@ export type TimedEventDates = Extract<KonaCalendarEventDates, { startDateTime: D
 export type AllDayEventDates = Extract<KonaCalendarEventDates, { startDate: ISODate }>;
 export type AllDayResizePreview = { id: string; dates: AllDayEventDates };
 export type ResizeEdge = 'start' | 'end';
+
+export function eventDurationMs({ startDateTime, endDateTime }: TimedEventDates) {
+  return endDateTime.getTime() - startDateTime.getTime();
+}
+
+export function timedRange(startDateTime: Date, durationMs: number): TimedEventDates {
+  return { startDateTime, endDateTime: new Date(startDateTime.getTime() + durationMs) };
+}
 
 export function sameEventDates(first?: KonaCalendarEventDates, second?: KonaCalendarEventDates) {
   if (!first || !second) return first === second;
@@ -74,14 +83,14 @@ export function eventsOnDay(events: readonly KonaCalendarEvent[], day: ISODate) 
 }
 
 export function plannedMinutesOnDay(events: readonly KonaCalendarEvent[], day: ISODate) {
-  const dayStart = +dateAtMinute(day);
-  const dayEnd = +dateAtMinute(day, minutesPerDay);
+  const dayStart = dateAtMinute(day).getTime();
+  const dayEnd = dateAtMinute(day, minutesPerDay).getTime();
 
   const intervals = [];
   for (const event of events) {
     if ('startDate' in event) continue;
-    const start = Math.max(+event.startDateTime, dayStart);
-    const end = Math.min(+event.endDateTime, dayEnd);
+    const start = Math.max(event.startDateTime.getTime(), dayStart);
+    const end = Math.min(event.endDateTime.getTime(), dayEnd);
     if (start < end) intervals.push({ start, end });
   }
 

@@ -1,5 +1,6 @@
-import assert from 'node:assert/strict';
 import { afterEach, test, vi } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { bindRangeDrag } from '../src/views/bindRangeDrag.ts';
 
 afterEach(() => vi.useRealTimers());

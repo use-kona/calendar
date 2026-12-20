@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+
 import type {
   KonaCalendarEvent,
-  KonaCalendarOccurrenceChange,
   KonaCalendarEventDates,
+  KonaCalendarOccurrenceChange,
 } from '../KonaCalendar.js';
 import { sameEventDates, withEventDates } from './eventDates.js';
 

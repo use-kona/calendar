@@ -1,6 +1,7 @@
 import { position } from '@ui-sdk/core';
 import { toISODate } from '@ui-sdk/core/date';
 import { useLayoutEffect, useRef } from 'react';
+
 import type {
   KonaCalendarEvent,
   KonaCalendarEventDates,
@@ -94,8 +95,9 @@ export function RecurrenceScopePicker({
     return () => {
       stop();
       dialog.close();
-      if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body)
+      if (dialog.ownerDocument.activeElement === dialog.ownerDocument.body) {
         anchor().focus({ preventScroll: true });
+      }
     };
   }, [event, dates, action]);
 
@@ -111,8 +113,9 @@ export function RecurrenceScopePicker({
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
           onCancel();
+        }
       }}
     >
       {action === 'Delete' && (

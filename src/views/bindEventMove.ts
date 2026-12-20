@@ -1,10 +1,11 @@
 import { bindDrag, bindDragPreview, createAutoScroll, dragThreshold } from '@ui-sdk/core';
 import type { ISODate } from '@ui-sdk/core/date';
+
 import type { KonaCalendarEvent, KonaCalendarEventDates } from '../KonaCalendar.js';
 import { calendarCellAtPoint, calendarDropSlot } from './calendarDropTarget.js';
 import { dateAtMinute, minutesPerDay, timedEventSpan } from './eventDates.js';
 import type { TimedEventDates } from './eventDates.js';
-import { moveEvent, moveTimedEventToAllDay, originalDates, type EventDragAction } from './eventMovement.js';
+import { type EventDragAction, moveEvent, moveTimedEventToAllDay, originalDates } from './eventMovement.js';
 import { createPreviewPositioner } from './positionEventPreview.js';
 import { timeColumnHours } from './timeGrid.js';
 
@@ -112,7 +113,7 @@ export function bindEventMove({
 
     if (onMovePreview) {
       const placed = drop?.placed;
-      const start = placed && ('startDate' in placed ? placed.startDate : +placed.startDateTime);
+      const start = placed && ('startDate' in placed ? placed.startDate : placed.startDateTime.getTime());
       if (start !== previewStart) {
         previewStart = start;
         onMovePreview(placed);

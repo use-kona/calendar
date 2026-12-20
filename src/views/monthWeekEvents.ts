@@ -1,4 +1,5 @@
 import type { ISODate } from '@ui-sdk/core/date';
+
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import { eventsOnDay } from './eventDates.js';
 import type { AllDayEventDates, AllDayResizePreview } from './eventDates.js';
@@ -11,8 +12,7 @@ type AllDayBlock = { span: AllDaySpan; end: number; row: number; preview: boolea
 
 export function monthWeekEvents(
   days: (ISODate | undefined)[],
-  allDayEvents: readonly AllDayEvent[],
-  timedEvents: readonly KonaCalendarEvent[],
+  { allDay: allDayEvents, timed: timedEvents }: ReturnType<typeof splitEvents>,
   resizePreview?: AllDayResizePreview,
   priorityId?: string,
 ) {

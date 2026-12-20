@@ -1,15 +1,17 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createElement, Fragment } from 'react';
 import { renderToString } from 'react-dom/server';
-import { KonaCalendar } from '../src/KonaCalendar.tsx';
+
 import {
   DailyView,
-  MonthlyView,
-  TimelineView,
   KonaCalendarDaysCount,
   KonaCalendarTimelineZoom,
+  MonthlyView,
+  TimelineView,
 } from '../src/CalendarViews.tsx';
+import { KonaCalendar } from '../src/KonaCalendar.tsx';
 import { monthWeekEvents, withMoveSources } from '../src/views/monthWeekEvents.ts';
 
 function renderCalendar(view, ...children) {
@@ -126,8 +128,8 @@ test('month move previews retain drag sources without adding to overflow counts'
   const days = ['2026-12-07', '2026-12-08', '2026-12-09'];
   const source = { id: 'travel', title: 'Travel', startDate: days[0], endDate: days[1] };
   const destination = { ...source, startDate: days[1], endDate: days[2] };
-  const original = monthWeekEvents(days, [source], []);
-  const projected = monthWeekEvents(days, [destination], []);
+  const original = monthWeekEvents(days, { allDay: [source], timed: [] });
+  const projected = monthWeekEvents(days, { allDay: [destination], timed: [] });
   const moves = new Map([[source.id, destination]]);
   const from = withMoveSources(original[0], projected[0], moves);
   const to = withMoveSources(original[1], projected[1], moves);

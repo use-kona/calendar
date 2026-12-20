@@ -9,6 +9,7 @@ import {
   CalendarWeekdays,
   CalendarWeeks,
 } from '@ui-sdk/react/calendar';
+
 import { calendarStyle, type KonaCalendarColorScheme } from './colorScheme.js';
 import { calendarTranslations, type KonaCalendarTranslations } from './translations.js';
 

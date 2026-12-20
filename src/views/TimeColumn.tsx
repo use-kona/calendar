@@ -1,6 +1,7 @@
 import { stackSpans, type VirtualItem } from '@ui-sdk/core';
 import { todayDate } from '@ui-sdk/core/date';
-import { memo, type CSSProperties } from 'react';
+import { type CSSProperties, memo } from 'react';
+
 import type {
   KonaCalendarArea,
   KonaCalendarDaysViewProps,
@@ -12,9 +13,9 @@ import { EventBlock, type EventBlockProps } from './EventBlock.js';
 import {
   dateAtMinute,
   minutesPerDay,
+  type TimedEventDates,
   timedEventSpan,
   timedRangeOverlaps,
-  type TimedEventDates,
 } from './eventDates.js';
 import { timedResizeEdges } from './eventResize.js';
 import { clipTimeSpan, timeSpanPosition } from './timeGrid.js';
@@ -85,7 +86,7 @@ export function TimeColumn({
   const onAreaSelect = creationMode === 'area' ? selectArea : undefined;
   const areaSpans = areas.flatMap((area) => {
     const span = visibleSpan(area);
-    return span ? [{ id: 'area:' + area.id, track: day, ...span, area }] : [];
+    return span ? [{ id: `area:${area.id}`, track: day, ...span, area }] : [];
   });
   if (areaPreview) {
     const span = visibleSpan(areaPreview);
@@ -97,7 +98,7 @@ export function TimeColumn({
       : undefined;
   const visibleAreas = draftAreaSpan ? [...areaSpans, draftAreaSpan] : areaSpans;
   // Keep the pointer capture target mounted without reserving a second lane.
-  const sourceId = areaPreview && 'area:' + areaPreview.id;
+  const sourceId = areaPreview && `area:${areaPreview.id}`;
   const areaLanes = stackSpans(sourceId ? visibleAreas.filter(({ id }) => id !== sourceId) : visibleAreas);
   const areaLaneCount = visibleAreas.reduce(
     (count, { id }) => Math.max(count, areaLanes.get(id)?.lanes ?? 0),

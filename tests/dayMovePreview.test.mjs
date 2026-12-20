@@ -1,5 +1,6 @@
-import assert from 'node:assert/strict';
 import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+
 import { createEventMoves, createTrackLayout } from '../src/views/useEventMovePreview.ts';
 
 function slot(day, hour) {

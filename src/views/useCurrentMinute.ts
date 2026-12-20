@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { millisecondsPerMinute } from './eventDates.js';
 
 export function useCurrentMinute() {
@@ -9,7 +10,7 @@ export function useCurrentMinute() {
     const update = () => {
       const current = new Date();
       setNow(current);
-      timer = setTimeout(update, millisecondsPerMinute - (+current % millisecondsPerMinute));
+      timer = setTimeout(update, millisecondsPerMinute - (current.getTime() % millisecondsPerMinute));
     };
 
     update();

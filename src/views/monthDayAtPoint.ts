@@ -6,8 +6,9 @@ export function monthDayAtPoint(viewport: HTMLElement, x: number, y: number) {
     x >= bounds.right ||
     y < (header?.getBoundingClientRect().bottom ?? bounds.top) ||
     y >= bounds.bottom
-  )
+  ) {
     return;
+  }
 
   for (const hit of viewport.ownerDocument.elementsFromPoint(x, y)) {
     const cell = hit.closest<HTMLElement>('[data-kona-drop-surface="month"]');

@@ -1,10 +1,11 @@
-import assert from 'node:assert/strict';
 import { onTestFinished, test } from 'bun:test';
+import assert from 'node:assert/strict';
+
+import { createDatePeriods } from '../src/views/datePeriods.ts';
 import { dateAtMinute, eventsOnDay, plannedMinutesOnDay, withEventDates } from '../src/views/eventDates.ts';
 import { groupMoveChanges, moveEvent, moveTimedEventToAllDay } from '../src/views/eventMovement.ts';
 import { resizeAllDayEvent, resizeTimedEvent } from '../src/views/eventResize.ts';
-import { scopedChanges, previewRecurringEdit } from '../src/views/recurringChanges.ts';
-import { createDatePeriods } from '../src/views/datePeriods.ts';
+import { previewRecurringEdit, scopedChanges } from '../src/views/recurringChanges.ts';
 
 const monday = '2026-12-07';
 const tuesday = '2026-12-08';
@@ -143,7 +144,9 @@ test('resizing within the repeated hour retains the original UTC offset', () => 
 
 test('editor drafts preview the title, color and both endpoints only in the selected scope', () => {
   const series = [monday, tuesday, wednesday].map((day) => ({
-    ...timed(day, day, 540, 600), recurringEventId: 'daily', originalStart: day,
+    ...timed(day, day, 540, 600),
+    recurringEventId: 'daily',
+    originalStart: day,
   }));
   const anchor = series[1];
   const draft = {
@@ -151,7 +154,11 @@ test('editor drafts preview the title, color and both endpoints only in the sele
     dates: { startDateTime: dateAtMinute(tuesday, 615), endDateTime: dateAtMinute(tuesday, 645) },
   };
   const events = [...series, holiday];
-  for (const [scope, count] of [['this', 1], ['following', 2], ['all', 3]]) {
+  for (const [scope, count] of [
+    ['this', 1],
+    ['following', 2],
+    ['all', 3],
+  ]) {
     const result = previewRecurringEdit(anchor, draft, scope, events);
     assert.equal(result.preview.eventIds.size, count);
     assert.equal(result.events.filter((event) => event.title === 'Review').length, count);
@@ -171,7 +178,8 @@ test('title-only drafts preserve exceptions and all-day conversion respects orig
   const anchor = { ...timed('one', monday, 540, 600), recurringEventId: 'daily' };
   const moved = { ...timed('two', monday, 660, 690), recurringEventId: 'daily', originalStart: tuesday };
   const events = [anchor, moved];
-  const preview = (dates) => previewRecurringEdit(anchor, { details: { title: 'New' }, dates }, 'following', events);
+  const preview = (dates) =>
+    previewRecurringEdit(anchor, { details: { title: 'New' }, dates }, 'following', events);
   assert.deepEqual(preview(anchor).events[1], { ...moved, title: 'New' });
   const result = preview({ startDate: monday, endDate: tuesday });
   assert.equal(result.events[1].startDate, tuesday);

@@ -45,8 +45,8 @@
   width: 6rem;
   height: 1.875rem;
   margin: 0;
-  background: linear-gradient(to right, var(--kona-accent) var(--kona-zoom-fill), var(--kona-line) 0)
-    center / 100% 0.25rem no-repeat;
+  background: linear-gradient(to right, var(--kona-accent) var(--kona-zoom-fill), var(--kona-line) 0) center /
+    100% 0.25rem no-repeat;
   cursor: pointer;
   touch-action: none;
 }
@@ -391,7 +391,9 @@
   overflow: visible;
 }
 
-.kona-scheduler__timeline-bars:is([data-label='before'], [data-label='after']) .kona-scheduler__event > span:first-child {
+.kona-scheduler__timeline-bars:is([data-label='before'], [data-label='after'])
+  .kona-scheduler__event
+  > span:first-child {
   position: absolute;
   width: max-content;
   margin: 0;

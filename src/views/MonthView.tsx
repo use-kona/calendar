@@ -2,15 +2,16 @@ import { addDays, addMonths, firstDayOfWeek, startOfMonth, todayDate, weekdayNam
 import type { ISODate } from '@ui-sdk/core/date';
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
+
 import { ExternalDropPreviewContext } from '../CalendarDrag.js';
 import type { KonaCalendarViewProps } from '../KonaCalendar.js';
+import { useCalendarText } from '../translations.js';
 import { createDatePeriods } from './datePeriods.js';
 import { MonthWeek } from './MonthWeek.js';
 import { monthEventRows, splitEvents } from './monthWeekEvents.js';
 import { useDateVirtualizer, useVisibleRange } from './useDateVirtualizer.js';
 import { useEventCards } from './useEventCards.js';
 import { useRangeCreation } from './useRangeCreation.js';
-import { useCalendarText } from '../translations.js';
 
 const headerHeight = 32;
 const weekHeight = 96;
@@ -39,14 +40,11 @@ export function MonthView(props: KonaCalendarViewProps) {
   const cards = useEventCards(props);
   const { preview: movePreview, copying } = cards.cardProps.move;
   const original = useMemo(() => splitEvents(events), [events]);
-  const projected = useMemo(
-    () => {
-      if (!movePreview) return;
-      if (copying) return splitEvents([...events, ...movePreview.values()]);
-      return splitEvents(events.map((event) => movePreview.get(event.id) ?? event));
-    },
-    [events, movePreview, copying],
-  );
+  const projected = useMemo(() => {
+    if (!movePreview) return;
+    if (copying) return splitEvents([...events, ...movePreview.values()]);
+    return splitEvents(events.map((event) => movePreview.get(event.id) ?? event));
+  }, [events, movePreview, copying]);
 
   const { selection, onPointerDown } = useRangeCreation(props);
   const selectedDates = selection?.dates ?? eventDraft;
