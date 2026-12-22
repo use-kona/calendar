@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import type {
   KonaCalendarDaysViewProps,
@@ -79,6 +79,13 @@ export type TimelineRowMarker = { icon: ReactNode; label: string } | { control: 
 export type TimelineRowLabel = { title: ReactNode; detail?: ReactNode };
 export type TimelineRowGroup = { id: string; label: ReactNode };
 
+export interface TimelineGroupHeaderProps {
+  group: TimelineRowGroup;
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}
+
 export type KonaCalendarTimelineViewOptions = KonaCalendarViewOptions & {
   /** Control the zoom level. Omit for local zoom starting at days. */
   zoom?: KonaCalendarTimelineZoom;
@@ -90,6 +97,8 @@ export type KonaCalendarTimelineViewOptions = KonaCalendarViewOptions & {
   getRowLabel?: (event: KonaCalendarEvent) => TimelineRowLabel | undefined;
   /** Group rows by stable ID. Rows without a group appear first, without a header. */
   getRowGroup?: (event: KonaCalendarEvent) => TimelineRowGroup | undefined;
+  /** Replace the pinned group header or return the built-in toggle for this group. */
+  renderGroupHeader?: (props: TimelineGroupHeaderProps, defaultHeader: ReactElement) => ReactNode;
 };
 
 /** Declares an all-day timeline with one row per event. */

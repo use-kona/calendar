@@ -178,6 +178,22 @@ Pass `getRowGroup(event)` to show collapsible sections with row counts. The call
 
 Groups appear in order of their earliest event, with rows ordered by start date inside each group. Return `undefined` for rows that should appear before the groups without a header. Groups start expanded and keep their state across zoom changes while the timeline stays mounted. Moving a bar edits its dates. The host determines group membership.
 
+Use `renderGroupHeader` to replace the entire control in the pinned left column. Its first argument is `TimelineGroupHeaderProps`. The count includes collapsed rows. The calendar manages expansion, so connect `onToggle` and `aria-expanded` to a button in your header. Return the supplied `defaultHeader` to keep the built-in toggle for a particular group.
+
+```tsx
+<TimelineView
+  getRowGroup={projectGroup}
+  renderGroupHeader={({ group, count, expanded, onToggle }, defaultHeader) => {
+    if (group.id === 'unassigned') return defaultHeader;
+    return (
+      <button type="button" aria-expanded={expanded} onClick={onToggle}>
+        {group.label} ({count})
+      </button>
+    );
+  }}
+/>
+```
+
 ### Event details on click
 
 Use `onEventSelect` to open your app’s own event details popup. Clicking an event or activating its button with Enter or Space passes the occurrence and the activated element, including in the Month overflow list. The element anchors the popup to the exact segment the user clicked.

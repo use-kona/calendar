@@ -58,6 +58,38 @@ h2 {
   block-size: auto;
 }
 
+.kona-scheduler .demo-project-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  inline-size: 100%;
+  block-size: 2.25rem;
+  padding: 0 0.5rem;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-project-header:hover {
+  background: var(--kona-hover);
+}
+
+.demo-project-header span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo-project-header small {
+  margin-inline-start: auto;
+  color: var(--kona-muted);
+}
+
+.demo-project-header[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+}
+
 .demo-navigation h2 {
   margin-inline-start: 0.5rem;
 }

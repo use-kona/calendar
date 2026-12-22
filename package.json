@@ -1,6 +1,6 @@
 {
   "name": "@use-kona/calendar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React calendar with day, week, month and timeline views, drag-and-drop scheduling and a standalone date picker.",
   "keywords": [
     "react",
@@ -26,6 +26,7 @@
   "type": "module",
   "packageManager": "bun@1.5.0",
   "files": [
+    "CHANGELOG.md",
     "dist",
     "style.css.d.ts"
   ],

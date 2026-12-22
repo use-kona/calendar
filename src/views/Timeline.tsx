@@ -27,7 +27,7 @@ import { useTimelineLabels } from './useTimelineLabels.js';
 type TimelineProps = KonaCalendarViewProps &
   Pick<
     KonaCalendarTimelineViewOptions,
-    'zoom' | 'onZoomChange' | 'getRowMarker' | 'getRowLabel' | 'getRowGroup'
+    'zoom' | 'onZoomChange' | 'getRowMarker' | 'getRowLabel' | 'getRowGroup' | 'renderGroupHeader'
   >;
 
 function columnLabel(
@@ -241,6 +241,7 @@ function TimelineGrid(props: TimelineGridProps) {
               <TimelineGroupHeader
                 key={`group:${item.group.id}`}
                 {...item}
+                renderGroupHeader={props.renderGroupHeader}
                 onToggle={() => toggleGroup(item.group.id)}
               />
             );

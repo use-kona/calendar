@@ -109,6 +109,42 @@ test('a timeline row keeps its marker, title link and detail separate from the d
   assert.doesNotMatch(html, /aria-hidden="true"><button>Change status/);
 });
 
+test('timeline group headers can replace the toggle or keep the default for individual groups', () => {
+  const dates = { startDate: '2026-12-09', endDate: '2026-12-10' };
+  const events = ['one', 'two', 'other', 'ungrouped'].map((id) => ({ ...dates, id, title: id }));
+  const headers = [];
+  const html = renderToString(
+    createElement(
+      KonaCalendar,
+      { view: 'Timeline', date: dates.startDate, events, onDateChange() {} },
+      createElement(TimelineView, {
+        getRowGroup: ({ id }) => {
+          if (id === 'ungrouped') return;
+          if (id === 'other') return { id: 'other', label: 'No project' };
+          return { id: 'design', label: 'Design' };
+        },
+        renderGroupHeader: ({ group, count, expanded, onToggle }, defaultHeader) => {
+          headers.push([group.id, count, expanded]);
+          if (group.id === 'other') return defaultHeader;
+          assert.equal(typeof onToggle, 'function');
+          return createElement(
+            'button',
+            { 'aria-expanded': expanded, onClick: onToggle },
+            `${group.label} (${count})`,
+          );
+        },
+      }),
+    ),
+  );
+  assert.deepEqual(headers, [
+    ['design', 2, true],
+    ['other', 1, true],
+  ]);
+  assert.match(html, /<button aria-expanded="true">Design \(2\)<\/button>/);
+  assert.equal(html.match(/kona-scheduler__timeline-toggle/g)?.length, 1);
+  assert.match(html, /No project<\/span><small>1<\/small>/);
+});
+
 test('invalid view declarations are rejected before rendering', () => {
   assert.throws(
     () => renderCalendar('Day', createElement(DailyView), createElement(DailyView)),

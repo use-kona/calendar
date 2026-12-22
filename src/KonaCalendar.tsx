@@ -218,6 +218,7 @@ export function KonaCalendar(props: KonaCalendarProps) {
     getRowMarker,
     getRowLabel,
     getRowGroup,
+    renderGroupHeader,
     ...options
   } = active?.props ?? {};
   const viewProps = { ...sharedProps, ...options };
@@ -298,6 +299,7 @@ export function KonaCalendar(props: KonaCalendarProps) {
                 getRowMarker={getRowMarker}
                 getRowLabel={getRowLabel}
                 getRowGroup={getRowGroup}
+                renderGroupHeader={renderGroupHeader}
               />
             )}
           </RecurrencePreviewContext.Provider>

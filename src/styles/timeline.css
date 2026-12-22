@@ -237,25 +237,33 @@
   pointer-events: none;
 }
 
-.kona-scheduler .kona-scheduler__timeline-toggle {
+.kona-scheduler__timeline-group-header {
   position: sticky;
   left: 0;
-  /* The date grid's scroll padding would pan the timeline when this pinned button gets focus. */
-  scroll-margin-inline-start: calc(0px - var(--kona-time-gutter));
   z-index: 2;
+  inline-size: var(--kona-time-gutter);
+  background: var(--kona-subtle);
+  box-shadow: inset -1px -1px var(--kona-line);
+  pointer-events: auto;
+}
+
+/* Keep focus on pinned controls from panning the date grid. */
+.kona-scheduler__timeline-group-header :focus {
+  scroll-margin-inline-start: calc(0px - var(--kona-time-gutter));
+}
+
+.kona-scheduler .kona-scheduler__timeline-toggle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.375rem;
-  inline-size: var(--kona-time-gutter);
+  inline-size: 100%;
   block-size: 2.25rem;
   padding: 0 0.875rem 0 0.625rem;
-  background: var(--kona-subtle);
-  box-shadow: inset -1px -1px var(--kona-line);
+  background: transparent;
   text-align: start;
   font-size: 0.8125rem;
   font-weight: 600;
-  pointer-events: auto;
   cursor: pointer;
 }
 

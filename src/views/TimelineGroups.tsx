@@ -1,7 +1,11 @@
 import { Button } from '@ui-sdk/react/button';
 import { useMemo, useState } from 'react';
 
-import type { KonaCalendarTimelineViewOptions, TimelineRowGroup } from '../CalendarViews.js';
+import type {
+  KonaCalendarTimelineViewOptions,
+  TimelineGroupHeaderProps,
+  TimelineRowGroup,
+} from '../CalendarViews.js';
 import type { KonaCalendarEvent } from '../KonaCalendar.js';
 import { timelineEvents } from './timelinePeriods.js';
 
@@ -69,29 +73,32 @@ export function useTimelineGroups(
   return { ...layout, toggleGroup };
 }
 
-interface TimelineGroupHeaderProps {
-  group: TimelineRowGroup;
-  count: number;
-  expanded: boolean;
-  onToggle: () => void;
-}
+export function TimelineGroupHeader({
+  renderGroupHeader,
+  ...header
+}: TimelineGroupHeaderProps & Pick<KonaCalendarTimelineViewOptions, 'renderGroupHeader'>) {
+  const { group, count, expanded, onToggle } = header;
+  const defaultHeader = (
+    <Button className="kona-scheduler__timeline-toggle" aria-expanded={expanded} onClick={onToggle}>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="m6 4 4 4-4 4"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span title={typeof group.label === 'string' ? group.label : undefined}>{group.label}</span>
+      <small>{count}</small>
+    </Button>
+  );
 
-export function TimelineGroupHeader({ group, count, expanded, onToggle }: TimelineGroupHeaderProps) {
   return (
     <div className="kona-scheduler__timeline-section">
-      <Button className="kona-scheduler__timeline-toggle" aria-expanded={expanded} onClick={onToggle}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path
-            d="m6 4 4 4-4 4"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span title={typeof group.label === 'string' ? group.label : undefined}>{group.label}</span>
-        <small>{count}</small>
-      </Button>
+      <div className="kona-scheduler__timeline-group-header">
+        {renderGroupHeader?.(header, defaultHeader) ?? defaultHeader}
+      </div>
     </div>
   );
 }

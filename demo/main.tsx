@@ -23,6 +23,7 @@ import type {
   KonaCalendarEventChange,
   KonaCalendarEventDates,
   KonaCalendarEventDeletion,
+  TimelineGroupHeaderProps,
 } from '../src/bundle.js';
 import { eventDurationMs, withEventDates } from '../src/views/eventDates.js';
 import { scopedChanges, scopeIncludes } from '../src/views/recurringChanges.js';
@@ -67,6 +68,24 @@ const daysCountLabels = {
   [KonaCalendarDaysCount.WorkWeek]: 'Work week',
   [KonaCalendarDaysCount.Week]: '7 days',
 } satisfies Record<KonaCalendarDaysCount, string>;
+
+function ProjectHeader({ group, count, expanded, onToggle }: TimelineGroupHeaderProps) {
+  return (
+    <Button className="demo-project-header" aria-expanded={expanded} onClick={onToggle}>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          fill={group.id === 'design' ? eventColors.violet : eventColors.blue}
+          d="M1 4a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2Z"
+        />
+      </svg>
+      <span>{group.label}</span>
+      <small>{count}</small>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    </Button>
+  );
+}
 
 function App() {
   const locale = document.documentElement.lang;
@@ -377,6 +396,9 @@ function App() {
               zoom={zoom}
               onZoomChange={setZoom}
               getRowGroup={groupByProject ? projectGroup : undefined}
+              renderGroupHeader={(header, defaultHeader) =>
+                header.group.id === 'other' ? defaultHeader : <ProjectHeader {...header} />
+              }
             />
           </KonaCalendar>
 
